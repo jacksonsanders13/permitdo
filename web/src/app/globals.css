@@ -1,12 +1,13 @@
 @import "tailwindcss";
 
-/* PermitDo tokens: see docs/design.md. Verdict colours are for check results only. */
+/* PermitDo tokens: see docs/design.md. Verdict colours are for check results only.
+   Polish pass with unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. */
 :root {
   --ground: #f5f6f8;
   --surface: #ffffff;
   --ink: #132033;
   --ink-2: #4b5769;
-  --ink-3: #687385; /* ≥4.5:1 on white for 12px hints (UTA FRC-005) */
+  --ink-3: #687385; /* muted: meta and captions only, ≥4.5:1 on white */
   --line: #e2e6eb;
   --line-strong: #c9d0d9;
   --line-input: #a3adba; /* ≥3:1 non-text contrast for input borders */
@@ -21,14 +22,14 @@
   --fail-bg: #fbebe8;
   --eng: #a86a00;
   --eng-bg: #fcf2df;
-  /* Text-strength verdict colours: ≥4.5:1 on their tints and on ground. Strokes/dots keep the brighter ones. */
+  /* Text-strength verdict colours: ≥4.5:1 on their tints and on ground. Strokes and dots keep the brighter ones. */
   --pass-ink: #0a6e48;
   --fail-ink: #b02f22;
   --eng-ink: #8a5600;
   --rail: #0f1a2a;
   --rail-ink: #c3ccd8;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* One easing curve for everything (unslop motion pass). */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
@@ -57,6 +58,9 @@
   --color-rail: var(--rail);
   --color-rail-ink: var(--rail-ink);
   --font-sans: var(--font-instrument);
+  /* Type scale: 40 / 22 / 18 / 15 / 13 / 12. text-sm is 13, so there are no 1px steps between 15, 14 and 13. */
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
 }
 
 html {
@@ -71,12 +75,13 @@ body {
   line-height: 1.5;
 }
 
-/* Condensed display setting: the one typographic flourish (plan-sheet title blocks). */
+/* Condensed display setting: the one typographic flourish (plan-sheet title blocks).
+   No negative tracking below 40px; page titles add their own. */
 .display {
   font-stretch: 82%;
   font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.05;
+  letter-spacing: 0;
+  line-height: 1.1;
 }
 
 .num {
@@ -88,9 +93,9 @@ body {
   outline-offset: 2px;
 }
 
-/* Pressable feedback (emil-design-eng): instant, subtle, never on keyboard repeat. */
+/* Pressable feedback: instant, subtle, never on keyboard repeat. */
 .press {
-  transition: transform 140ms var(--ease-out), background-color 120ms ease, border-color 120ms ease;
+  transition: transform 140ms var(--ease), background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
 }
 .press:active:not(:disabled) {
   transform: scale(0.97);
@@ -98,14 +103,14 @@ body {
 
 /* Side sheet (base-ui Dialog) */
 .sheet-backdrop {
-  transition: opacity 240ms var(--ease-out);
+  transition: opacity 240ms var(--ease);
 }
 .sheet-backdrop[data-starting-style],
 .sheet-backdrop[data-ending-style] {
   opacity: 0;
 }
 .sheet-panel {
-  transition: transform 320ms var(--ease-drawer);
+  transition: transform 360ms var(--ease);
 }
 .sheet-panel[data-starting-style],
 .sheet-panel[data-ending-style] {

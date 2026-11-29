@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useFormStatus } from "react-dom";
 import { ActionForm } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Select, SubmitButton } from "@/components/ui/form";
@@ -53,6 +54,9 @@ export interface OpeningInitial {
 
 export function OpeningForm({ jobId, configs, initial }: { jobId: string; configs: ConfigOption[]; initial?: OpeningInitial }) {
   const v = initial;
+  // Default rating row (UTA re-test R-04): the only one if there's one; a required choice if there are several.
+  const rowDefault = v ? (v.approval_config_id ?? "") : configs.length === 1 ? configs[0].id : "";
+  const mustChoose = !v && configs.length > 1;
   return (
     <ActionForm action={v ? updateOpening : addOpening} className="grid grid-cols-2 gap-4">
       <Hidden name="job_id" value={jobId} />
@@ -63,7 +67,7 @@ export function OpeningForm({ jobId, configs, initial }: { jobId: string; config
         <option value="Single hung" /><option value="Horizontal roller" /><option value="Casement" /><option value="Fixed" />
         <option value="French door" /><option value="Sliding glass door" />
       </datalist>
-      <Field label="Width" hint="Inches. 37 1/2 works"><Input name="width" required inputMode="decimal" defaultValue={v ? (v.width_text ?? String(Number(v.width_in))) : undefined} /></Field>
+      <Field label="Width" hint="Inches, like 37 1/2"><Input name="width" required inputMode="decimal" defaultValue={v ? (v.width_text ?? String(Number(v.width_in))) : undefined} /></Field>
       <Field label="Height" hint="Inches"><Input name="height" required inputMode="decimal" defaultValue={v ? (v.height_text ?? String(Number(v.height_in))) : undefined} /></Field>
       <Field label="Required positive" hint="psf, from the wind calc"><Input name="required_pos_psf" required type="number" step="0.1" min="0" inputMode="decimal" defaultValue={v ? Number(v.required_pos_psf) : undefined} /></Field>
       <Field label="Required negative" hint="psf, as a positive number"><Input name="required_neg_psf" required type="number" step="0.1" inputMode="decimal" defaultValue={v ? Number(v.required_neg_psf) : undefined} /></Field>
@@ -71,9 +75,9 @@ export function OpeningForm({ jobId, configs, initial }: { jobId: string; config
       <Field label="Wind zone">
         <Select name="wind_zone" defaultValue={v?.wind_zone ? String(v.wind_zone) : ""}><option value="">Not set</option><option value="4">Zone 4 (wall)</option><option value="5">Zone 5 (corner)</option></Select>
       </Field>
-      <Field label="Rating row" className="col-span-2" hint={configs.length ? "The row from its NOA that this window or door uses." : "Add a product approval and its rating row first, or pick one later."}>
-        <Select name="approval_config_id" defaultValue={v?.approval_config_id ?? ""}>
-          <option value="">Pick later</option>
+      <Field label="Rating row" className="col-span-2" hint={configs.length ? "The row of its NOA that this window or door uses" : "Add a product approval and its rating row first, or pick one later"}>
+        <Select name="approval_config_id" defaultValue={rowDefault} required={mustChoose}>
+          <option value="" disabled={mustChoose}>{mustChoose ? "Choose a rating row" : "Pick later"}</option>
           {configs.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
         </Select>
       </Field>
@@ -110,10 +114,10 @@ export function ApprovalForm({ jobId, initial }: { jobId: string; initial?: Appr
           <option value="fl_pa">Florida Product Approval</option>
         </Select>
       </Field>
-      <Field label="Approval number" hint={isNoa ? "e.g. 24-0312.05" : "e.g. FL12345"}><Input name="number" required defaultValue={v?.number} /></Field>
-      {isNoa ? <span /> : <Field label="Revision" hint="e.g. R3"><Input name="revision" defaultValue={v?.revision} /></Field>}
-      <Field label="Expires on" hint={isNoa ? "Required. On the first page of the NOA" : "Leave blank if none"}><Input name="expires_on" type="date" required={isNoa} defaultValue={v?.expires_on ?? undefined} /></Field>
-      <Field label="Code edition" hint="Florida Building Code year, e.g. 2023"><Input name="code_edition_year" type="number" min="2001" max="2100" defaultValue={v?.code_edition_year ?? undefined} /></Field>
+      <Field label="Approval number" className={isNoa ? "col-span-2" : undefined} hint={isNoa ? "Like 24-0312.05" : "Like FL12345"}><Input name="number" required defaultValue={v?.number} /></Field>
+      {isNoa ? null : <Field label="Revision" hint="Like R3"><Input name="revision" defaultValue={v?.revision} /></Field>}
+      <Field label="Expires on" hint={isNoa ? "Required, on page 1 of the NOA" : "Leave blank if none"}><Input name="expires_on" type="date" required={isNoa} defaultValue={v?.expires_on ?? undefined} /></Field>
+      <Field label="Code edition" hint="Florida Building Code year on page 1. Without it, results show Review"><Input name="code_edition_year" type="number" min="2001" max="2100" placeholder="2023" defaultValue={v?.code_edition_year ?? undefined} /></Field>
       <Field label="Manufacturer"><Input name="manufacturer" defaultValue={v?.manufacturer ?? undefined} /></Field>
       <Field label="Product"><Input name="product_name" defaultValue={v?.product_name ?? undefined} /></Field>
       {/* Not pre-ticked: the contractor must confirm it from the document (UTA FRC-003). */}
@@ -149,7 +153,7 @@ export function ConfigForm({ jobId, approvals, initial, approvalId }: { jobId: s
           </Select>
         </Field>
       )}
-      <Field label="Row" className="col-span-2" hint="How the NOA describes it, e.g. Table 1, laminated glass, Type A anchors">
+      <Field label="Row" className="col-span-2" hint="How the NOA describes it, like Table 1, laminated glass, Type A anchors">
         <Input name="label" required defaultValue={v?.label} />
       </Field>
       <Field label="Max width" hint="Inches"><Input name="max_width_in" required inputMode="decimal" defaultValue={v ? Number(v.max_width_in) : undefined} /></Field>
@@ -170,18 +174,27 @@ export function AssignConfig({ jobId, openingId, mark, current, configs, disable
       <Hidden name="job_id" value={jobId} />
       <Hidden name="opening_id" value={openingId} />
       <Hidden name="mark" value={mark} />
-      <Select
-        name="approval_config_id"
-        defaultValue={current ?? ""}
-        disabled={disabled}
-        aria-label={`Rating row for ${mark}`}
-        className="h-9 w-full min-w-[11rem] truncate text-sm"
-        onChange={(e) => e.currentTarget.form?.requestSubmit()}
-      >
-        <option value="">Pick a rating row</option>
-        {configs.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-      </Select>
+      <RowSelect mark={mark} current={current} configs={configs} disabled={disabled} />
     </ActionForm>
+  );
+}
+
+/** Saves on change; disabled with "Saving…" while the save is in flight (UTA re-test COS-003). */
+function RowSelect({ mark, current, configs, disabled }: { mark: string; current: string | null; configs: ConfigOption[]; disabled?: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <Select
+      name="approval_config_id"
+      defaultValue={current ?? ""}
+      disabled={disabled || pending}
+      aria-busy={pending}
+      aria-label={`Rating row for ${mark}`}
+      className="h-9 w-full min-w-[11rem] truncate text-sm"
+      onChange={(e) => e.currentTarget.form?.requestSubmit()}
+    >
+      <option value="">{configs.length ? "Pick a rating row" : "Add a rating row first"}</option>
+      {configs.map((c) => <option key={c.id} value={c.id}>{pending && c.id === current ? "Saving…" : c.label}</option>)}
+    </Select>
   );
 }
 
@@ -199,24 +212,28 @@ export function ConfirmDelete({ jobId, table, rowId, label, consequence, disable
     );
   }
   return (
-    <ActionForm action={deleteRow} keepOpen className="flex flex-wrap items-center justify-end gap-2">
+    <ActionForm action={deleteRow} keepOpen className="flex flex-col items-end gap-1">
       <Hidden name="job_id" value={jobId} />
       <Hidden name="table" value={table} />
       <Hidden name="row_id" value={rowId} />
       <Hidden name="label" value={label} />
-      {consequence ? <span className="w-full text-right text-xs text-ink-2">{consequence}</span> : null}
-      <Button intent="quiet" size="sm" onClick={() => setArmed(false)}>Cancel</Button>
-      <SubmitButton size="sm" className="bg-fail hover:bg-fail-ink" pendingText="Deleting…">Delete {label}</SubmitButton>
+      <div className="flex flex-nowrap items-center gap-2">
+        <Button intent="quiet" size="sm" onClick={() => setArmed(false)}>Cancel</Button>
+        <SubmitButton intent="danger" size="sm" pendingText="Deleting…">Delete {label}</SubmitButton>
+      </div>
+      {consequence ? <span className="max-w-64 text-right text-xs text-ink-2">{consequence}</span> : null}
     </ActionForm>
   );
 }
 
-export function ContractToggle({ jobId, signed, disabled }: { jobId: string; signed: boolean; disabled?: boolean }) {
+export function ContractToggle({ jobId, signed, disabled, primary }: { jobId: string; signed: boolean; disabled?: boolean; primary?: boolean }) {
   return (
     <ActionForm action={setContractSigned} keepOpen>
       <Hidden name="job_id" value={jobId} />
       <Hidden name="signed" value={signed ? "false" : "true"} />
-      <SubmitButton intent={signed ? "quiet" : "secondary"} size="sm" className={signed ? "-mr-3" : undefined} disabled={disabled}>{signed ? "Mark not signed" : "Confirm signed"}</SubmitButton>
+      <SubmitButton intent={signed ? "quiet" : primary ? "primary" : "secondary"} size="sm" className={signed ? "-mr-3" : undefined} disabled={disabled}>
+        {signed ? "Mark not signed" : "Confirm signed contract"}
+      </SubmitButton>
     </ActionForm>
   );
 }

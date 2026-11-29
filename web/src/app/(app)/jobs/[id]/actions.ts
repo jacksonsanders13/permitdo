@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { blockers, evaluate, openingOutcomes, RULE_SET_VERSION } from "@/domain/rules/engine";
+import { evaluate, openingOutcomes, RULE_SET_VERSION } from "@/domain/rules/engine";
+import { jobVerdict } from "@/lib/verdict";
 import { done, failed, type ActionState } from "@/lib/action-state";
 import { requireCompany } from "@/lib/company";
 import { loadJob, toFacts } from "@/lib/job";
@@ -228,8 +229,14 @@ export async function runChecks(_: Prev, f: FormData): Promise<ActionState> {
   if (error) return fail(error, "Couldn't save the check results. Try again.");
   refresh(jobId);
 
+  // Same wording as the page headline (lib/verdict.ts), so the toast and the page always agree.
   const outcomes = Object.values(openingOutcomes(facts, findings));
-  const passing = outcomes.filter((o) => o === "pass" || o === "warn").length;
-  const blocking = blockers(findings).length;
-  return done(blocking === 0 ? `All ${outcomes.length} openings pass` : `${passing} of ${outcomes.length} openings pass, ${blocking} ${blocking === 1 ? "item" : "items"} to sort out`);
+  const verdict = jobVerdict({
+    openings: outcomes.length,
+    failing: outcomes.filter((o) => o === "fail").length,
+    engineer: outcomes.filter((o) => o === "engineer").length,
+    packageFailCodes: findings.filter((x) => x.subject.kind === "package" && x.outcome === "fail").map((x) => x.messageCode),
+    reviewApprovals: new Set(findings.filter((x) => x.subject.kind === "approval" && x.outcome === "warn").map((x) => (x.subject.kind === "approval" ? x.subject.approvalKey : ""))).size,
+  });
+  return done(verdict.headline);
 }

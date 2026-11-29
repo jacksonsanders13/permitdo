@@ -21,7 +21,7 @@ const glass: Record<Outcome | "none", string> = {
   fail: "var(--fail-bg)",
   engineer: "var(--eng-bg)",
   warn: "var(--eng-bg)",
-  none: "#eef1f5",
+  none: "var(--ground)",
 };
 const word: Record<Outcome, string> = { pass: "Pass", fail: "Fail", engineer: "Engineer", warn: "Review" };
 
@@ -32,16 +32,15 @@ const word: Record<Outcome, string> = { pass: "Pass", fail: "Fail", engineer: "E
 export function Elevation({ openings }: { openings: ElevationOpening[] }) {
   if (openings.length === 0) {
     return (
-      <div className="flex h-[200px] items-center justify-center rounded-xl border border-dashed border-line-strong bg-surface text-sm text-ink-2">
-        Add openings and they&apos;ll be drawn here to scale.
-      </div>
+      <div className="flex h-48 items-center justify-center text-sm text-ink-2">Add openings and they&apos;ll be drawn here to scale</div>
     );
   }
   const gap = 18;
   const maxH = Math.max(...openings.map((o) => o.heightIn));
   const totalW = openings.reduce((s, o) => s + o.widthIn, 0) + gap * (openings.length - 1);
   const label = Math.max(9, maxH * 0.11); // text size in inches, scales with the drawing
-  const top = label * 1.9;
+  const tagH = label * 1.7;
+  const top = tagH + label * 0.9;
   const bottom = label * 2.4;
   const padX = 12;
   const vbW = totalW + padX * 2;
@@ -71,7 +70,29 @@ export function Elevation({ openings }: { openings: ElevationOpening[] }) {
         {/* meeting rail for hung windows, centre stile for door pairs */}
         {isHung ? <line x1={x} x2={x + o.widthIn} y1={y + o.heightIn / 2} y2={y + o.heightIn / 2} stroke={stroke[key]} strokeWidth={frame * 0.6} opacity={0.7} /> : null}
         {isDoor && o.units === 1 ? <line x1={cx} x2={cx} y1={y} y2={y + o.heightIn} stroke={stroke[key]} strokeWidth={frame * 0.6} opacity={0.7} /> : null}
-        <text x={cx} y={y - label * 0.55} textAnchor="middle" fontSize={label} fontWeight={600} fill="var(--ink)">{o.mark}</text>
+        {/* signature: the mark as a plan-sheet tag (hexagon = window, circle = door) */}
+        {(() => {
+          const tagW = Math.max(tagH * 1.5, label * (0.9 + o.mark.length * 0.62));
+          const ty = y - label * 0.5 - tagH;
+          const tx = cx - tagW / 2;
+          const sw = Math.max(0.9, label * 0.09);
+          return (
+            <g>
+              {isDoor ? (
+                <ellipse cx={cx} cy={ty + tagH / 2} rx={tagW / 2} ry={tagH / 2} fill="var(--surface)" stroke="var(--ink)" strokeWidth={sw} />
+              ) : (
+                <path
+                  d={`M${tx + tagH * 0.3} ${ty} H${tx + tagW - tagH * 0.3} L${tx + tagW} ${ty + tagH / 2} L${tx + tagW - tagH * 0.3} ${ty + tagH} H${tx + tagH * 0.3} L${tx} ${ty + tagH / 2} Z`}
+                  fill="var(--surface)"
+                  stroke="var(--ink)"
+                  strokeWidth={sw}
+                  strokeLinejoin="round"
+                />
+              )}
+              <text x={cx} y={ty + tagH / 2 + label * 0.34} textAnchor="middle" fontSize={label * 0.9} fontWeight={600} fill="var(--ink)">{o.mark}</text>
+            </g>
+          );
+        })()}
         <text x={cx} y={ground + label * 1.45} textAnchor="middle" fontSize={label * 0.82} fontWeight={600} fill={o.outcome ? stroke[key] : "var(--ink-3)"}>
           {o.outcome ? word[o.outcome] : "—"}
         </text>

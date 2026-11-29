@@ -19,11 +19,14 @@ export function ActionForm({
   children,
   className,
   keepOpen,
+  showMessage,
 }: {
   action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
   children: React.ReactNode;
   className?: string;
   keepOpen?: boolean;
+  /** Keep the success message on screen inside the form (e.g. "Sign-in link sent"), not only as a toast. */
+  showMessage?: boolean;
 }) {
   const [state, formAction] = useActionState(async (prev: WithValues, fd: FormData): Promise<WithValues> => {
     const res = await action(prev, fd);
@@ -60,8 +63,13 @@ export function ActionForm({
     <form ref={formRef} action={formAction} className={className}>
       {children}
       {state.error && !keepOpen ? (
-        <p role="alert" className="col-span-full rounded-lg bg-fail-bg px-3 py-2 text-sm text-fail-ink">
+        <p role="alert" className="col-span-full rounded-xl bg-fail-bg px-4 py-3 text-sm text-fail-ink">
           {state.error}
+        </p>
+      ) : null}
+      {showMessage && state.ok && state.message ? (
+        <p role="status" className="col-span-full rounded-xl bg-brand-tint px-4 py-3 text-sm text-ink">
+          {state.message}
         </p>
       ) : null}
     </form>

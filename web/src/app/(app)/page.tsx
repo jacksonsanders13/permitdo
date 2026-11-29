@@ -24,23 +24,24 @@ export default async function JobsPage() {
   if (jurisdictions.error) throw new Error(jurisdictions.error.message);
 
   const newJob = (
-    <Sheet title="New job" description="One permit for one address." trigger="New job" triggerProps={{ intent: "primary", size: "md" }}>
+    <Sheet title="New job" description="One permit for one address" trigger="New job" triggerProps={{ intent: "primary", size: "md" }}>
       <NewJobForm jurisdictions={jurisdictions.data} />
     </Sheet>
   );
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="display text-[40px] text-ink">Jobs</h1>
-        {newJob}
+        <h1 className="display text-[40px] tracking-[-0.02em] text-ink">Jobs</h1>
+        {/* one primary per screen: the empty state carries it when there are no jobs */}
+        {jobs.data.length ? newJob : null}
       </div>
 
       {jobs.data.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line-strong bg-surface px-6 py-14 text-center">
-          <h2 className="display text-2xl">Start your first permit</h2>
+        <div className="rounded-2xl border border-line bg-surface px-6 py-16 text-center">
+          <h2 className="display text-[22px]">Start your first permit</h2>
           <p className="mx-auto mt-2 max-w-md text-ink-2">
-            Add the job address, then its product approvals and openings. PermitDo checks every opening against its NOA before you file.
+            Add the job address, then its product approvals and openings. PermitDo checks every opening against its NOA before you file
           </p>
           <div className="mt-6 flex justify-center">{newJob}</div>
         </div>

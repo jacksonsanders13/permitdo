@@ -28,6 +28,22 @@ Verdict colours appear **only** where a check result is shown. Actions are indig
 ## Logo ("Queue")
 A permit checklist with the last item being checked off: three rounded bars, the third short, finished by a check mark. Indigo on light backgrounds; light indigo `#8B85F0` with a white wordmark on dark ones. The wordmark is bold with tight tracking (−0.03em). It lives in code as `web/src/components/brand.tsx`, with the browser-tab icon in `web/src/app/icon.svg`.
 
+## Signature (unslop pass, 2026-11-29)
+**Window marks as plan-sheet tags.** Every opening mark (W1, D2) is drawn the way architectural plans tag openings: a hexagon for windows and a circle for doors (`components/mark-tag.tsx`, plus the tags inside the elevation SVG). Use it wherever a mark names an opening, and nowhere else.
+
+## Rules added in the unslop polish pass
+Polished with [unslop](https://heydamir.design/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), CC BY 4.0.
+- **Type scale:** 40 / 22 / 18 / 15 / 13 / 12 only. `text-sm` is redefined as 13px. Negative tracking only on the 32–40px titles. Body is 15px, labels are 13px, hints and meta are 12px.
+- **Panels:** `components/ui/panel.tsx` holds the one Panel (16px radius), the one PanelHeader (56px tall, 20px sides), the one empty state (`py-8`), and the one Notice (info = brand tint, error = fail tint). Grids use `items-start`, so panels never stretch into empty space.
+- **One primary per screen.** The setup strip owns the primary button while it's showing; panel headers are always secondary.
+- **Verdict colours stay in results.** Actions are indigo or neutral. Delete only turns red on the confirming click (`intent="danger"`). Finished setup steps use ink, not green. The developer box is neutral.
+- **Stale results keep full contrast** and are marked with a grey left rule plus "From the last check", never by fading.
+- **Motion:** one easing curve, `cubic-bezier(0.22, 1, 0.36, 1)`. 140ms for press and hover, 360ms for the sheet.
+- **Verdict wording** comes from one place, `lib/verdict.ts`, so the headline and the "Run checks" toast always agree.
+
+## Sign-in (2026-11-29)
+Email + password (no email verification, by the owner's choice), plus Google and Apple. Apple's button is black, per Apple's guidelines. "New to PermitDo? Create an account" leads to `/signup`. A provider that isn't switched on in Supabase shows a plain message instead of an error page.
+
 ## Copy rules
 - No taglines or reassurance captions in the product (no "Checked by code, not AI", no slogans on sign-in).
 - Text only where it helps someone take the next step.

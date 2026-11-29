@@ -22,7 +22,7 @@ export function AuthShell({ title, lead, children }: { title: string; lead: stri
       <main className="flex flex-col px-6 py-10 sm:px-12">
         <div className="lg:hidden"><Brand /></div>
         <div className="my-auto w-full max-w-sm self-center py-10">
-          <h1 className="display text-[36px]">{title}</h1>
+          <h1 className="display text-[32px] tracking-[-0.01em] sm:text-[40px] sm:tracking-[-0.02em]">{title}</h1>
           <p className="mt-2 text-ink-2">{lead}</p>
           <div className="mt-8">{children}</div>
         </div>

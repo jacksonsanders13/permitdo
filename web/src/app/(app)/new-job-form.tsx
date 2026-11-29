@@ -20,7 +20,7 @@ export function NewJobForm({ jurisdictions }: { jurisdictions: { id: string; nam
         <Field label="ZIP"><Input id="zip" name="zip" required pattern="\d{5}(-\d{4})?" inputMode="numeric" /></Field>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Folio number" hint="Optional"><Input id="folio" name="folio" /></Field>
+        <Field label="Folio number" hint="Property ID on the tax bill, optional"><Input id="folio" name="folio" /></Field>
         <Field label="Contract value" hint="Dollars, optional"><Input id="contract_value" name="contract_value" type="number" min="0" step="0.01" inputMode="decimal" /></Field>
       </div>
       <SubmitButton size="lg" className="mt-2" pendingText="Creating job…">Create job</SubmitButton>

@@ -1,41 +1,77 @@
 "use server";
 
 import { done, failed, type ActionState } from "@/lib/action-state";
-import { devLoginEnabled } from "@/lib/dev-login";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 
-export async function sendMagicLink(_: ActionState, formData: FormData): Promise<ActionState> {
-  const email = String(formData.get("email") ?? "").trim();
-  if (!email) return failed("Enter your email.");
+const site = () => process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const MIN_PASSWORD = 8;
+
+function credentials(formData: FormData) {
+  return {
+    email: String(formData.get("email") ?? "").trim().toLowerCase(),
+    password: String(formData.get("password") ?? ""),
+  };
+}
+
+export async function signIn(_: ActionState, formData: FormData): Promise<ActionState> {
+  const { email, password } = credentials(formData);
+  if (!email || !password) return failed("Enter your email and password.");
   const supabase = await supabaseServer();
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: `${site}/auth/callback` } });
-  if (error) return failed(error.code === "over_email_send_rate_limit" ? "Too many sign-in emails. Wait a few minutes and try again." : "Couldn't send the email. Check the address and try again.");
-  return done(`Sign-in link sent to ${email}`);
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    return failed(error.code === "invalid_credentials" ? "That email and password don't match. Try again, or create an account." : "Couldn't sign in. Try again in a moment.");
+  }
+  // Full page load into the app (moving from the sign-in layout into the app layout).
+  return done(undefined, "/", true);
 }
 
 /**
- * Dev only: mint a one-time token server-side and redeem it immediately, so no email is sent.
- * Creates the user if needed. Refuses unless devLoginEnabled().
+ * Create an account with email and password. Email verification is off for now (owner's call,
+ * 2026-11-29): the account is created already confirmed with the server key, then signed in.
  */
-export async function devSignIn(_: ActionState, formData: FormData): Promise<ActionState> {
-  if (!devLoginEnabled()) return failed("Developer sign-in is turned off.");
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!email) return failed("Enter your email.");
+export async function signUp(_: ActionState, formData: FormData): Promise<ActionState> {
+  const { email, password } = credentials(formData);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return failed("Enter a valid email address.");
+  if (password.length < MIN_PASSWORD) return failed(`Use a password of at least ${MIN_PASSWORD} characters.`);
 
-  const { data, error } = await supabaseAdmin().auth.admin.generateLink({ type: "magiclink", email });
-  if (error || !data.properties?.hashed_token) {
-    console.error("[devSignIn] generateLink failed:", error?.name, error?.message, (error as { status?: number })?.status);
-    return failed("Couldn't start the sign-in.");
+  const { error: createError } = await supabaseAdmin().auth.admin.createUser({ email, password, email_confirm: true });
+  if (createError) {
+    const exists = createError.code === "email_exists" || /already/i.test(createError.message);
+    return failed(exists ? "An account with that email already exists. Sign in instead." : createError.code === "weak_password" ? "Choose a stronger password." : "Couldn't create the account. Try again.");
   }
-
   const supabase = await supabaseServer();
-  // A brand-new user gets a "signup" token, an existing one a "magiclink" token; Supabase says which.
-  const type = data.properties.verification_type === "signup" ? "signup" : "magiclink";
-  const { error: verifyError } = await supabase.auth.verifyOtp({ token_hash: data.properties.hashed_token, type });
-  if (verifyError) return failed("Couldn't finish the sign-in.");
-  // Full page load into the app (not redirect()): ActionForm wraps the action, and a server-side
-  // redirect inside a wrapped action didn't reliably navigate (found by the e2e audit).
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return failed("Your account was created, but signing in failed. Try signing in.");
   return done(undefined, "/", true);
+}
+
+/** Is this provider switched on in Supabase? (signInWithOAuth builds a URL without checking.) */
+async function providerEnabled(provider: "google" | "apple"): Promise<boolean> {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY! },
+      cache: "no-store",
+    });
+    const settings = (await res.json()) as { external?: Record<string, boolean> };
+    return !!settings.external?.[provider];
+  } catch {
+    return true; // can't tell: let Supabase decide rather than blocking sign-in
+  }
+}
+
+/** Google or Apple: Supabase hands back the provider's sign-in page; the callback finishes the session. */
+export async function signInWithProvider(_: ActionState, formData: FormData): Promise<ActionState> {
+  const provider = String(formData.get("provider")) === "apple" ? "apple" : "google";
+  // Without this check, a provider that isn't switched on sends people to a raw JSON error page.
+  if (!(await providerEnabled(provider))) {
+    return failed(`${provider === "apple" ? "Apple" : "Google"} sign-in isn't switched on yet. Use email and password for now.`);
+  }
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${site()}/auth/callback` } });
+  if (error || !data.url) {
+    const name = provider === "apple" ? "Apple" : "Google";
+    return failed(/not enabled|unsupported provider/i.test(error?.message ?? "") ? `${name} sign-in isn't switched on yet. Use email and password for now.` : `Couldn't start ${name} sign-in. Try again.`);
+  }
+  return done(undefined, data.url, true);
 }

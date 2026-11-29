@@ -31,8 +31,8 @@ export function Select({ className, children, ...rest }: React.SelectHTMLAttribu
 
 export function Checkbox({ label, className, ...rest }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <label className={cn("flex items-center gap-2.5 text-sm text-ink", className)}>
-      <input type="checkbox" className="size-[18px] rounded accent-[var(--brand)]" {...rest} />
+    <label className={cn("flex items-center gap-3 text-[15px] text-ink", className)}>
+      <input type="checkbox" className="size-5 rounded accent-[var(--brand)]" {...rest} />
       {label}
     </label>
   );

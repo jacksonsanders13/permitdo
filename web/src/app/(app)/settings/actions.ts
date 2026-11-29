@@ -13,7 +13,11 @@ export async function saveLicense(_: ActionState, formData: FormData): Promise<A
     license_type: String(formData.get("license_type") ?? "CGC"),
     expires_on: String(formData.get("expires_on") ?? ""),
   };
-  const { data: existing } = await supabase.from("licenses").select("id").eq("member_id", memberId).limit(1).maybeSingle();
+  const { data: existing } = await supabase.from("licenses").select("id, number, license_type, expires_on").eq("member_id", memberId).limit(1).maybeSingle();
+  // Any member edit clears DBPR verification (by design), so don't write when nothing changed.
+  if (existing && existing.number === fields.number && existing.license_type === fields.license_type && existing.expires_on === fields.expires_on) {
+    return done("No changes");
+  }
   const { error } = existing
     ? await supabase.from("licenses").update(fields).eq("id", existing.id)
     : await supabase.from("licenses").insert({ ...fields, company_id: companyId, member_id: memberId });

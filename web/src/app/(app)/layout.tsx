@@ -18,6 +18,9 @@ async function CompanyName() {
   );
 }
 
+// One sign-out style for phone and desktop: the same rail control as the nav links.
+const signOutCls = "press flex h-9 items-center rounded-lg px-3 text-[15px] text-rail-ink hover:bg-white/5 hover:text-white";
+
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
@@ -26,7 +29,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-3 pb-2 lg:block lg:px-5 lg:py-6">
           <Link href="/" aria-label="PermitDo home"><Brand inverted /></Link>
           <form action="/auth/signout" method="post" className="lg:hidden">
-            <button className="press h-9 rounded-lg px-2 text-sm text-rail-ink hover:text-white">Sign out</button>
+            <button className={signOutCls}>Sign out</button>
           </form>
           <nav className="-mx-1 flex w-full items-center gap-1 lg:mx-0 lg:mt-8 lg:flex-col lg:items-stretch" aria-label="Main">
             {/* NavLink reads the URL (usePathname), so it needs a Suspense boundary under Cache Components */}
@@ -40,8 +43,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={<div className="h-9" />}>
             <CompanyName />
           </Suspense>
-          <form action="/auth/signout" method="post" className="mt-3">
-            <button className="press text-sm text-rail-ink hover:text-white">Sign out</button>
+          <form action="/auth/signout" method="post" className="mt-2 -mx-3">
+            <button className={signOutCls}>Sign out</button>
           </form>
         </div>
       </aside>

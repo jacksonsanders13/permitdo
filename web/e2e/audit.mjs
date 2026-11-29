@@ -36,7 +36,7 @@ const shot = async (name, p = page) => {
 };
 const toast = async (text) => {
   try {
-    await page.locator("[data-sonner-toast]").filter({ hasText: text }).first().waitFor({ timeout: 15000 });
+    await page.locator("[data-sonner-toast]").filter({ hasText: text === "openings pass" ? /openings pass|to fix/ : text }).first().waitFor({ timeout: 15000 });
   } catch {
     const seen = await page.locator("[data-sonner-toast]").allInnerTexts();
     issues.push(`expected toast "${text}", saw: ${JSON.stringify(seen)}`);
@@ -57,8 +57,36 @@ try {
   // ---------------------------------------------------------------- sign in
   await page.goto(`${BASE}/login`);
   await shot("login");
-  await page.fill("#dev_email", email);
-  await page.getByRole("button", { name: "Sign in now" }).click();
+  // wrong password: clear inline error, typed email kept
+  await page.fill("#email", email);
+  await page.fill("#password", "wrong-password-123");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  try {
+    await page.getByRole("alert").filter({ hasText: "don't match" }).waitFor({ timeout: 15000 });
+  } catch {
+    issues.push("sign-in with a wrong password showed no clear error");
+  }
+  // Google / Apple: until they're switched on in Supabase, they must fail with a plain message, not a crash
+  for (const name of ["Google", "Apple"]) {
+    await page.getByRole("button", { name: `Continue with ${name}` }).click();
+    await page.waitForTimeout(3000);
+    const url = page.url();
+    if (url.includes("accounts.google.com") || url.includes("appleid.apple.com")) {
+      await page.goto(`${BASE}/login`); // provider is switched on: it opened the real sign-in page
+    } else if (!url.startsWith(BASE)) {
+      issues.push(`${name} button left the app for an error page: ${url.slice(0, 120)}`);
+      await page.goto(`${BASE}/login`);
+    } else if (!(await page.locator("[data-sonner-toast]").filter({ hasText: `${name} sign-in isn't switched on` }).count())) {
+      issues.push(`${name} button: no message explaining it isn't switched on`);
+    }
+  }
+  // new user: "Create an account" → sign up with email + password → onboarding
+  await page.getByRole("link", { name: "Create an account" }).click();
+  await page.waitForURL("**/signup", { timeout: 20000 });
+  await shot("signup");
+  await page.fill("#email", email);
+  await page.fill("#password", "Audit-Pass-2026");
+  await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL("**/onboarding", { timeout: 20000 });
   await shot("onboarding");
 
@@ -168,6 +196,7 @@ try {
   await sheet().locator('[name="height"]').fill("40");
   await sheet().locator('[name="required_pos_psf"]').fill("40");
   await sheet().locator('[name="required_neg_psf"]').fill("40");
+  await sheet().locator('[name="approval_config_id"]').selectOption({ index: 1 }); // required when several rows exist
   await sheet().getByRole("button", { name: "Add opening" }).click();
   // the error shows inside the sheet and the typed values survive (UTA FRC-002)
   try {
@@ -182,7 +211,7 @@ try {
   await shot("job-before-checks");
 
   // ---------------------------------------------------------------- checks
-  await page.getByRole("button", { name: "Confirm signed" }).click();
+  await page.getByRole("button", { name: "Confirm signed contract" }).first().click();
   await toast("Signed contract confirmed");
   await page.getByRole("button", { name: "Run checks" }).click();
   await toast("openings pass");

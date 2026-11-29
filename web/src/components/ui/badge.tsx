@@ -34,10 +34,10 @@ const status: Record<string, { label: string; cls: string }> = {
   reading: { label: "Reading documents", cls: "bg-ground text-ink-2 ring-line" },
   needs_confirmation: { label: "Needs checks", cls: "bg-ground text-ink-2 ring-line" },
   checked: { label: "Checked", cls: "bg-surface text-ink ring-line-strong" },
-  approved: { label: "Approved", cls: "bg-pass-bg text-pass ring-pass/20" },
+  approved: { label: "Approved", cls: "bg-pass-bg text-pass-ink ring-pass/20" },
   filed: { label: "Filed", cls: "bg-ink text-white ring-ink" },
-  corrections: { label: "Corrections", cls: "bg-eng-bg text-eng ring-eng/20" },
-  issued: { label: "Issued", cls: "bg-pass-bg text-pass ring-pass/20" },
+  corrections: { label: "Corrections", cls: "bg-eng-bg text-eng-ink ring-eng/20" },
+  issued: { label: "Issued", cls: "bg-pass-bg text-pass-ink ring-pass/20" },
   closed: { label: "Closed", cls: "bg-ground text-ink-3 ring-line" },
   cancelled: { label: "Cancelled", cls: "bg-ground text-ink-3 ring-line" },
 };
