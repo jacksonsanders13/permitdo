@@ -6,6 +6,7 @@ import { jobVerdict } from "@/lib/verdict";
 import { done, failed, type ActionState } from "@/lib/action-state";
 import { requireCompany } from "@/lib/company";
 import { loadJob, toFacts } from "@/lib/job";
+import { approvalFields as approvalFieldsOf, configFields as configFieldsOf, openingFields as openingFieldsOf } from "@/lib/fact-input";
 import { describeError, errorCode } from "@/lib/messages";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -15,36 +16,12 @@ const num = (f: FormData, k: string) => (str(f, k) === "" ? NaN : Number(str(f, 
 const fail = (err: { message?: string; code?: string } | null, fallback: string) => failed(describeError(errorCode(err)) ?? fallback);
 const refresh = (jobId: string) => revalidatePath(`/jobs/${jobId}`);
 
-/** Parse "37 1/2", "37-1/2", "37.5" or "37" into inches. NaN if it can't. */
-function inches(text: string): number {
-  const m = text.trim().match(/^(\d+(?:\.\d+)?)(?:[\s-]+(\d+)\/(\d+))?$/);
-  if (!m) return NaN;
-  return Number(m[1]) + (m[2] ? Number(m[2]) / Number(m[3]) : 0);
-}
+// Validation is shared with the AI confirm screen (lib/fact-input.ts), so both paths agree.
+const approvalFields = (f: FormData) => approvalFieldsOf((k) => f.get(k));
+const configFields = (f: FormData) => configFieldsOf((k) => f.get(k));
+const openingFields = (f: FormData) => openingFieldsOf((k) => f.get(k));
 
 // ---------------------------------------------------------------- product approvals
-
-function approvalFields(f: FormData): { values?: Record<string, unknown>; error?: string } {
-  const source = str(f, "source") === "fl_pa" ? "fl_pa" : "miami_dade_noa";
-  const number = str(f, "number");
-  if (!number) return { error: "Enter the approval number." };
-  const expires = str(f, "expires_on");
-  // Every Miami-Dade NOA has an expiration date; leaving it blank guarantees a failed check (UTA FRC-003).
-  if (source === "miami_dade_noa" && !expires) return { error: "Enter the NOA's expiration date. It's on the first page of the NOA." };
-  const edition = num(f, "code_edition_year");
-  return {
-    values: {
-      source,
-      number,
-      revision: str(f, "revision"),
-      manufacturer: str(f, "manufacturer") || null,
-      product_name: str(f, "product_name") || null,
-      expires_on: expires || null,
-      hvhz_approved: f.get("hvhz_approved") === "on",
-      code_edition_year: Number.isFinite(edition) ? edition : null,
-    },
-  };
-}
 
 export async function addApproval(_: Prev, f: FormData): Promise<ActionState> {
   const jobId = str(f, "job_id");
@@ -70,18 +47,6 @@ export async function updateApproval(_: Prev, f: FormData): Promise<ActionState>
 
 // ---------------------------------------------------------------- rating rows
 
-function configFields(f: FormData): { values?: Record<string, unknown>; error?: string } {
-  const values = {
-    max_width_in: inches(str(f, "max_width_in")),
-    max_height_in: inches(str(f, "max_height_in")),
-    rated_pos_psf: num(f, "rated_pos_psf"),
-    rated_neg_psf: Math.abs(num(f, "rated_neg_psf")),
-  };
-  if (Object.values(values).some((v) => !Number.isFinite(v))) return { error: "Check the sizes and pressures. Sizes can be like 37 1/2." };
-  if (!str(f, "label")) return { error: "Describe the row, e.g. Table 1, laminated glass." };
-  return { values: { ...values, label: str(f, "label"), mullion_covered: f.get("mullion_covered") === "on" } };
-}
-
 export async function addConfig(_: Prev, f: FormData): Promise<ActionState> {
   const jobId = str(f, "job_id");
   const { supabase, companyId } = await requireCompany();
@@ -105,35 +70,6 @@ export async function updateConfig(_: Prev, f: FormData): Promise<ActionState> {
 }
 
 // ---------------------------------------------------------------- openings
-
-function openingFields(f: FormData): { values?: Record<string, unknown>; error?: string } {
-  const widthText = str(f, "width");
-  const heightText = str(f, "height");
-  const units = Math.max(1, Math.trunc(num(f, "unit_count")) || 1);
-  const sizes = {
-    width_in: inches(widthText),
-    height_in: inches(heightText),
-    required_pos_psf: num(f, "required_pos_psf"),
-    required_neg_psf: Math.abs(num(f, "required_neg_psf")),
-  };
-  if (Object.values(sizes).some((v) => !Number.isFinite(v))) return { error: "Check the size and required pressures. Sizes can be like 37 1/2." };
-  const mark = str(f, "mark").toUpperCase();
-  if (!/^[A-Z]{1,2}[0-9]{1,3}$/.test(mark)) return { error: "Marks look like W1 or D2, as on the plans." };
-  const zone = num(f, "wind_zone");
-  return {
-    values: {
-      ...sizes,
-      mark,
-      opening_type: str(f, "opening_type"),
-      wind_zone: zone === 4 || zone === 5 ? zone : null,
-      width_text: widthText,
-      height_text: heightText,
-      unit_count: units,
-      mulled: units > 1,
-      approval_config_id: str(f, "approval_config_id") || null,
-    },
-  };
-}
 
 export async function addOpening(_: Prev, f: FormData): Promise<ActionState> {
   const jobId = str(f, "job_id");

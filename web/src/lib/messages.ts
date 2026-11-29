@@ -80,6 +80,38 @@ const errorText: Record<string, string> = {
   MISSING_SECRET_KEY: "Checks can't be saved right now. Try again in a few minutes.",
   INVALID_INPUT: "Some fields are missing or invalid. Check the highlighted values and try again.",
   DUPLICATE: "That already exists on this job.",
+  // package and approval guards (migrations 0200, 0500, 0900)
+  NOT_AUTHENTICATED: "Sign in again, then try that once more.",
+  CREDENTIALS_INACTIVE: "To approve, your contractor license must be current and verified by PermitDo in the last 30 days, and your liability insurance must be current. Check License & insurance.",
+  PACKAGE_NOT_DRAFT: "This package version was already approved or replaced. Refresh the page.",
+  STALE_VIEW: "This job changed since you opened it. Refresh the page and try again.",
+  JOB_NOT_CHECKED: "Run checks first. A package can only be built from current check results.",
+  STALE_CHECKS: "Something changed since the last check. Run checks again.",
+  CHECKS_FAILED: "Fix every failing item and run checks again before building the package.",
+  ENGINEER_ITEMS_OPEN: "Every opening flagged for an engineer needs the engineer's letter attached and acknowledged by the license holder.",
+  PACKAGE_NOT_APPROVED: "The license holder has to approve this package before it's filed.",
+  PACKAGE_OUTDATED: "The job changed after this package was approved. Run checks and build a new version.",
+  SUBMISSION_DATE_INVALID: "The filing date can't be before the approval or in the future.",
+  ENGINEER_DOCUMENT_MISSING: "Attach the engineer's letter first.",
+  JOB_NOT_FILED: "Record the city filing first.",
+  PERMIT_NO_REQUIRED: "Enter the permit number from the city.",
+  ISSUED_DATE_INVALID: "The issue date can't be in the future.",
+  PACKAGE_IMMUTABLE: "Approved packages can't be changed. Build a new version instead.",
+  FIELD_DECISION_REQUIRED: "Confirm, correct or reject the value.",
+  FIELD_CORRECTION_EMPTY: "Enter the corrected value.",
+  // team
+  INVITE_INVALID: "That invite link isn't valid. Ask for a new one.",
+  INVITE_USED: "That invite was already used.",
+  INVITE_EXPIRED: "That invite has expired. Ask for a new one.",
+  INVITE_WRONG_EMAIL: "That invite was sent to a different email address. Sign in with the address it was sent to.",
+  INVITE_ALREADY_MEMBER: "You're already the license holder for that company.",
+  CANNOT_REMOVE_QUALIFIER: "The license holder can't be removed.",
+  // plans
+  PLAN_LIMIT: "Your plan's job limit for this month is reached. Upgrade under Billing to start more jobs.",
+  PLAN_INACTIVE: "Your trial or plan has ended. Choose a plan under Billing to start new jobs. Your existing jobs stay available.",
+  PLAN_FEATURE: "That's included in the Pro and Business plans.",
+  AI_NOT_CONFIGURED: "AI reading isn't set up yet. Enter the values by hand for now.",
+  EMAIL_NOT_CONFIGURED: "Email sending isn't set up yet.",
 };
 
 /**

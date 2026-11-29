@@ -5,6 +5,7 @@ import { done, failed, type ActionState } from "@/lib/action-state";
 import { FIRST_ADDRESS_COOKIE } from "@/lib/first-address";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
+import { safeNext } from "@/lib/next-path";
 
 const site = () => process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 const MIN_PASSWORD = 8;
@@ -25,17 +26,31 @@ export async function signIn(_: ActionState, formData: FormData): Promise<Action
     return failed(error.code === "invalid_credentials" ? "That email and password don't match. Try again, or create an account." : "Couldn't sign in. Try again in a moment.");
   }
   // Full page load into the app (moving from the sign-in layout into the app layout).
-  return done(undefined, "/jobs", true);
+  return done(undefined, safeNext(formData.get("next")), true);
 }
 
 /**
- * Create an account with email and password. Email verification is off for now (owner's call,
- * 2026-11-29): the account is created already confirmed with the server key, then signed in.
+ * Create an account with email and password.
+ * REQUIRE_EMAIL_VERIFICATION=true (production): Supabase emails a confirmation link, and the account
+ * can't sign in until it's clicked. Otherwise (owner's call for the pilot, 2026-11-29) the account is
+ * created already confirmed with the server key, then signed in.
  */
 export async function signUp(_: ActionState, formData: FormData): Promise<ActionState> {
   const { email, password } = credentials(formData);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return failed("Enter a valid email address.");
   if (password.length < MIN_PASSWORD) return failed(`Use a password of at least ${MIN_PASSWORD} characters.`);
+  const next = safeNext(formData.get("next"));
+  const address = String(formData.get("address") ?? "").trim().slice(0, 200);
+  if (address) (await cookies()).set(FIRST_ADDRESS_COOKIE, address, { maxAge: 60 * 60 * 24, httpOnly: true, sameSite: "lax", path: "/" });
+
+  if (process.env.REQUIRE_EMAIL_VERIFICATION === "true") {
+    const supabase = await supabaseServer();
+    const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${site()}/auth/callback?next=${encodeURIComponent(next)}` } });
+    if (error) return failed(error.code === "weak_password" ? "Choose a stronger password." : error.code === "over_email_send_rate_limit" ? "Too many sign-ups just now. Try again in a minute." : "Couldn't create the account. Try again.");
+    // Supabase returns a user with no identities when the email is already registered (it doesn't say so, to avoid leaking accounts).
+    if (data.user && data.user.identities?.length === 0) return failed("An account with that email already exists. Sign in instead.");
+    return done(`Check ${email} for a confirmation link, then come back here.`);
+  }
 
   const { error: createError } = await supabaseAdmin().auth.admin.createUser({ email, password, email_confirm: true });
   if (createError) {
@@ -45,11 +60,28 @@ export async function signUp(_: ActionState, formData: FormData): Promise<Action
   const supabase = await supabaseServer();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return failed("Your account was created, but signing in failed. Try signing in.");
-  // An address typed on the landing page rides along (through company setup) in a short-lived
-  // cookie, so the first job starts with it filled in. Cleared when that job is created.
-  const address = String(formData.get("address") ?? "").trim().slice(0, 200);
-  if (address) (await cookies()).set(FIRST_ADDRESS_COOKIE, address, { maxAge: 60 * 60 * 24, httpOnly: true, sameSite: "lax", path: "/" });
-  return done(undefined, "/jobs", true);
+  // (An address typed on the landing page rides along in a short-lived cookie, set above, so the
+  // first job starts with it filled in. Cleared when that job is created.)
+  return done(undefined, next, true);
+}
+
+/** Email a password-reset link. Always answers the same way, so it never reveals which emails have accounts. */
+export async function requestPasswordReset(_: ActionState, formData: FormData): Promise<ActionState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return failed("Enter a valid email address.");
+  const supabase = await supabaseServer();
+  await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${site()}/auth/callback?next=${encodeURIComponent("/reset-password/update")}` });
+  return done(`If ${email} has an account, a reset link is on its way. It works for one hour.`);
+}
+
+/** Set a new password, from the reset link's session. */
+export async function updatePassword(_: ActionState, formData: FormData): Promise<ActionState> {
+  const password = String(formData.get("password") ?? "");
+  if (password.length < MIN_PASSWORD) return failed(`Use a password of at least ${MIN_PASSWORD} characters.`);
+  const supabase = await supabaseServer();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return failed(error.code === "same_password" ? "Choose a password you haven't used here before." : error.code === "weak_password" ? "Choose a stronger password." : "That reset link has expired. Ask for a new one.");
+  return done("Password updated", "/jobs", true);
 }
 
 /** Is this provider switched on in Supabase? (signInWithOAuth builds a URL without checking.) */

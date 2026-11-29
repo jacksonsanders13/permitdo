@@ -36,20 +36,23 @@ export function OrDivider() {
   );
 }
 
-export function SignInForm() {
+export function SignInForm({ next }: { next?: string }) {
   return (
     <ActionForm action={signIn} className="flex flex-col gap-4">
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       <Field label="Email"><Input id="email" name="email" type="email" required autoComplete="email" /></Field>
       <Field label="Password"><Input id="password" name="password" type="password" required autoComplete="current-password" /></Field>
       <SubmitButton size="lg" pendingText="Signing in…">Sign in</SubmitButton>
+      <a href="/reset-password" className="self-center text-sm text-ink-2 underline-offset-2 hover:text-ink hover:underline">Forgot your password?</a>
     </ActionForm>
   );
 }
 
-export function SignUpForm({ address }: { address?: string }) {
+export function SignUpForm({ address, next }: { address?: string; next?: string }) {
   return (
-    <ActionForm action={signUp} className="flex flex-col gap-4">
+    <ActionForm action={signUp} className="flex flex-col gap-4" showMessage>
       {address ? <input type="hidden" name="address" value={address} /> : null}
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       <Field label="Email"><Input id="email" name="email" type="email" required autoComplete="email" /></Field>
       <Field label="Password" hint="At least 8 characters"><Input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" /></Field>
       <SubmitButton size="lg" pendingText="Creating account…">Create account</SubmitButton>

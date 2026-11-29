@@ -52,14 +52,15 @@ const Hidden = ({ name, value }: { name: string; value: string }) => <input type
  * The to-fix list's one-click fix: assigns the row PermitDo found for this opening. It only assigns;
  * the results go out of date and Run checks still decides (code decides, people approve).
  */
-export function UseRowButton({ jobId, openingId, mark, configId, label, disabled }: { jobId: string; openingId: string; mark: string; configId: string; label: string; disabled?: boolean }) {
+export function UseRowButton({ jobId, openingId, mark, configId, label, detail, disabled }: { jobId: string; openingId: string; mark: string; configId: string; label: string; detail: string; disabled?: boolean }) {
   return (
-    <ActionForm action={assignConfig} keepOpen>
+    <ActionForm action={assignConfig} keepOpen className="flex flex-col items-start gap-1 sm:items-end">
       <Hidden name="job_id" value={jobId} />
       <Hidden name="opening_id" value={openingId} />
       <Hidden name="mark" value={mark} />
       <Hidden name="approval_config_id" value={configId} />
-      <SubmitButton intent="secondary" size="sm" disabled={disabled} pendingText="Assigning…" className="max-w-[18rem] truncate">{label}</SubmitButton>
+      <SubmitButton intent="secondary" size="sm" disabled={disabled} pendingText="Assigning…">{label}</SubmitButton>
+      <span className="max-w-64 text-xs text-ink-2 sm:text-right">{detail}</span>
     </ActionForm>
   );
 }

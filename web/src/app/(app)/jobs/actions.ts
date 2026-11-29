@@ -5,9 +5,14 @@ import { done, failed, type ActionState } from "@/lib/action-state";
 import { FIRST_ADDRESS_COOKIE } from "@/lib/first-address";
 import { requireCompany } from "@/lib/company";
 import { describeError, errorCode } from "@/lib/messages";
+import { newJobBlocker } from "@/domain/plans";
+import { companyEntitlements, jobsThisMonth } from "@/lib/plan";
 
 export async function createJob(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, companyId } = await requireCompany();
+  // Plan limits stop new jobs only; the database enforces the same rule (migration 1200).
+  const blocker = newJobBlocker(await companyEntitlements(supabase, companyId), await jobsThisMonth(supabase, companyId));
+  if (blocker) return failed(describeError(blocker)!);
   const jurisdictionId = String(formData.get("jurisdiction_id") ?? "");
   const { data: profile, error: pErr } = await supabase
     .from("jurisdiction_profiles")

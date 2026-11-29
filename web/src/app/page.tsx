@@ -68,6 +68,7 @@ export default function LandingPage() {
         <div className="hidden items-center gap-1 text-[15px] md:flex">
           <a href="#how-steps" className="flex h-11 items-center rounded-lg px-3 text-rail-ink transition-colors hover:text-white">How it works</a>
           <a href="#checks" className="flex h-11 items-center rounded-lg px-3 text-rail-ink transition-colors hover:text-white">What it checks</a>
+          <Link href="/pricing" className="flex h-11 items-center rounded-lg px-3 text-rail-ink transition-colors hover:text-white">Pricing</Link>
         </div>
         <div className="flex items-center gap-1">
           <Link href="/login" className="flex h-11 items-center rounded-lg px-3 text-[15px] text-rail-ink transition-colors hover:text-white">Sign in</Link>

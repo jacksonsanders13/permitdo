@@ -15,5 +15,5 @@ export async function requireCompany() {
     .limit(1)
     .maybeSingle<{ id: string; role: "qualifier" | "staff"; company_id: string; companies: { name: string } | null }>();
   if (!data) redirect("/onboarding");
-  return { supabase, memberId: data.id, role: data.role, companyId: data.company_id, companyName: data.companies?.name ?? "" };
+  return { supabase, userId: claims.claims.sub as string, memberId: data.id, role: data.role, companyId: data.company_id, companyName: data.companies?.name ?? "" };
 }

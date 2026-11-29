@@ -13,6 +13,10 @@ import { todayInFlorida } from "@/lib/dates";
 import { approvalKey, loadJob, type FindingRow } from "@/lib/job";
 import { describeFinding, describeFix } from "@/lib/messages";
 import { supabaseServer } from "@/lib/supabase/server";
+import { aiConfigured } from "@/lib/ai/client";
+import { loadLifecycle } from "@/lib/lifecycle";
+import { companyEntitlements } from "@/lib/plan";
+import { ActivityPanel, CityPanel, DocumentsPanel, EngineerPanel, PackagePanel, ProposalsPanel } from "./lifecycle-panels";
 import { jobVerdict, packageBlocker, PENDING_CODES } from "@/lib/verdict";
 import { ApprovalForm, AssignConfig, ConfigForm, ConfirmDelete, ContractToggle, OpeningForm, RunChecksButton, UseRowButton, type ConfigOption } from "./job-forms";
 
@@ -77,10 +81,21 @@ function JumpLink({ id, children }: { id: string; children: React.ReactNode }) {
 
 export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const { id } = await params;
-  const { supabase } = await requireCompany();
+  const { supabase, companyId, role } = await requireCompany();
   const data = await loadJob(supabase, id);
   if (!data) notFound();
   const { job, approvals, configs, openings, latestRun, findings } = data;
+  const [life, plan, members] = await Promise.all([
+    loadLifecycle(supabase, id),
+    companyEntitlements(supabase, companyId),
+    supabase.rpc("company_members", { p_company: companyId }),
+  ]);
+  const isQualifier = role === "qualifier";
+  const memberNames = new Map(((members.data ?? []) as { user_id: string; email: string }[]).map((m) => [m.user_id, m.email]));
+  // Documents can still be added after filing (comment letters, engineer letters); only closed jobs are read-only.
+  const docsLocked = ["closed", "cancelled"].includes(job.status);
+  const aiReady = aiConfigured() && plan.ai;
+  const aiNote = !plan.ai ? "AI reading is included in Pro and Business." : !aiConfigured() ? "AI reading isn't set up on this server yet, so enter values by hand." : null;
 
   const locked = ["approved", "filed", "issued", "closed", "cancelled"].includes(job.status);
   const today = todayInFlorida();
@@ -193,7 +208,8 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
               // The one-click fix: the lowest-rated usable row that fits, if it isn't the one already assigned.
               const pick = meetsFor(r.o).find((id) => id !== r.o.approval_config_id);
               const c = pick ? configs.find((x) => x.id === pick) : undefined;
-              const suggest = c ? { id: c.id, label: `Use ${c.label} (+${n(c.rated_pos_psf)} / −${n(c.rated_neg_psf)} psf)` } : null;
+              const ca = c ? approvalById.get(c.product_approval_id) : undefined;
+              const suggest = c ? { id: c.id, label: `Use the row rated +${n(c.rated_pos_psf)} / −${n(c.rated_neg_psf)} psf`, detail: `${c.label}${ca ? `, ${approvalName(ca)}` : ""}. Then run checks.` } : null;
               return { key: r.o.id, opening: r.o, text: f ? describeFinding(f.message_code, f.params) : "Needs attention", fix: f ? describeFix(f.message_code, f.params) : null, suggest };
             }),
           ...packageFindings
@@ -232,8 +248,26 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
     </Sheet>
   );
   const runChecks = (className?: string) => (
-    <RunChecksButton jobId={job.id} disabled={locked || !canCheck} reason={canCheck ? undefined : "Finish the first three setup steps"} secondary={stripOwnsPrimary} className={className} />
+    // Once the job passes, the next step (build, approve, file) owns the primary button.
+    <RunChecksButton jobId={job.id} disabled={locked || !canCheck} reason={canCheck ? undefined : "Finish the first three setup steps"} secondary={stripOwnsPrimary || (current && ready)} className={className} />
   );
+
+  // ---------------------------------------------------------------- package: can it be built, and if not, why
+  const anyFail = current && findings.some((f) => f.outcome === "fail");
+  const engineerOpen = life.engineerItems.some((e) => e.status !== "resolved");
+  const hasDraft = life.packages[0]?.status === "draft";
+  const canBuild = job.status === "checked" && current && !anyFail && !engineerOpen && !hasDraft;
+  const buildBlocker =
+    job.status !== "checked" || hasDraft || !latestRun
+      ? null
+      : !current
+        ? "Something changed since the last check. Run checks again, then build the package."
+        : anyFail
+          ? "Fix what's failing above and run checks again, then build the package."
+          : engineerOpen
+            ? "Attach each engineer's letter and have the license holder acknowledge it, then build the package."
+            : null;
+  const markById = new Map(openings.map((o) => [o.id, { mark: o.mark, type: o.opening_type }]));
 
   return (
     <div className="flex flex-col gap-6">
@@ -315,7 +349,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
                   </div>
                   {x.suggest || ("contract" in x && x.contract) ? (
                     <div className="shrink-0 pl-7 sm:pl-0">
-                      {x.suggest && x.opening ? <UseRowButton jobId={job.id} openingId={x.opening.id} mark={x.opening.mark} configId={x.suggest.id} label={x.suggest.label} disabled={locked} /> : null}
+                      {x.suggest && x.opening ? <UseRowButton jobId={job.id} openingId={x.opening.id} mark={x.opening.mark} configId={x.suggest.id} label={x.suggest.label} detail={x.suggest.detail} disabled={locked} /> : null}
                       {"contract" in x && x.contract ? <ContractToggle jobId={job.id} signed={false} disabled={locked} /> : null}
                     </div>
                   ) : null}
@@ -331,6 +365,12 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
           ) : null}
         </div>
       </Panel>
+
+      {/* after the checks, in the order the work happens */}
+      <ProposalsPanel jobId={job.id} life={life} locked={locked} />
+      <EngineerPanel jobId={job.id} companyId={companyId} life={life} marks={markById} isQualifier={isQualifier} locked={locked} />
+      <PackagePanel jobId={job.id} jobStatus={job.status} jobVersion={job.version} life={life} canBuild={canBuild} buildBlocker={buildBlocker} isQualifier={isQualifier} today={today} />
+      <CityPanel jobId={job.id} companyId={companyId} jobStatus={job.status} life={life} isQualifier={isQualifier} today={today} aiDrafts={aiReady} />
 
       {/* The openings table gets the full width until there is room for a side column (2xl). */}
       <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -431,6 +471,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
         </Panel>
 
         <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-2 2xl:grid-cols-1">
+          <DocumentsPanel jobId={job.id} companyId={companyId} life={life} canRead={aiReady} aiNote={aiNote} locked={docsLocked} />
           {/* product approvals */}
           <Panel>
             <PanelHeader title="Product approvals" action={approvalSheet(false)} />
@@ -526,7 +567,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
 
           {/* permit package */}
           <Panel>
-            <PanelHeader title="Permit package" />
+            <PanelHeader title="Contract, license and insurance" />
             <p className="border-t border-line px-5 pt-4 text-sm text-ink-2">What the city needs besides the product approvals</p>
             <ul className="divide-y divide-line">
               <li className="flex flex-col gap-2 px-5 py-4">
@@ -561,6 +602,8 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
           </Panel>
         </div>
       </div>
+
+      <ActivityPanel events={life.audit} names={memberNames} />
 
       {/* phone: the verdict and Run checks stay within thumb reach */}
       <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3 md:hidden">
