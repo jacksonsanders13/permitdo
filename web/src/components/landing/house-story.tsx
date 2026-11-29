@@ -30,8 +30,10 @@ const W2 = OPENINGS[1];
 const FRONT = 9; // z of the facade's outer face
 
 const NAVY = 0x0b1422;
-const PASS = 0x34c38f;
-const FAIL = 0xff5a4a;
+// Brighter cousins of the app's verdict colours (they have to glow on navy), same hues.
+const PASS = 0x22b37e;
+const FAIL = 0xe5483a;
+const WARM = 0xffb469; // interior light behind the glass, before anything is checked
 const SCAN = 0x8b85f0;
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -118,7 +120,8 @@ export function HouseStory() {
       host.appendChild(renderer.domElement);
 
       const scene = new THREE.Scene();
-      scene.fog = new THREE.Fog(NAVY, 75, 170);
+      const fog = new THREE.Fog(NAVY, 75, 170);
+      scene.fog = fog;
       const pmrem = new THREE.PMREMGenerator(renderer);
       const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
       scene.environment = envTex;
@@ -235,12 +238,14 @@ export function HouseStory() {
       roof.add(roofMesh);
       roof.add(box(e.x * 2, 0.55, e.z * 2, 0, e.y - 0.2, 0, trim)); // fascia and soffit
       roof.add(box(r.x * 2 + 0.4, 0.3, 0.5, 0, r.y + 0.05, 0, roofMat)); // ridge cap
-      // tile courses: thin bands across the front slope
-      for (const t of [0.25, 0.5, 0.75]) {
+      // tile courses: shadowed rows up the front slope, so the roof reads as tile, not a flat plane
+      const courseMat = new THREE.MeshStandardMaterial({ color: 0x232c3b, roughness: 0.85 });
+      for (let i = 1; i < 12; i++) {
+        const t = i / 12;
         const y = lerp(e.y, r.y, t);
         const z = lerp(e.z, 0, t);
         const halfW = lerp(e.x, r.x, t);
-        const band = box(halfW * 2, 0.06, 0.06, 0, y + 0.04, z + 0.02, new THREE.MeshStandardMaterial({ color: 0x3d4a5f, roughness: 0.8 }));
+        const band = box(halfW * 2, 0.12, 0.14, 0, y + 0.05, z + 0.04, courseMat);
         band.castShadow = false;
         roof.add(band);
       }
@@ -324,12 +329,17 @@ export function HouseStory() {
       }
       palm.position.set(20.5, 0, 6);
       scene.add(palm);
-      const shrubMat = new THREE.MeshStandardMaterial({ color: 0x2f5f47, roughness: 0.85, flatShading: true });
-      for (const [x, s] of [[-13.4, 1.1], [-8, 0.9], [-3.4, 1], [5, 1.05], [13.6, 1.2]] as const) {
-        const b = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), shrubMat);
-        b.position.set(x, s * 0.7, FRONT + 1.4);
-        b.castShadow = true;
-        scene.add(b);
+      // clipped hedges: a few soft rounded clumps each, instead of faceted gems
+      const shrubMat = new THREE.MeshStandardMaterial({ color: 0x2f5a44, roughness: 0.95 });
+      const clump = new THREE.SphereGeometry(1, 18, 12);
+      for (const [x, s] of [[-13.2, 1], [-8, 0.85], [-3.4, 0.95], [5, 1], [13.4, 1.1]] as const) {
+        for (const [dx, dy, k] of [[-0.55, 0, 0.8], [0.5, 0.05, 0.85], [0, 0.35, 0.95]] as const) {
+          const b = new THREE.Mesh(clump, shrubMat);
+          b.scale.set(s * k, s * k * 0.8, s * k);
+          b.position.set(x + dx * s, s * (0.55 + dy), FRONT + 1.4);
+          b.castShadow = true;
+          scene.add(b);
+        }
       }
 
       // ------------------------------------------------------------ sizing
@@ -359,6 +369,7 @@ export function HouseStory() {
       const colFail = new THREE.Color(FAIL);
       const colScan = new THREE.Color(SCAN);
       const tmpCol = new THREE.Color();
+      const colWarm = new THREE.Color(WARM);
 
       const scrollP = () => {
         const rect = wrap.getBoundingClientRect();
@@ -367,21 +378,20 @@ export function HouseStory() {
       };
 
       const frame = (now: number) => {
-        const intro = isReduced ? 1 : ease(clamp((now - start) / 1800));
+        // The entrance finishes the house on load (critique: the first frame must already look built):
+        // walls rise, the roof settles, then the windows and door drop in, lit warm from inside.
+        const intro = isReduced ? 1 : clamp((now - start) / 2600);
         const pTarget = isReduced ? REDUCED_P : scrollP();
         pSmooth += (pTarget - pSmooth) * (isReduced ? 1 : 0.1);
         const p = pSmooth;
         const narrow = size.w / size.h < 0.9;
 
-        // entrance: walls rise, the roof settles
-        walls.scale.y = Math.max(0.001, ease(clamp(intro * 1.4)));
-        roof.position.y = (1 - ease(clamp((intro - 0.45) / 0.55))) * 9;
-        roof.visible = intro > 0.4;
+        walls.scale.y = Math.max(0.001, ease(clamp(intro / 0.35)));
+        roof.position.y = (1 - ease(clamp((intro - 0.25) / 0.35))) * 9;
+        roof.visible = intro > 0.25;
 
-        // openings slide in, one after another
         units.forEach((u, i) => {
-          const t = ease(seg(p, PLACE[0] + i * 0.045, PLACE[0] + i * 0.045 + 0.09));
-          const shown = isReduced ? 1 : t;
+          const shown = isReduced ? 1 : ease(clamp((intro - 0.55 - i * 0.08) / 0.22));
           u.g.visible = shown > 0.001;
           u.g.position.z = FRONT - 0.42 + (1 - shown) * 7;
           u.g.position.y = u.o.sill + (1 - shown) * 2.5;
@@ -396,19 +406,22 @@ export function HouseStory() {
         (beamGlow.material as T.MeshBasicMaterial).opacity = 0.75 * beamOn;
         (beamCore.material as T.MeshBasicMaterial).opacity = 0.95 * beamOn;
         const fixT = seg(p, FIX[0], FIX[1]);
-        units.forEach((u) => {
+        units.forEach((u, i) => {
           const checked = p > SCAN_AT[1] || beamX > u.o.x;
           const near = Math.max(0, 1 - Math.abs(beamX - u.o.x) / (u.o.w / 2 + 1.5)) * beamOn;
           let result: Result | null = checked && p > SCAN_AT[0] ? u.o.result : null;
           if (u.o.mark === W2.mark && fixT > 0.45) result = "pass";
-          // Target colour: the beam's indigo while it passes, then the result. Blended, never switched.
-          const resultCol = result === "pass" ? colPass : result === "fail" ? colFail : colScan;
-          tmpCol.copy(resultCol).lerp(colScan, clamp(near * 1.4));
+          // Step 1: each opening lights indigo for a moment as it's entered (its tag appears with it).
+          const a = PLACE[0] + i * 0.045 + 0.06;
+          const entered = isReduced ? 0 : window4(p, a, a + 0.02, a + 0.06, a + 0.1);
+          // Colour by state, blended and never switched: warm interior light (dusk) → indigo while
+          // entered or scanned → the result.
+          const resultCol = result === "pass" ? colPass : result === "fail" ? colFail : colWarm;
+          tmpCol.copy(resultCol).lerp(colScan, clamp(Math.max(near * 1.4, entered)));
           const k = isReduced ? 1 : 0.16;
           u.col.lerp(tmpCol, k);
-          u.glow += (Math.max(near, result ? 1 : 0) - u.glow) * k;
-          // The glass carries the result too. No white flash when W2 is swapped: it simply eases from red to green.
-          u.glassGlow += (Math.max(near * 0.8, result ? 0.42 : 0) - u.glassGlow) * k;
+          u.glow += (Math.max(near, entered * 0.7, result ? 1 : 0.22) - u.glow) * k;
+          u.glassGlow += (Math.max(near * 0.8, entered * 0.5, result ? 0.42 : 0.55) - u.glassGlow) * k;
           u.frameMat.emissive.copy(u.col);
           u.frameMat.emissiveIntensity = u.glow * 1.25;
           u.halo.color.copy(u.col);
@@ -422,19 +435,28 @@ export function HouseStory() {
         const focus = ease(seg(p, FOCUS[0], FOCUS[0] + 0.08)) * (1 - ease(seg(p, FIX[0] + 0.04, FIX[1])));
         let az = lerp(-0.55, -0.16, ease(seg(p, 0, 0.34))) + lerp(0, 0.28, ease(seg(p, FIX[0], 1))); // moves only with scroll: no idle drift, no pointer parallax
         az = lerp(az, -0.1, focus);
-        let radius = lerp(lerp(58, 60, heroShift), 31, focus) * (narrow ? lerp(1.9, 2.05, heroShift) : 1);
+        let radius = lerp(lerp(58, 60, heroShift), 31, focus) * (narrow ? lerp(1.9, 2.5, heroShift) : 1);
         if (narrow) radius = lerp(radius, radius * 0.72, focus);
         target.set(0, 5.5, 0);
         // Desktop: the house stays right of the copy column the whole way. Phone: low under the
         // hero copy, then up above the caption card.
         if (!narrow) target.x = lerp(-6.5, -11, heroShift);
-        else target.y = lerp(1.5, 21, heroShift);
+        else target.y = lerp(1.5, 22, heroShift);
         // Close-up: W2 sits right of centre on desktop (the caption is on the left), centred on phones.
         target.lerp(tmp.set(narrow ? W2.x : W2.x - 5.5, W2.sill + W2.h / 2 + (narrow ? -2.4 : 0), FRONT), focus);
         // Phones look from lower on the hero screen, so the roof reads against the night sky.
         const elevation = lerp(narrow ? lerp(0.3, 0.17, heroShift) : 0.3, 0.16, focus);
         camera.position.set(target.x + Math.sin(az) * radius, target.y + radius * elevation, target.z + Math.cos(az) * radius);
         camera.lookAt(target);
+        // Phone hero: slide the whole picture down into the empty band under the copy (the camera
+        // moving would also move what it looks at, so shift the image instead), easing out on scroll.
+        const drop = narrow ? Math.round(size.h * 0.14 * heroShift) : 0;
+        if (drop > 0) camera.setViewOffset(size.w, size.h, 0, -drop, size.w, size.h);
+        else camera.clearViewOffset();
+        // Fog fades only the ground beyond the house. Tied to the camera's distance, because on phones
+        // the camera sits far enough back that a fixed fog swallowed the house itself (the "dim grey box").
+        fog.near = radius + 25;
+        fog.far = radius + 110;
 
         renderer.render(scene, camera);
 
@@ -542,7 +564,9 @@ export function HouseStory() {
 
   return (
     <>
-      <div ref={wrapRef} id="how" className={still ? "relative" : "relative h-[440vh]"}>
+      <div ref={wrapRef} id="how" className={still ? "relative" : "relative h-[380vh]"}>
+        {/* "How it works" lands on step 1, not on the hero (p ≈ 0.08 of the scroll) */}
+        <span id="how-steps" aria-hidden="true" className={still ? "absolute top-full" : "absolute top-[6%]"} />
         <div ref={stageRef} className={still ? "relative h-[100svh] min-h-[620px] overflow-hidden" : "sticky top-0 h-[100svh] min-h-[560px] overflow-hidden"}>
           {/* 3D canvas, or the ink drawing when WebGL isn't available */}
           <div ref={canvasHostRef} className="absolute inset-0">
@@ -553,7 +577,7 @@ export function HouseStory() {
             ) : null}
           </div>
           {/* legibility: navy behind the text, fading into the scene */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(11_20_34_/_0.92)_0%,rgb(11_20_34_/_0.55)_34%,rgb(11_20_34_/_0)_58%)] md:bg-[linear-gradient(90deg,rgb(11_20_34_/_0.94)_0%,rgb(11_20_34_/_0.7)_32%,rgb(11_20_34_/_0)_58%)]" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(11_20_34_/_0.9)_0%,rgb(11_20_34_/_0.5)_30%,rgb(11_20_34_/_0)_48%)] md:bg-[linear-gradient(90deg,rgb(11_20_34_/_0.94)_0%,rgb(11_20_34_/_0.7)_32%,rgb(11_20_34_/_0)_58%)]" />
 
           {/* plan-sheet tags and the W2 callouts, pinned to the 3D openings */}
           {noGl ? null : (
@@ -592,12 +616,28 @@ export function HouseStory() {
               <div data-enter style={{ animationDelay: "180ms" }} className="mt-8 [&_p]:text-rail-ink md:[&>div]:mx-0">
                 <StartForm />
               </div>
+              {/* say there's a story below, and give a way past it */}
+              {still ? null : (
+                <div data-enter style={{ animationDelay: "270ms" }} className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm md:justify-start">
+                  <span className="inline-flex items-center gap-2 text-rail-ink">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+                    Scroll to watch it check a house
+                  </span>
+                  <a href="#answer-title" className="inline-flex min-h-11 items-center text-white underline underline-offset-4 hover:text-brand-light">Skip to the result</a>
+                </div>
+              )}
             </div>
           </div>
 
           {/* step captions */}
+          {/* The steps for screen readers, always: the animated captions below only appear with scrolling. */}
           {still ? null : (
-            <div className="pointer-events-none absolute inset-0">
+            <ol className="sr-only">
+              {captions.map((c) => <li key={c.title}>{c.title}. {c.body}</li>)}
+            </ol>
+          )}
+          {still ? null : (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0">
               <div className="relative mx-auto h-full max-w-[1200px] px-4 sm:px-8">
                 {captions.map((c, i) => (
                   <div

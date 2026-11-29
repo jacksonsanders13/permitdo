@@ -62,7 +62,8 @@ function revisionCloud(x: number, y: number, w: number, h: number, r = 11) {
 export function PlanElevation({ resolved = false }: { resolved?: boolean }) {
   return (
     <>
-      <div className="hidden sm:block"><Drawing viewBox="0 0 1100 360" s={1} resolved={resolved} /></div>
+      {/* s 1.1 on desktop keeps tags and figures at 12px or more on screen */}
+      <div className="hidden sm:block"><Drawing viewBox="0 0 1100 360" s={1.1} resolved={resolved} /></div>
       <div className="sm:hidden"><Drawing viewBox="170 30 480 330" s={1.35} resolved={resolved} /></div>
     </>
   );
@@ -89,7 +90,16 @@ function Drawing({ viewBox, s, resolved }: { viewBox: string; s: number; resolve
           : "Front elevation of a house drawn like a plan sheet. Windows W1, W2, W3 and door D1 are tagged. W2 is circled in red: rated −70 psf, needs −72."
       }
     >
-      <g fill="none" stroke={INK} strokeWidth="1.5" strokeLinejoin="round">
+      {/* Closing bookend: each opening's glass fills pass-green in turn once the drawing has inked in
+          (DrawOnView drives data-draw; without JS it simply shows filled). Under the ink lines. */}
+      {resolved ? (
+        <g>
+          {openings.map((o, i) => (
+            <rect key={o.mark} data-glass="" x={o.x + 5} y={o.y + 5} width={o.w - 10} height={o.h - 10} fill="#22b37e" style={{ transitionDelay: `${1.8 + i * 0.3}s` }} />
+          ))}
+        </g>
+      ) : null}
+      <g data-ink="" fill="none" stroke={INK} strokeWidth="1.5" strokeLinejoin="round">
         {/* roof */}
         <path d={`M${eaveL} ${eaveY} L${ridgeL} ${ridgeY} H${ridgeR} L${eaveR} ${eaveY} Z`} />
         <g stroke={MUTED} strokeWidth="1">
@@ -124,15 +134,15 @@ function Drawing({ viewBox, s, resolved }: { viewBox: string; s: number; resolve
       </g>
 
       {/* tags (signature) */}
-      {openings.map((o) => <Tag key={o.mark} cx={o.x + o.w / 2} cy={o.y - 22} mark={o.mark} door={o.door} s={s} />)}
+      <g data-fade="">{openings.map((o) => <Tag key={o.mark} cx={o.x + o.w / 2} cy={o.y - 22} mark={o.mark} door={o.door} s={s} />)}</g>
 
       {/* dimension strings */}
-      <g stroke={MUTED} strokeWidth="1" fontSize={12 * s} fill={MUTED}>
+      <g data-fade="" stroke={MUTED} strokeWidth="1" fontSize={12 * s} fill={MUTED}>
         {openings.map((o) => (
           <g key={o.mark}>
             <path d={`M${o.x} 322 H${o.x + o.w} M${o.x} 316 v12 M${o.x + o.w} 316 v12`} />
             {/* On phones the callout's larger lettering needs the whole line, so dimension figures give way to it. */}
-            {resolved || (o.mark !== "W2" && s === 1) ? <text x={o.x + o.w / 2} y="346" textAnchor="middle" stroke="none">{o.dim}″</text> : null}
+            {resolved || (o.mark !== "W2" && s < 1.2) ? <text x={o.x + o.w / 2} y="346" textAnchor="middle" stroke="none">{o.dim}″</text> : null}
           </g>
         ))}
       </g>

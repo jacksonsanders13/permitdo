@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { DrawOnView } from "@/components/landing/draw-on-view";
 import { HouseStory } from "@/components/landing/house-story";
+import { StartForm } from "@/components/landing/start-form";
 import { PlanElevation } from "@/components/landing/plan-elevation";
 import { ProductPreview } from "@/components/landing/product-preview";
 import { VerdictBadge } from "@/components/ui/badge";
@@ -64,7 +66,7 @@ export default function LandingPage() {
       <nav className="relative z-20 mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-4 py-5 sm:px-8" aria-label="Main">
         <Link href="/" aria-label="PermitDo home" className="flex min-h-11 items-center"><Brand inverted /></Link>
         <div className="hidden items-center gap-1 text-[15px] md:flex">
-          <a href="#how" className="flex h-11 items-center rounded-lg px-3 text-rail-ink transition-colors hover:text-white">How it works</a>
+          <a href="#how-steps" className="flex h-11 items-center rounded-lg px-3 text-rail-ink transition-colors hover:text-white">How it works</a>
           <a href="#checks" className="flex h-11 items-center rounded-lg px-3 text-rail-ink transition-colors hover:text-white">What it checks</a>
         </div>
         <div className="flex items-center gap-1">
@@ -135,14 +137,14 @@ export default function LandingPage() {
       <section className="bg-night">
         <div className="mx-auto max-w-[1200px] px-4 pt-28 text-center sm:px-8">
           <h2 className="display mx-auto max-w-2xl text-[36px] tracking-[-0.01em] text-balance sm:text-[56px] sm:tracking-[-0.02em]">Fix it on the plans, not after the city sends it back</h2>
-          <div className="mt-9 flex flex-wrap justify-center gap-3">
-            <Link href="/signup" className={buttonVariants({ size: "lg" })}>Create an account</Link>
-            <Link href="/login" className={buttonVariants({ intent: "secondary", size: "lg" })}>Sign in</Link>
+          {/* the hero's one input again, instead of a generic sign-up pair */}
+          <div className="mt-9 text-left [&_p]:text-center [&_p]:text-rail-ink">
+            <StartForm id="start-address-end" />
           </div>
         </div>
-        <div className="mx-auto mt-14 max-w-[1100px] sm:mt-16 sm:px-8" style={onNight}>
+        <DrawOnView className="mx-auto mt-14 max-w-[1100px] sm:mt-16 sm:px-8" style={onNight}>
           <PlanElevation resolved />
-        </div>
+        </DrawOnView>
       </section>
 
       <footer className="border-t border-white/10">

@@ -132,6 +132,34 @@ body {
   }
 }
 
+/* Landing closing drawing (components/landing/draw-on-view.tsx): ink lines draw, then tags and
+   figures appear, then each window's glass fills green in turn. */
+[data-glass] {
+  opacity: 0.6;
+}
+/* Transitions live on "done" only, so switching to "pending" hides things instantly instead of
+   visibly un-drawing them. */
+[data-draw] [data-ink] {
+  stroke-dasharray: 3000;
+}
+[data-draw="pending"] [data-ink] {
+  stroke-dashoffset: 3000;
+}
+[data-draw="done"] [data-ink] {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 2.4s var(--ease);
+}
+[data-draw="done"] [data-fade] {
+  transition: opacity 600ms var(--ease) 1.4s;
+}
+[data-draw="done"] [data-glass] {
+  transition: opacity 600ms var(--ease);
+}
+[data-draw="pending"] [data-fade],
+[data-draw="pending"] [data-glass] {
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .press,
   .sheet-backdrop,

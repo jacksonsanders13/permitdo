@@ -38,7 +38,8 @@ function RowOptions({ configs, meets, pendingId }: { configs: ConfigOption[]; me
       {configs.filter((c) => c.approval === g).map((c) => (
         <option key={c.id} value={c.id}>
           {pendingId === c.id ? "Saving…" : optionText(c)}
-          {meets?.ids.includes(c.id) ? ` (meets ${meets.mark})` : ""}
+          {/* "fits", not "meets" or "passes": a picking aid from size and ratings, not a verdict */}
+          {meets?.ids.includes(c.id) ? ` (fits ${meets.mark})` : ""}
         </option>
       ))}
     </optgroup>
@@ -46,6 +47,22 @@ function RowOptions({ configs, meets, pendingId }: { configs: ConfigOption[]; me
 }
 
 const Hidden = ({ name, value }: { name: string; value: string }) => <input type="hidden" name={name} value={value} />;
+
+/**
+ * The to-fix list's one-click fix: assigns the row PermitDo found for this opening. It only assigns;
+ * the results go out of date and Run checks still decides (code decides, people approve).
+ */
+export function UseRowButton({ jobId, openingId, mark, configId, label, disabled }: { jobId: string; openingId: string; mark: string; configId: string; label: string; disabled?: boolean }) {
+  return (
+    <ActionForm action={assignConfig} keepOpen>
+      <Hidden name="job_id" value={jobId} />
+      <Hidden name="opening_id" value={openingId} />
+      <Hidden name="mark" value={mark} />
+      <Hidden name="approval_config_id" value={configId} />
+      <SubmitButton intent="secondary" size="sm" disabled={disabled} pendingText="Assigning…" className="max-w-[18rem] truncate">{label}</SubmitButton>
+    </ActionForm>
+  );
+}
 
 export function RunChecksButton({ jobId, disabled, reason, secondary, className }: { jobId: string; disabled?: boolean; reason?: string; secondary?: boolean; className?: string }) {
   return (
@@ -92,7 +109,7 @@ export function OpeningForm({ jobId, configs, initial }: { jobId: string; config
       <Field label="Width" hint="Inches, like 37 1/2"><Input name="width" required inputMode="decimal" defaultValue={v ? (v.width_text ?? String(Number(v.width_in))) : undefined} /></Field>
       <Field label="Height" hint="Inches"><Input name="height" required inputMode="decimal" defaultValue={v ? (v.height_text ?? String(Number(v.height_in))) : undefined} /></Field>
       <Field label="Required positive" hint="psf, from the wind calc"><Input name="required_pos_psf" required type="number" step="0.1" min="0" inputMode="decimal" defaultValue={v ? Number(v.required_pos_psf) : undefined} /></Field>
-      <Field label="Required negative" hint="psf, as a positive number"><Input name="required_neg_psf" required type="number" step="0.1" inputMode="decimal" defaultValue={v ? Number(v.required_neg_psf) : undefined} /></Field>
+      <Field label="Required negative" hint="psf, as a positive number"><Input name="required_neg_psf" required type="number" step="0.1" min="0" inputMode="decimal" defaultValue={v ? Number(v.required_neg_psf) : undefined} /></Field>
       <Field label="Units" hint="2 or more means mulled"><Input name="unit_count" type="number" min="1" defaultValue={v?.unit_count ?? 1} /></Field>
       <Field label="Wind zone">
         <Select name="wind_zone" defaultValue={v?.wind_zone ? String(v.wind_zone) : ""}><option value="">Not set</option><option value="4">Zone 4 (wall)</option><option value="5">Zone 5 (corner)</option></Select>
@@ -139,7 +156,7 @@ export function ApprovalForm({ jobId, initial }: { jobId: string; initial?: Appr
       <Field label="Approval number" className={isNoa ? "col-span-2" : undefined} hint={isNoa ? "Like 24-0312.05" : "Like FL12345"}><Input name="number" required defaultValue={v?.number} /></Field>
       {isNoa ? null : <Field label="Revision" hint="Like R3"><Input name="revision" defaultValue={v?.revision} /></Field>}
       <Field label="Expires on" hint={isNoa ? "Required, on page 1 of the NOA" : "Leave blank if none"}><Input name="expires_on" type="date" required={isNoa} defaultValue={v?.expires_on ?? undefined} /></Field>
-      <Field label="Code edition" hint="Florida Building Code year on page 1. Without it, results show Review"><Input name="code_edition_year" type="number" min="2001" max="2100" placeholder="2023" defaultValue={v?.code_edition_year ?? undefined} /></Field>
+      <Field label="Code edition" hint="Florida Building Code year on page 1. Without it, results show Review"><Input name="code_edition_year" type="number" min="2001" max="2100" defaultValue={v?.code_edition_year ?? undefined} /></Field>
       <Field label="Manufacturer"><Input name="manufacturer" defaultValue={v?.manufacturer ?? undefined} /></Field>
       <Field label="Product"><Input name="product_name" defaultValue={v?.product_name ?? undefined} /></Field>
       {/* Not pre-ticked: the contractor must confirm it from the document (UTA FRC-003). */}
@@ -181,7 +198,7 @@ export function ConfigForm({ jobId, approvals, initial, approvalId }: { jobId: s
       <Field label="Max width" hint="Inches"><Input name="max_width_in" required inputMode="decimal" defaultValue={v ? Number(v.max_width_in) : undefined} /></Field>
       <Field label="Max height" hint="Inches"><Input name="max_height_in" required inputMode="decimal" defaultValue={v ? Number(v.max_height_in) : undefined} /></Field>
       <Field label="Rated positive" hint="psf"><Input name="rated_pos_psf" required type="number" step="0.1" min="0" inputMode="decimal" defaultValue={v ? Number(v.rated_pos_psf) : undefined} /></Field>
-      <Field label="Rated negative" hint="psf, as a positive number"><Input name="rated_neg_psf" required type="number" step="0.1" inputMode="decimal" defaultValue={v ? Number(v.rated_neg_psf) : undefined} /></Field>
+      <Field label="Rated negative" hint="psf, as a positive number"><Input name="rated_neg_psf" required type="number" step="0.1" min="0" inputMode="decimal" defaultValue={v ? Number(v.rated_neg_psf) : undefined} /></Field>
       <Checkbox name="mullion_covered" label="This approval covers mullions" className="col-span-2" defaultChecked={v?.mullion_covered ?? false} />
       <SubmitButton size="lg" className="col-span-2 mt-2" pendingText="Saving…">{v ? "Save rating row" : "Add rating row"}</SubmitButton>
     </ActionForm>
@@ -199,7 +216,14 @@ export function AssignConfig({ jobId, openingId, mark, current, configs, meets, 
       <Hidden name="mark" value={mark} />
       <RowSelect mark={mark} current={current} configs={configs} meets={meets} disabled={disabled} />
       {/* The chosen row's numbers, readable without opening the menu. */}
-      {chosen ? <span className="num mt-1 block text-xs text-ink-2">{chosen.approval}, {chosen.spec}</span> : null}
+      {/* each figure kept whole on one line ("+70 / −70 psf" never splits) */}
+      {chosen ? (
+        <span className="num mt-1 block text-xs text-ink-2">
+          {[chosen.approval, ...chosen.spec.split(", ")].map((part, i) => (
+            <span key={i} className="whitespace-nowrap">{i ? ", " : ""}{part}</span>
+          ))}
+        </span>
+      ) : null}
     </ActionForm>
   );
 }
