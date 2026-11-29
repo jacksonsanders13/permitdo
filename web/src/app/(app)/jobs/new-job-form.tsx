@@ -4,7 +4,7 @@ import { ActionForm } from "@/components/action-form";
 import { Field, Input, Select, SubmitButton } from "@/components/ui/form";
 import { createJob } from "./actions";
 
-export function NewJobForm({ jurisdictions }: { jurisdictions: { id: string; name: string }[] }) {
+export function NewJobForm({ jurisdictions, prefill }: { jurisdictions: { id: string; name: string }[]; prefill?: { line: string; city: string; zip: string } }) {
   return (
     <ActionForm action={createJob} className="flex flex-col gap-4">
       <Field label="Building department">
@@ -14,10 +14,10 @@ export function NewJobForm({ jurisdictions }: { jurisdictions: { id: string; nam
           {jurisdictions.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}
         </Select>
       </Field>
-      <Field label="Street address"><Input id="address_line" name="address_line" required autoComplete="street-address" /></Field>
+      <Field label="Street address"><Input id="address_line" name="address_line" required autoComplete="street-address" defaultValue={prefill?.line} /></Field>
       <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-3">
-        <Field label="City"><Input id="city" name="city" required /></Field>
-        <Field label="ZIP"><Input id="zip" name="zip" required pattern="\d{5}(-\d{4})?" inputMode="numeric" /></Field>
+        <Field label="City"><Input id="city" name="city" required defaultValue={prefill?.city} /></Field>
+        <Field label="ZIP"><Input id="zip" name="zip" required pattern="\d{5}(-\d{4})?" inputMode="numeric" defaultValue={prefill?.zip} /></Field>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Folio number" hint="Property ID on the tax bill, optional"><Input id="folio" name="folio" /></Field>

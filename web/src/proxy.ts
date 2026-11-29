@@ -21,7 +21,13 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
-  const isPublic = path.startsWith("/login") || path.startsWith("/signup") || path.startsWith("/auth");
+  const isPublic = path === "/" || path.startsWith("/login") || path.startsWith("/signup") || path.startsWith("/auth");
+  // Signed-in contractors skip the landing page and go straight to their jobs.
+  if (data?.claims && path === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/jobs";
+    return NextResponse.redirect(url);
+  }
   if (!data?.claims && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";

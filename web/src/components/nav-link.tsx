@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 
 export function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
   const path = usePathname();
-  const active = href === "/" ? path === "/" || path.startsWith("/jobs") : path.startsWith(href);
+  const active = path.startsWith(href);
   return (
     <Link
       href={href}

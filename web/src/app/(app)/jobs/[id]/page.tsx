@@ -138,7 +138,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
       {/* header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <Link href="/" className="text-sm text-ink-2 hover:text-ink">Jobs</Link>
+          <Link href="/jobs" className="text-sm text-ink-2 hover:text-ink">Jobs</Link>
           <h1 className="display mt-1 text-[32px] tracking-[-0.01em] sm:text-[40px] sm:tracking-[-0.02em]">{job.address_line}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-2">
             <StatusBadge value={job.status} />

@@ -28,12 +28,19 @@ export function ActionForm({
   /** Keep the success message on screen inside the form (e.g. "Sign-in link sent"), not only as a toast. */
   showMessage?: boolean;
 }) {
+  const router = useRouter();
   const [state, formAction] = useActionState(async (prev: WithValues, fd: FormData): Promise<WithValues> => {
     const res = await action(prev, fd);
     // Toast here, not in the effect: a successful action often removes this very form (a finished
     // setup step, a deleted row), and an unmounted component never runs its effect.
     if (res.error && keepOpen) toast.error(res.error);
     if (!res.error && res.message && !(res.goTo && res.hard)) toast.success(res.message);
+    // Navigate here too, for the same reason: the form may be gone (e.g. the empty state it lived in
+    // was replaced by the refreshed list) before its effect could run.
+    if (!res.error && res.goTo) {
+      if (res.hard) window.location.assign(res.goTo);
+      else router.push(res.goTo);
+    }
     if (!res.error) return res;
     const values: [string, string][] = [];
     fd.forEach((v, k) => typeof v === "string" && values.push([k, v]));
@@ -41,7 +48,6 @@ export function ActionForm({
   }, {});
   const formRef = useRef<HTMLFormElement>(null);
   const sheet = useSheet();
-  const router = useRouter();
 
   useEffect(() => {
     if (!state.at) return;
@@ -49,12 +55,8 @@ export function ActionForm({
       restore(formRef.current, state.values ?? []);
       return;
     }
-    if (state.goTo && state.hard) {
-      window.location.assign(state.goTo);
-      return;
-    }
+    if (state.goTo && state.hard) return; // a full page load is already under way
     if (!keepOpen) sheet?.close();
-    if (state.goTo) router.push(state.goTo);
     // Only react to a new result, not to sheet identity changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.at]);

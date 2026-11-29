@@ -16,14 +16,16 @@ export function Sheet({
   trigger,
   triggerProps,
   children,
+  defaultOpen = false,
 }: {
+  defaultOpen?: boolean;
   title: string;
   description?: string;
   trigger: React.ReactNode;
   triggerProps?: Pick<ButtonProps, "intent" | "size" | "disabled" | "className">;
   children: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger

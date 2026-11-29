@@ -46,9 +46,10 @@ export function SignInForm() {
   );
 }
 
-export function SignUpForm() {
+export function SignUpForm({ address }: { address?: string }) {
   return (
     <ActionForm action={signUp} className="flex flex-col gap-4">
+      {address ? <input type="hidden" name="address" value={address} /> : null}
       <Field label="Email"><Input id="email" name="email" type="email" required autoComplete="email" /></Field>
       <Field label="Password" hint="At least 8 characters"><Input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" /></Field>
       <SubmitButton size="lg" pendingText="Creating account…">Create account</SubmitButton>

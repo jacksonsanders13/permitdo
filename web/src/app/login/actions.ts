@@ -1,6 +1,8 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { done, failed, type ActionState } from "@/lib/action-state";
+import { FIRST_ADDRESS_COOKIE } from "@/lib/first-address";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -23,7 +25,7 @@ export async function signIn(_: ActionState, formData: FormData): Promise<Action
     return failed(error.code === "invalid_credentials" ? "That email and password don't match. Try again, or create an account." : "Couldn't sign in. Try again in a moment.");
   }
   // Full page load into the app (moving from the sign-in layout into the app layout).
-  return done(undefined, "/", true);
+  return done(undefined, "/jobs", true);
 }
 
 /**
@@ -43,7 +45,11 @@ export async function signUp(_: ActionState, formData: FormData): Promise<Action
   const supabase = await supabaseServer();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return failed("Your account was created, but signing in failed. Try signing in.");
-  return done(undefined, "/", true);
+  // An address typed on the landing page rides along (through company setup) in a short-lived
+  // cookie, so the first job starts with it filled in. Cleared when that job is created.
+  const address = String(formData.get("address") ?? "").trim().slice(0, 200);
+  if (address) (await cookies()).set(FIRST_ADDRESS_COOKIE, address, { maxAge: 60 * 60 * 24, httpOnly: true, sameSite: "lax", path: "/" });
+  return done(undefined, "/jobs", true);
 }
 
 /** Is this provider switched on in Supabase? (signInWithOAuth builds a URL without checking.) */

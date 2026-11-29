@@ -26,6 +26,7 @@
   --pass-ink: #0a6e48;
   --fail-ink: #b02f22;
   --eng-ink: #8a5600;
+  --sky-ink: #c3b9dc; /* dawn haze silhouettes on the landing scene: soft, never behind text */
   --rail: #0f1a2a;
   --rail-ink: #c3ccd8;
   /* One easing curve for everything (unslop motion pass). */

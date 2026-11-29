@@ -1,6 +1,8 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { done, failed, type ActionState } from "@/lib/action-state";
+import { FIRST_ADDRESS_COOKIE } from "@/lib/first-address";
 import { requireCompany } from "@/lib/company";
 import { describeError, errorCode } from "@/lib/messages";
 
@@ -32,6 +34,7 @@ export async function createJob(_prev: ActionState, formData: FormData): Promise
     .select("id")
     .single();
   if (error) return failed(describeError(errorCode(error)) ?? "Couldn't create the job.");
+  (await cookies()).delete(FIRST_ADDRESS_COOKIE); // the landing-page address has been used
   // Return instead of redirect() so the sheet closes before we leave this page.
   return done("Job created", `/jobs/${data.id}`);
 }

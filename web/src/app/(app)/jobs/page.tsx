@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { FIRST_ADDRESS_COOKIE, splitAddress } from "@/lib/first-address";
 import { StatusBadge } from "@/components/ui/badge";
 import { Sheet } from "@/components/ui/sheet";
 import { requireCompany } from "@/lib/company";
@@ -22,10 +24,13 @@ export default async function JobsPage() {
   ]);
   if (jobs.error) throw new Error(jobs.error.message);
   if (jurisdictions.error) throw new Error(jurisdictions.error.message);
+  // Address typed on the landing page: open New job with it filled in.
+  const firstAddress = (await cookies()).get(FIRST_ADDRESS_COOKIE)?.value;
+  const prefill = firstAddress ? splitAddress(firstAddress) : undefined;
 
   const newJob = (
-    <Sheet title="New job" description="One permit for one address" trigger="New job" triggerProps={{ intent: "primary", size: "md" }}>
-      <NewJobForm jurisdictions={jurisdictions.data} />
+    <Sheet title="New job" description="One permit for one address" trigger="New job" triggerProps={{ intent: "primary", size: "md" }} defaultOpen={!!prefill}>
+      <NewJobForm jurisdictions={jurisdictions.data} prefill={prefill} />
     </Sheet>
   );
 

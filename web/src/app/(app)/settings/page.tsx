@@ -39,7 +39,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       {welcome && setUp ? (
         <Notice className="flex flex-wrap items-center justify-between gap-4">
           <span>You&apos;re set up. PermitDo will verify your license with the state, and you don&apos;t need to wait to start</span>
-          <Link href="/" className={buttonVariants({ intent: "primary" })}>Create your first job</Link>
+          <Link href="/jobs" className={buttonVariants({ intent: "primary" })}>Create your first job</Link>
         </Notice>
       ) : null}
       {!isQualifier ? <Notice>Only the license holder can change these</Notice> : null}
