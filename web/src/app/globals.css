@@ -1,26 +1,51 @@
 @import "tailwindcss";
 
+/* PermitDo palette: plain white work surface, ink text, one blue for actions,
+   and the three verdict colours used everywhere a check result appears. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --paper: #ffffff;
+  --soft: #f3f5f8;
+  --ink: #111418;
+  --mute: #5b6270;
+  --line: #dfe2e7;
+  --brand: #0a5cff;
+  --brand-deep: #0847c7;
+  --pass: #00874c;
+  --warn: #ffb400;
+  --fail: #d9251d;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --paper: #12161d;
+    --soft: #1a2029;
+    --ink: #eef0f3;
+    --mute: #9aa2b1;
+    --line: #2a313c;
+    --brand: #4d8bff;
+    --brand-deep: #3a74e0;
+    --pass: #22a86a;
+    --fail: #ff5a52;
   }
 }
 
+@theme inline {
+  --color-paper: var(--paper);
+  --color-soft: var(--soft);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-pass: var(--pass);
+  --color-warn: var(--warn);
+  --color-fail: var(--fail);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--soft);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
 }

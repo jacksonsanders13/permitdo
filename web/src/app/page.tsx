@@ -1,69 +1,84 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Banner, Button, Card, Field, inputCls } from "@/components/ui";
+import { requireCompany } from "@/lib/company";
+import { describeError } from "@/lib/messages";
+import { createJob } from "./actions";
 
-export default function Home() {
+const statusLabel: Record<string, string> = {
+  draft: "Draft",
+  reading: "Reading documents",
+  needs_confirmation: "Needs checks",
+  checked: "Checked",
+  approved: "Approved",
+  filed: "Filed",
+  corrections: "Corrections",
+  issued: "Issued",
+  closed: "Closed",
+  cancelled: "Cancelled",
+};
+
+export default async function JobsPage({ searchParams }: PageProps<"/">) {
+  const { error } = await searchParams;
+  const { supabase, companyName } = await requireCompany();
+  const [{ data: jobs }, { data: jurisdictions }] = await Promise.all([
+    supabase.from("jobs").select("id, address_line, city, status, updated_at, jurisdictions(name)").order("updated_at", { ascending: false })
+      .returns<{ id: string; address_line: string; city: string; status: string; updated_at: string; jurisdictions: { name: string } | null }[]>(),
+    supabase.from("jurisdictions").select("id, name").eq("active", true).order("name"),
+  ]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="flex flex-col gap-6">
+      <div>
+        <p className="text-sm text-mute">{companyName}</p>
+        <h1 className="text-3xl font-bold tracking-tight">Jobs</h1>
+      </div>
+      {describeError(error as string | undefined) ? <Banner tone="error">{describeError(error as string)}</Banner> : null}
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Card title="Your jobs">
+          {jobs && jobs.length > 0 ? (
+            <ul className="divide-y divide-line">
+              {jobs.map((j) => (
+                <li key={j.id}>
+                  <Link href={`/jobs/${j.id}`} className="flex items-center justify-between gap-4 py-3 hover:text-brand">
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{j.address_line}, {j.city}</span>
+                      <span className="block text-sm text-mute">{j.jurisdictions?.name}</span>
+                    </span>
+                    <span className="shrink-0 rounded-full bg-soft px-3 py-1 text-xs font-semibold">{statusLabel[j.status] ?? j.status}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-mute">No jobs yet. Add your first one on the right.</p>
+          )}
+        </Card>
+
+        <Card title="New job">
+          <form action={createJob} className="flex flex-col gap-4">
+            <Field label="Building department">
+              <select id="jurisdiction_id" name="jurisdiction_id" required className={inputCls}>
+                {(jurisdictions ?? []).map((j) => (
+                  <option key={j.id} value={j.id}>{j.name}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Street address">
+              <input id="address_line" name="address_line" required className={inputCls} />
+            </Field>
+            <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
+              <Field label="City"><input id="city" name="city" required className={inputCls} /></Field>
+              <Field label="ZIP"><input id="zip" name="zip" required pattern="\d{5}(-\d{4})?" inputMode="numeric" className={inputCls} /></Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Folio (optional)"><input id="folio" name="folio" className={inputCls} /></Field>
+              <Field label="Contract value ($)"><input id="contract_value" name="contract_value" type="number" min="0" step="0.01" className={inputCls} /></Field>
+            </div>
+            <Button type="submit">Create job</Button>
+          </form>
+        </Card>
+      </div>
     </div>
   );
 }
