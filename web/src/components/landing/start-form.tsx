@@ -34,8 +34,6 @@ export function StartForm({ id = "start-address" }: { id?: string }) {
         Start this job
       </button>
     </form>
-    {/* Says what the button really leads to: an account, then entering the job. */}
-    <p className="mt-3 text-sm text-pretty text-ink-2">For jobs in Miami-Dade and Broward. Next you create an account, then enter the NOA and openings from your plans.</p>
     </div>
   );
 }

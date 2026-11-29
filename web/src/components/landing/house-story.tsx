@@ -435,12 +435,15 @@ export function HouseStory() {
         const focus = ease(seg(p, FOCUS[0], FOCUS[0] + 0.08)) * (1 - ease(seg(p, FIX[0] + 0.04, FIX[1])));
         let az = lerp(-0.55, -0.16, ease(seg(p, 0, 0.34))) + lerp(0, 0.28, ease(seg(p, FIX[0], 1))); // moves only with scroll: no idle drift, no pointer parallax
         az = lerp(az, -0.1, focus);
-        let radius = lerp(lerp(58, 60, heroShift), 31, focus) * (narrow ? lerp(1.9, 2.5, heroShift) : 1);
+        // Desktop hero: the camera sits a little further back so the house clears the copy column.
+        let radius = lerp(lerp(58, 70, heroShift), 31, focus) * (narrow ? lerp(1.9, 2.5, heroShift) : 1);
         if (narrow) radius = lerp(radius, radius * 0.72, focus);
         target.set(0, 5.5, 0);
         // Desktop: the house stays right of the copy column the whole way. Phone: low under the
         // hero copy, then up above the caption card.
-        if (!narrow) target.x = lerp(-6.5, -11, heroShift);
+        // On the hero screen the house sits wholly right of the headline (white text on white stucco
+        // was unreadable); during the story it moves back toward the middle.
+        if (!narrow) target.x = lerp(-6.5, -19, heroShift);
         else target.y = lerp(1.5, 22, heroShift);
         // Close-up: W2 sits right of centre on desktop (the caption is on the left), centred on phones.
         target.lerp(tmp.set(narrow ? W2.x : W2.x - 5.5, W2.sill + W2.h / 2 + (narrow ? -2.4 : 0), FRONT), focus);
@@ -577,7 +580,7 @@ export function HouseStory() {
             ) : null}
           </div>
           {/* legibility: navy behind the text, fading into the scene */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(11_20_34_/_0.9)_0%,rgb(11_20_34_/_0.5)_30%,rgb(11_20_34_/_0)_48%)] md:bg-[linear-gradient(90deg,rgb(11_20_34_/_0.94)_0%,rgb(11_20_34_/_0.7)_32%,rgb(11_20_34_/_0)_58%)]" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(11_20_34_/_0.9)_0%,rgb(11_20_34_/_0.5)_30%,rgb(11_20_34_/_0)_48%)] md:bg-[linear-gradient(90deg,rgb(11_20_34_/_0.96)_0%,rgb(11_20_34_/_0.92)_36%,rgb(11_20_34_/_0.6)_48%,rgb(11_20_34_/_0)_62%)]" />
 
           {/* plan-sheet tags and the W2 callouts, pinned to the 3D openings */}
           {noGl ? null : (
@@ -613,7 +616,7 @@ export function HouseStory() {
               <p data-enter style={{ animationDelay: "90ms" }} className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-pretty text-rail-ink sm:text-lg md:mx-0">
                 PermitDo checks each window and door against its product approval and tells you what to fix before you file. For licensed contractors in Miami-Dade and Broward.
               </p>
-              <div data-enter style={{ animationDelay: "180ms" }} className="mt-8 [&_p]:text-rail-ink md:[&>div]:mx-0">
+              <div data-enter style={{ animationDelay: "180ms" }} className="mt-8 md:[&>div]:mx-0">
                 <StartForm />
               </div>
               {/* say there's a story below, and give a way past it */}

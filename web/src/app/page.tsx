@@ -138,7 +138,7 @@ export default function LandingPage() {
         <div className="mx-auto max-w-[1200px] px-4 pt-28 text-center sm:px-8">
           <h2 className="display mx-auto max-w-2xl text-[36px] tracking-[-0.01em] text-balance sm:text-[56px] sm:tracking-[-0.02em]">Fix it on the plans, not after the city sends it back</h2>
           {/* the hero's one input again, instead of a generic sign-up pair */}
-          <div className="mt-9 text-left [&_p]:text-center [&_p]:text-rail-ink">
+          <div className="mt-9 text-left">
             <StartForm id="start-address-end" />
           </div>
         </div>
