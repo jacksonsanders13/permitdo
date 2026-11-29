@@ -1,0 +1,237 @@
+﻿// End-to-end audit: drives the real app in Microsoft Edge as a throwaway contractor,
+// screenshots every screen, records console/page/server errors, then deletes the test data.
+// Usage: node e2e/audit.mjs <screenshot-dir>   (dev server must be running on :3000)
+import { chromium } from "playwright-core";
+import { createClient } from "@supabase/supabase-js";
+import { readFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+const out = process.argv[2] ?? "e2e-shots";
+mkdirSync(out, { recursive: true });
+const env = Object.fromEntries(
+  readFileSync(new URL("../.env.local", import.meta.url), "utf8")
+    .split(/\r?\n/)
+    .filter((l) => /^[A-Z_]+=/.test(l))
+    .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).trim()]),
+);
+const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
+const BASE = "http://localhost:3000";
+const email = `audit-${Date.now()}@test.invalid`;
+const issues = [];
+const log = (m) => console.log(m);
+
+const browser = await chromium.launch({ channel: "msedge", headless: true });
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const page = await ctx.newPage();
+page.on("console", (m) => m.type() === "error" && issues.push(`console: ${m.text().slice(0, process.env.FULL ? 6000 : 300)}`));
+page.on("pageerror", (e) => issues.push(`pageerror: ${e.message.slice(0, 300)}`));
+page.on("response", (r) => r.status() >= 500 && issues.push(`HTTP ${r.status()} ${r.url()}`));
+
+let step = 0;
+const shot = async (name, p = page) => {
+  step += 1;
+  const file = join(out, `${String(step).padStart(2, "0")}-${name}.png`);
+  await p.screenshot({ path: file, fullPage: true, caret: "initial" }); // "hide" injects a style React flags as a hydration mismatch
+  log(`shot ${file}`);
+};
+const toast = async (text) => {
+  try {
+    await page.locator("[data-sonner-toast]").filter({ hasText: text }).first().waitFor({ timeout: 15000 });
+  } catch {
+    const seen = await page.locator("[data-sonner-toast]").allInnerTexts();
+    issues.push(`expected toast "${text}", saw: ${JSON.stringify(seen)}`);
+  }
+};
+const sheet = () => page.locator('[role="dialog"]:visible');
+const openSheet = async (buttonName) => {
+  await page.getByRole("button", { name: buttonName, exact: true }).first().click();
+  await sheet().waitFor();
+  await page.waitForTimeout(400); // let the slide-in finish for the screenshot
+};
+
+let userId;
+try {
+  // ---------------------------------------------------------------- sign in
+  await page.goto(`${BASE}/login`);
+  await shot("login");
+  await page.fill("#dev_email", email);
+  await page.getByRole("button", { name: "Sign in now" }).click();
+  await page.waitForURL("**/onboarding", { timeout: 20000 });
+  await shot("onboarding");
+
+  // ---------------------------------------------------------------- company
+  await page.fill("#company_name", "Audit Glass & Doors LLC");
+  await page.getByRole("button", { name: "Create company" }).click();
+  await page.waitForURL("**/settings?welcome=1", { timeout: 20000 });
+  await shot("settings-welcome");
+
+  // ---------------------------------------------------------------- license + insurance
+  await page.fill("#license_number", "CGC1599999");
+  await page.fill("#license_expires", "2028-08-31");
+  await page.getByRole("button", { name: "Add license" }).click();
+  await toast("License added");
+  await page.fill("#insurance_expires", "2027-12-31");
+  await page.getByRole("button", { name: "Add certificate" }).click();
+  await toast("Certificate added");
+
+  // PermitDo verifies the license (operator step)
+  const { data: users } = await admin.auth.admin.listUsers();
+  userId = users.users.find((u) => u.email === email)?.id;
+  const { data: mem } = await admin.from("members").select("company_id").eq("user_id", userId).single();
+  await admin.from("licenses").update({ verified_at: new Date().toISOString() }).eq("company_id", mem.company_id);
+  await page.reload();
+  await shot("settings-filled");
+
+  // ---------------------------------------------------------------- jobs
+  await page.goto(BASE);
+  await shot("jobs-empty");
+  await openSheet("New job");
+  await shot("sheet-new-job");
+  await sheet().locator("#address_line").fill("1420 SW 12th Ave");
+  await sheet().locator("#city").fill("Miami");
+  await sheet().locator("#zip").fill("33135");
+  await sheet().locator("#contract_value").fill("18450");
+  await sheet().getByRole("button", { name: "Create job" }).click();
+  await page.waitForURL("**/jobs/**", { timeout: 20000 });
+  const jobUrl = page.url();
+  await page.getByRole("heading", { name: "1420 SW 12th Ave" }).waitFor({ timeout: 15000 });
+  await shot("job-empty");
+
+  // ---------------------------------------------------------------- approvals + rating rows
+  const addApproval = async (a) => {
+    await openSheet("Add");
+    const s = sheet();
+    await s.locator('[name="number"]').fill(a.number);
+    await s.locator('[name="manufacturer"]').fill(a.mfr);
+    await s.locator('[name="product_name"]').fill(a.product);
+    await s.locator('[name="expires_on"]').fill(a.exp);
+    await s.locator('[name="code_edition_year"]').fill(String(a.ed));
+    if (step < 9) await shot("sheet-add-approval");
+    await s.getByRole("button", { name: "Add approval" }).click();
+    await toast(`Added ${a.number}`);
+  };
+  await addApproval({ number: "24-0312.05", mfr: "Coastline Windows", product: "CS-400 single hung", exp: "2029-04-10", ed: 2023 });
+  await addApproval({ number: "21-0817.11", mfr: "Coastline Windows", product: "CS-700 horizontal roller", exp: "2026-09-30", ed: 2020 });
+  await addApproval({ number: "23-1104.08", mfr: "Bayfront Doors", product: "BD-9 French door", exp: "2028-12-31", ed: 2023 });
+
+  const addRow = async (approvalLabel, r) => {
+    await openSheet("Add rating row");
+    const s = sheet();
+    await s.locator('[name="product_approval_id"]').selectOption({ label: approvalLabel });
+    await s.locator('[name="label"]').fill(r.label);
+    await s.locator('[name="max_width_in"]').fill(r.w);
+    await s.locator('[name="max_height_in"]').fill(r.h);
+    await s.locator('[name="rated_pos_psf"]').fill(r.pos);
+    await s.locator('[name="rated_neg_psf"]').fill(r.neg);
+    await s.getByRole("button", { name: "Add rating row" }).click();
+    await toast("Rating row added");
+  };
+  await addRow("NOA 24-0312.05", { label: "Table 1, laminated glass", w: "53", h: "74", pos: "70", neg: "70" });
+  await addRow("NOA 21-0817.11", { label: "Table 2, laminated glass", w: "74", h: "62", pos: "60", neg: "60" });
+  await addRow("NOA 23-1104.08", { label: "Table 1, impact pair", w: "72", h: "96", pos: "65", neg: "65" });
+
+  // ---------------------------------------------------------------- openings (one of every verdict)
+  const addOpening = async (o) => {
+    await openSheet("Add opening");
+    const s = sheet();
+    await s.locator('[name="mark"]').fill(o.mark);
+    await s.locator('[name="opening_type"]').fill(o.type);
+    await s.locator('[name="width"]').fill(o.w);
+    await s.locator('[name="height"]').fill(o.h);
+    await s.locator('[name="required_pos_psf"]').fill(o.pos);
+    await s.locator('[name="required_neg_psf"]').fill(o.neg);
+    await s.locator('[name="unit_count"]').fill(o.units ?? "1");
+    await s.locator('[name="approval_config_id"]').selectOption({ label: o.row });
+    if (o.mark === "W1") await shot("sheet-add-opening");
+    await s.getByRole("button", { name: "Add opening" }).click();
+    await toast(`Added ${o.mark}`);
+  };
+  const A = "NOA 24-0312.05: Table 1, laminated glass";
+  await addOpening({ mark: "W1", type: "Single hung", w: "37", h: "63", pos: "45", neg: "55", row: A });
+  await addOpening({ mark: "W2", type: "Single hung", w: "37 1/2", h: "63", pos: "45", neg: "72", row: A });
+  await addOpening({ mark: "W3", type: "Horizontal roller", w: "72", h: "50", pos: "48", neg: "58", row: "NOA 21-0817.11: Table 2, laminated glass" });
+  await addOpening({ mark: "W4", type: "Single hung", w: "74", h: "63", pos: "45", neg: "55", units: "2", row: A });
+  await addOpening({ mark: "D1", type: "French door", w: "72", h: "80", pos: "50", neg: "60", row: "NOA 23-1104.08: Table 1, impact pair" });
+
+  // duplicate mark should be refused with a clear message
+  await openSheet("Add opening");
+  await sheet().locator('[name="mark"]').fill("W1");
+  await sheet().locator('[name="opening_type"]').fill("Single hung");
+  await sheet().locator('[name="width"]').fill("30");
+  await sheet().locator('[name="height"]').fill("40");
+  await sheet().locator('[name="required_pos_psf"]').fill("40");
+  await sheet().locator('[name="required_neg_psf"]').fill("40");
+  await sheet().getByRole("button", { name: "Add opening" }).click();
+  await toast("W1 is already on this job");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+
+  await shot("job-before-checks");
+
+  // ---------------------------------------------------------------- checks
+  await page.getByRole("button", { name: "Confirm signed" }).click();
+  await toast("Signed contract confirmed");
+  await page.getByRole("button", { name: "Run checks" }).click();
+  await toast("openings pass");
+  await page.waitForTimeout(600);
+  await shot("job-checked");
+
+  // expected verdicts per opening
+  const expected = { W1: "Pass", W2: "Fail", W3: "Fail", W4: "Engineer", D1: "Pass" };
+  for (const [mark, want] of Object.entries(expected)) {
+    const row = page.locator("tbody").filter({ has: page.locator("td:first-child", { hasText: new RegExp(`^${mark}`) }) });
+    const text = await row.innerText();
+    if (!text.includes(want)) issues.push(`${mark}: expected ${want}, row says: ${text.replace(/\s+/g, " ").slice(0, 160)}`);
+  }
+
+  // editing a fact makes results out of date
+  await page.locator("tbody").filter({ has: page.locator("td:first-child", { hasText: /^W1/ }) }).locator("select").selectOption({ label: "NOA 23-1104.08: Table 1, impact pair" });
+  await toast("Updated W1");
+  await page.waitForTimeout(500);
+  const stale = await page.getByText("Something changed since the last check").count();
+  if (!stale) issues.push("after editing W1, the page did not say the results are out of date");
+  await shot("job-stale");
+
+  // ---------------------------------------------------------------- phone
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, storageState: await ctx.storageState() });
+  const p2 = await phone.newPage();
+  p2.on("pageerror", (e) => issues.push(`phone pageerror: ${e.message.slice(0, 200)}`));
+  await p2.goto(jobUrl);
+  await p2.getByRole("heading", { name: "1420 SW 12th Ave" }).waitFor();
+  const overflow = await p2.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  if (overflow > 1) {
+    const culprits = await p2.evaluate(() => {
+      const vw = window.innerWidth;
+      const all = [...document.querySelectorAll("*")].map((el) => ({ el, r: el.getBoundingClientRect() })).filter((x) => x.r.right > vw + 1 && x.r.width > 0);
+      const outer = all.filter((x) => !all.some((y) => y.el !== x.el && y.el.contains(x.el)));
+      // report the innermost offenders too: those are where the width comes from
+      const inner = all.filter((x) => !all.some((y) => y.el !== x.el && x.el.contains(y.el)));
+      const fmt = (x) => `${x.el.tagName.toLowerCase()}.${String(x.el.className).slice(0, 80)} w=${Math.round(x.r.width)}`;
+      return [...outer.slice(0, 3).map((x) => `OUTER ${fmt(x)}`), ...inner.slice(0, 4).map((x) => `INNER ${fmt(x)}`)];
+    });
+    issues.push(`phone: page scrolls sideways by ${overflow}px; widest: ${culprits.join(" | ")}`);
+  }
+  await shot("phone-job", p2);
+  await p2.goto(BASE);
+  await shot("phone-jobs", p2);
+  await phone.close();
+} catch (e) {
+  issues.push(`AUDIT STOPPED: ${e.message.split("\n")[0]}`);
+  const dom = await page.evaluate(() => ({
+    url: location.href,
+    text: document.body.innerText.slice(0, 400),
+    hidden: [...document.querySelectorAll("body > *")].map((el) => `${el.tagName}.${el.className}: display=${getComputedStyle(el).display} vis=${getComputedStyle(el).visibility} h=${el.getBoundingClientRect().height}`),
+  })).catch(() => null);
+  if (dom) issues.push(`DOM at failure: ${JSON.stringify(dom, null, 1)}`);
+  await shot("failure").catch(() => {});
+} finally {
+  await browser.close();
+  // ---------------------------------------------------------------- cleanup
+  if (userId) {
+    const { data: m } = await admin.from("members").select("company_id").eq("user_id", userId).maybeSingle();
+    if (m) await admin.from("companies").delete().eq("id", m.company_id);
+    await admin.auth.admin.deleteUser(userId);
+    log("test user and company deleted");
+  }
+  log(issues.length ? `\nISSUES (${issues.length}):\n- ${issues.join("\n- ")}` : "\nNo issues found.");
+}

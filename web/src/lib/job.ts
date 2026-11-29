@@ -56,11 +56,14 @@ export const approvalKey = (a: Pick<ApprovalRow, "source" | "number" | "revision
 
 /** Everything on the job page, read AS THE USER (row-level security applies). Null if not visible. */
 export async function loadJob(supabase: SupabaseClient, jobId: string) {
-  const { data: job } = await supabase
+  // jobs has two foreign keys to jurisdiction_profiles (the plain one and the composite
+  // "profile belongs to this jurisdiction" one), so the embed must name which to follow.
+  const { data: job, error } = await supabase
     .from("jobs")
-    .select("*, jurisdictions(name), jurisdiction_profiles(hvhz, current_code_edition_year)")
+    .select("*, jurisdictions(name), jurisdiction_profiles!jobs_jurisdiction_profile_id_fkey(hvhz, current_code_edition_year)")
     .eq("id", jobId)
     .maybeSingle<JobRow>();
+  if (error) throw new Error(`Loading job failed: ${error.message}`);
   if (!job) return null;
 
   const [approvals, configs, openings, licenses, insurance, runs] = await Promise.all([
@@ -72,10 +75,17 @@ export async function loadJob(supabase: SupabaseClient, jobId: string) {
     supabase.from("check_runs").select("id, job_version, ran_at").eq("job_id", jobId).order("seq", { ascending: false }).limit(1),
   ]);
 
+  // Never turn a failed query into an empty list: that hides bugs as "no data".
+  for (const r of [approvals, configs, openings, licenses, insurance, runs]) {
+    if (r.error) throw new Error(`Loading job data failed: ${r.error.message}`);
+  }
   const latestRun = runs.data?.[0] ?? null;
-  const findings = latestRun
-    ? ((await supabase.from("findings").select("rule_id, outcome, message_code, params, opening_id").eq("check_run_id", latestRun.id)).data ?? [])
-    : [];
+  let findings: unknown[] = [];
+  if (latestRun) {
+    const f = await supabase.from("findings").select("rule_id, outcome, message_code, params, opening_id").eq("check_run_id", latestRun.id);
+    if (f.error) throw new Error(`Loading findings failed: ${f.error.message}`);
+    findings = f.data;
+  }
 
   return {
     job,

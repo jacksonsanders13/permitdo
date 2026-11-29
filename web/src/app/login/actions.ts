@@ -1,36 +1,37 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { done, failed, type ActionState } from "@/lib/action-state";
 import { devLoginEnabled } from "@/lib/dev-login";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 
-export async function sendMagicLink(formData: FormData) {
+export async function sendMagicLink(_: ActionState, formData: FormData): Promise<ActionState> {
   const email = String(formData.get("email") ?? "").trim();
-  if (!email) redirect("/login?error=missing_email");
+  if (!email) return failed("Enter your email.");
   const supabase = await supabaseServer();
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: `${site}/auth/callback` } });
-  if (error) redirect(`/login?error=${encodeURIComponent(error.code ?? "send_failed")}`);
-  redirect("/login?sent=1");
+  if (error) return failed(error.code === "over_email_send_rate_limit" ? "Too many sign-in emails. Wait a few minutes and try again." : "Couldn't send the email. Check the address and try again.");
+  return done(`Sign-in link sent to ${email}`);
 }
 
 /**
- * Dev only: mint a one-time magic-link token server-side and redeem it immediately, so no email
- * is sent. Creates the user if needed. Refuses unless devLoginEnabled().
+ * Dev only: mint a one-time token server-side and redeem it immediately, so no email is sent.
+ * Creates the user if needed. Refuses unless devLoginEnabled().
  */
-export async function devSignIn(formData: FormData) {
-  if (!devLoginEnabled()) redirect("/login?error=dev_login_disabled");
+export async function devSignIn(_: ActionState, formData: FormData): Promise<ActionState> {
+  if (!devLoginEnabled()) return failed("Developer sign-in is turned off.");
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!email) redirect("/login?error=missing_email");
+  if (!email) return failed("Enter your email.");
 
   const { data, error } = await supabaseAdmin().auth.admin.generateLink({ type: "magiclink", email });
-  if (error || !data.properties?.hashed_token) redirect(`/login?error=${encodeURIComponent(error?.code ?? "dev_link_failed")}`);
+  if (error || !data.properties?.hashed_token) return failed("Couldn't start the sign-in.");
 
   const supabase = await supabaseServer();
   // A brand-new user gets a "signup" token, an existing one a "magiclink" token; Supabase says which.
   const type = data.properties.verification_type === "signup" ? "signup" : "magiclink";
   const { error: verifyError } = await supabase.auth.verifyOtp({ token_hash: data.properties.hashed_token, type });
-  if (verifyError) redirect(`/login?error=${encodeURIComponent(verifyError.code ?? "dev_verify_failed")}`);
+  if (verifyError) return failed("Couldn't finish the sign-in.");
   redirect("/");
 }

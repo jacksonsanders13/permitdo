@@ -1,20 +1,20 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { done, failed, type ActionState } from "@/lib/action-state";
 import { requireCompany } from "@/lib/company";
-import { errorCode } from "@/lib/messages";
+import { describeError, errorCode } from "@/lib/messages";
 
-export async function createJob(formData: FormData) {
+export async function createJob(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, companyId } = await requireCompany();
   const jurisdictionId = String(formData.get("jurisdiction_id") ?? "");
-  const { data: profile } = await supabase
+  const { data: profile, error: pErr } = await supabase
     .from("jurisdiction_profiles")
     .select("id")
     .eq("jurisdiction_id", jurisdictionId)
     .order("version", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (!profile) redirect("/?error=INVALID_INPUT");
+  if (pErr || !profile) return failed("Pick a building department.");
 
   const dollars = String(formData.get("contract_value") ?? "").trim();
   const { data, error } = await supabase
@@ -31,6 +31,7 @@ export async function createJob(formData: FormData) {
     })
     .select("id")
     .single();
-  if (error) redirect(`/?error=${errorCode(error)}`);
-  redirect(`/jobs/${data.id}`);
+  if (error) return failed(describeError(errorCode(error)) ?? "Couldn't create the job.");
+  // Return instead of redirect() so the sheet closes before we leave this page.
+  return done("Job created", `/jobs/${data.id}`);
 }

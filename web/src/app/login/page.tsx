@@ -1,38 +1,28 @@
-import { Banner, Button, Field, inputCls } from "@/components/ui";
+import { Suspense } from "react";
+import { AuthShell } from "@/components/auth-shell";
 import { devLoginEnabled } from "@/lib/dev-login";
-import { devSignIn, sendMagicLink } from "./actions";
+import { DevSignInForm, MagicLinkForm } from "./login-forms";
 
-export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  const { sent, error } = await searchParams;
+export const metadata = { title: "Sign in" };
+
+// Reads the URL, so it renders at request time inside its own Suspense boundary.
+async function LinkError({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
+  const { error } = await searchParams;
+  if (!error) return null;
+  return <p className="rounded-xl bg-fail-bg px-4 py-3 text-sm text-ink" role="alert">That sign-in link has expired or was already used. Request a new one.</p>;
+}
+
+export default function LoginPage({ searchParams }: PageProps<"/login">) {
   const dev = devLoginEnabled();
   return (
-    <div className="mx-auto mt-10 max-w-sm">
-      <h1 className="text-3xl font-bold tracking-tight">Sign in</h1>
-      <div className="mt-6 flex flex-col gap-4">
-        {sent ? <Banner tone="info">Check your email for the sign-in link. You can close this tab.</Banner> : null}
-        {error ? <Banner tone="error">That didn&apos;t work ({String(error)}). Try again.</Banner> : null}
-
-        {dev ? (
-          <form action={devSignIn} className="flex flex-col gap-4 rounded-lg border-2 border-dashed border-warn p-4">
-            <p className="text-sm">
-              <span className="font-semibold">Developer sign-in.</span> Signs you in straight away, no email. Only works on
-              this laptop while running <code>npm run dev</code>.
-            </p>
-            <Field label="Email">
-              <input id="dev_email" name="email" type="email" required autoComplete="email" className={inputCls} />
-            </Field>
-            <Button type="submit">Sign in now</Button>
-          </form>
-        ) : null}
-
-        <form action={sendMagicLink} className="flex flex-col gap-4">
-          {dev ? <p className="text-sm text-mute">Or use the normal way:</p> : <p className="text-mute">We&apos;ll email you a sign-in link. No password needed.</p>}
-          <Field label="Email">
-            <input id="email" name="email" type="email" required autoComplete="email" className={inputCls} />
-          </Field>
-          <Button type="submit" kind={dev ? "ghost" : "primary"}>Email me a link</Button>
-        </form>
+    <AuthShell title="Sign in" lead="We'll email you a link. There's no password to remember.">
+      <div className="flex flex-col gap-6">
+        <Suspense fallback={null}>
+          <LinkError searchParams={searchParams} />
+        </Suspense>
+        {dev ? <DevSignInForm /> : null}
+        <MagicLinkForm secondary={dev} />
       </div>
-    </div>
+    </AuthShell>
   );
 }

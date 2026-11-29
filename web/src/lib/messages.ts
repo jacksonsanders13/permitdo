@@ -18,11 +18,11 @@ const findingText: Record<string, (p: Params) => string> = {
   APPROVAL_CURRENT: (p) => `Approval valid until ${p.expiresOn}`,
   APPROVAL_NO_EXPIRY: () => "FL approval has no expiration date (follows code edition)",
   APPROVAL_EXPIRED: (p) => `Approval expired ${p.expiresOn}`,
-  NOA_EXPIRY_MISSING: () => "NOA expiration date missing — every Miami-Dade NOA has one",
+  NOA_EXPIRY_MISSING: () => "Expiration date missing. Every Miami-Dade NOA has one.",
   HVHZ_APPROVED: () => "Approved for HVHZ",
   NOT_HVHZ_APPROVED: () => "Not approved for the High-Velocity Hurricane Zone",
   CODE_EDITION_CURRENT: (p) => `Approved under FBC ${p.approvalEdition}`,
-  CODE_EDITION_OUTDATED: (p) => `Approved under FBC ${p.approvalEdition}; current is FBC ${p.currentEdition} — the city may ask for a current approval`,
+  CODE_EDITION_OUTDATED: (p) => `Approved under FBC ${p.approvalEdition} (current is ${p.currentEdition}). The city may ask for a current approval.`,
   CODE_EDITION_UNKNOWN: () => "Code edition of the approval not entered",
   FBC_APPROVED: () => "Status confirmed on floridabuilding.org",
   FBC_NOT_VERIFIED: () => "Not yet checked against floridabuilding.org",
@@ -37,11 +37,16 @@ const findingText: Record<string, (p: Params) => string> = {
   SIZE_OK: (p) => `${p.unitWidthIn}×${p.heightIn} in per unit fits ${p.maxWidthIn}×${p.maxHeightIn} in`,
   SIZE_EXCEEDS_APPROVAL: (p) => `${p.unitWidthIn}×${p.heightIn} in per unit exceeds the approval's ${p.maxWidthIn}×${p.maxHeightIn} in`,
   MULLION_IN_APPROVAL: () => "Mullion covered by the approval",
-  MULLION_NOT_IN_APPROVAL: () => "Mullion not covered by this approval — needs a licensed engineer's letter",
+  MULLION_NOT_IN_APPROVAL: () => "Mullion not covered by this approval. Needs a licensed engineer's letter.",
 };
 
+const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+const prettyDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
 export function describeFinding(code: string, params: Params): string {
-  return findingText[code]?.(params) ?? code;
+  // Show dates the way people write them ("Sep 30, 2026"), not as stored ("2026-09-30").
+  const p = Object.fromEntries(Object.entries(params).map(([k, v]) => [k, typeof v === "string" && isoDate.test(v) ? prettyDate(v) : v]));
+  return findingText[code]?.(p) ?? code;
 }
 
 const errorText: Record<string, string> = {
