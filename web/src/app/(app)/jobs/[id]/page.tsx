@@ -15,6 +15,10 @@ const worst = (os: Outcome[]) => os.reduce<Outcome>((w, o) => (severity[o] > sev
 const fmtDate = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "No date");
 const n = (v: number) => Number(v).toString();
 
+// Per-user page: it must check the session before showing anything, so it can't be an instant
+// (prerendered) navigation. Documented opt-out; loading.tsx shows a skeleton meanwhile.
+export const instant = false;
+
 export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const { id } = await params;
   const { supabase } = await requireCompany();

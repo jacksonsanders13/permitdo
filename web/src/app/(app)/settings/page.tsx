@@ -4,6 +4,8 @@ import { todayInFlorida } from "@/lib/dates";
 import { InsuranceForm, LicenseForm } from "./settings-forms";
 
 export const metadata = { title: "License & insurance" };
+// Per-user page (session required), so not an instant navigation. See jobs/[id]/page.tsx.
+export const instant = false;
 
 const fmt = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const kindName: Record<string, string> = { general_liability: "General liability", workers_comp: "Workers' comp", workers_comp_exemption: "Workers' comp exemption" };

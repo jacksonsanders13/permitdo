@@ -5,6 +5,8 @@ import { requireCompany } from "@/lib/company";
 import { NewJobForm } from "./new-job-form";
 
 export const metadata = { title: "Jobs" };
+// Per-user page (session required), so not an instant navigation. See jobs/[id]/page.tsx.
+export const instant = false;
 
 const updated = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
 
