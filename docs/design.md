@@ -37,15 +37,26 @@ Polished with [unslop](https://heydamir.design/unslop) by Damir Sokolovsky ([@he
 - **Panels:** `components/ui/panel.tsx` holds the one Panel (16px radius), the one PanelHeader (56px tall, 20px sides), the one empty state (`py-8`), and the one Notice (info = brand tint, error = fail tint). Grids use `items-start`, so panels never stretch into empty space.
 - **One primary per screen.** The setup strip owns the primary button while it's showing; panel headers are always secondary.
 - **Verdict colours stay in results.** Actions are indigo or neutral. Delete only turns red on the confirming click (`intent="danger"`). Finished setup steps use ink, not green. The developer box is neutral.
-- **Stale results keep full contrast** and are marked with a grey left rule plus "From the last check", never by fading.
+- **Stale results keep full contrast** and are marked with a dashed outline plus "From the last check", never by fading. No side stripes on boxes (impeccable craft floor); the active nav item uses a small leading dot.
+- **Touch targets:** buttons, nav links and the rating-row picker are 44px tall on touch screens (`pointer-coarse:`), compact with a mouse.
+
+## Job page after a check (impeccable critique, 2026-11-29)
+- The setup strip guides a job only until its first check. After that, the verdict's **numbered to-fix list** is the to-do list: one line per blocker, in contractor terms, each linking to its row; the contract item carries its own button. Review notes sit on a quieter line below.
+- One contract control on screen at a time (strip, to-fix list, or Permit package).
+- The rating-row picker groups rows by NOA, shows size and psf in every option, marks rows that meet the opening "(meets W2)" as a picking aid, and shows the chosen row's numbers underneath. Keyboard changes save on Enter or blur, not on every arrow press.
+- An opening that fails because of its NOA says why in its own row. In the approvals panel, blocking and Review findings sit under separate badges.
+- Phones: the elevation scrolls sideways at a readable scale, and the verdict plus Run checks sit in a sticky bottom bar.
+- The tab title is the job's address.
 - **Motion:** one easing curve, `cubic-bezier(0.22, 1, 0.36, 1)`. 140ms for press and hover, 360ms for the sheet.
 - **Verdict wording** comes from one place, `lib/verdict.ts`, so the headline and the "Run checks" toast always agree.
 
 ## Landing page (2026-11-29)
 Brief: "Lovable-esque", meaning a big centred headline, one inviting input and the product shown underneath. Unslop pass 2 (same day) removed the sky gradient at the owner's request. **No hue gradients anywhere on the page.**
 - **Hero visual:** a front elevation drawn like an architect's plan sheet (`components/landing/plan-elevation.tsx`). It's black ink on white, every opening carries its plan-sheet tag, and dimension strings run underneath. The only colour is one red revision cloud around W2, with the callout "Rated −70 psf, needs −72". Phones get their own viewBox (W1, W2 and D1), so the cloud and callout are never cropped. No motion.
-- **Varied sections:** How it works is one strip of three steps joined by a line. What it checks is one wide panel, with the window checks leading on the left and the approval and package checks stacked on the right.
-- **One input:** the job address ("Check this job"). It carries through sign-up (cookie `pd_first_address`) and opens New job prefilled.
+- **Order (after the impeccable critique):** hero → the product's answer for that house (the same openings in the same order, then the fix at reading size, labelled "Sample job", no fake browser chrome) → one line on fixed rules and who approves → How it works → You stay the applicant → What it checks → a closing bookend: the same house with the cloud gone.
+- **One input:** the job address, button "Start this job", with a line saying what happens next (account, then entering the NOA and openings) and that only Miami-Dade and Broward are covered.
+- **Findings sell, features don't:** What it checks lists each check next to the exact words PermitDo shows when it fails, with its badge.
+- The address carries through sign-up (cookie `pd_first_address`) and opens New job prefilled.
 - **The moment:** the real job page (elevation, verdict, one failing opening with its fix) rises out of the scene, built with the app's own components and labelled as sample data.
 - **Sections:** How it works (3 real steps), What it checks (only rules the engine actually runs), You stay the applicant (the hard limits from the brief), and a closing call to action.
 - **No invented claims:** no user counts, testimonials or features that aren't built yet.

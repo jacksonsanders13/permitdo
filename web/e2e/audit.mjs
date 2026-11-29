@@ -1,4 +1,4 @@
-﻿// End-to-end audit: drives the real app in Microsoft Edge as a throwaway contractor,
+// End-to-end audit: drives the real app in Microsoft Edge as a throwaway contractor,
 // screenshots every screen, records console/page/server errors, then deletes the test data.
 // Usage: node e2e/audit.mjs <screenshot-dir>   (dev server must be running on :3000)
 import { chromium } from "playwright-core";
@@ -44,6 +44,12 @@ const toast = async (text) => {
   // The toast fires as soon as the server answers; wait for the page refresh to land too.
   await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(700);
+};
+// Rating rows are picked by name; option text adds size, psf and "(meets W1)" after it.
+const pickRow = async (sel, row) => {
+  const value = await sel.evaluate((el, r) => [...el.options].find((o) => o.text.startsWith(`${r},`))?.value, row);
+  if (!value) throw new Error(`no rating row option starting with "${row}"`);
+  await sel.selectOption(value);
 };
 const sheet = () => page.locator('[role="dialog"]:visible');
 const openSheet = async (buttonName) => {
@@ -176,17 +182,17 @@ try {
     await s.locator('[name="required_pos_psf"]').fill(o.pos);
     await s.locator('[name="required_neg_psf"]').fill(o.neg);
     await s.locator('[name="unit_count"]').fill(o.units ?? "1");
-    await s.locator('[name="approval_config_id"]').selectOption({ label: o.row });
+    await pickRow(s.locator('[name="approval_config_id"]'), o.row);
     if (o.mark === "W1") await shot("sheet-add-opening");
     await s.getByRole("button", { name: "Add opening" }).click();
     await toast(`Added ${o.mark}`);
   };
-  const A = "NOA 24-0312.05: Table 1, laminated glass";
+  const A = "Table 1, laminated glass";
   await addOpening({ mark: "W1", type: "Single hung", w: "37", h: "63", pos: "45", neg: "55", row: A });
   await addOpening({ mark: "W2", type: "Single hung", w: "37 1/2", h: "63", pos: "45", neg: "72", row: A });
-  await addOpening({ mark: "W3", type: "Horizontal roller", w: "72", h: "50", pos: "48", neg: "58", row: "NOA 21-0817.11: Table 2, laminated glass" });
+  await addOpening({ mark: "W3", type: "Horizontal roller", w: "72", h: "50", pos: "48", neg: "58", row: "Table 2, laminated glass" });
   await addOpening({ mark: "W4", type: "Single hung", w: "74", h: "63", pos: "45", neg: "55", units: "2", row: A });
-  await addOpening({ mark: "D1", type: "French door", w: "72", h: "80", pos: "50", neg: "60", row: "NOA 23-1104.08: Table 1, impact pair" });
+  await addOpening({ mark: "D1", type: "French door", w: "72", h: "80", pos: "50", neg: "60", row: "Table 1, impact pair" });
 
   // duplicate mark should be refused with a clear message
   await openSheet("Add opening");
@@ -228,8 +234,8 @@ try {
     if (!text.includes(want)) issues.push(`${mark}: expected ${want}, row says: ${text.replace(/\s+/g, " ").slice(0, 160)}`);
   }
 
-  const verdictText = await page.getByText("To fix:").first().innerText().catch(() => "");
-  if (!verdictText.includes("need an engineer") && !verdictText.includes("needs an engineer")) issues.push(`verdict detail should name the blockers, says: ${verdictText}`);
+  const verdictText = await page.getByRole("list", { name: "To fix" }).first().innerText().catch(() => "");
+  for (const want of ["W2", "W3", "W4", "engineer"]) if (!verdictText.includes(want)) issues.push(`to-fix list should name ${want}, says: ${verdictText.replace(/\s+/g, " ").slice(0, 200)}`);
   if (!(await page.getByText("PermitDo is verifying your license").count()) && !(await page.getByText("Pending").count())) {
     // license is verified in this run, so this is informational only
   }
@@ -257,7 +263,7 @@ try {
   await page.waitForTimeout(500);
 
   // editing a fact makes results out of date
-  await page.locator("tbody").filter({ has: page.locator("td:first-child", { hasText: /^W1/ }) }).locator("select").selectOption({ label: "NOA 23-1104.08: Table 1, impact pair" });
+  await pickRow(page.locator("tbody").filter({ has: page.locator("td:first-child", { hasText: /^W1/ }) }).locator("select"), "Table 1, impact pair");
   await toast("Updated W1");
   await page.waitForTimeout(500);
   const stale = await page.getByText("Something changed since the last check").count();

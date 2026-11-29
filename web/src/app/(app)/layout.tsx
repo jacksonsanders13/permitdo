@@ -19,7 +19,7 @@ async function CompanyName() {
 }
 
 // One sign-out style for phone and desktop: the same rail control as the nav links.
-const signOutCls = "press flex h-9 items-center rounded-lg px-3 text-[15px] text-rail-ink hover:bg-white/5 hover:text-white";
+const signOutCls = "press flex h-9 pointer-coarse:h-11 items-center rounded-lg px-3 text-[15px] text-rail-ink hover:bg-white/5 hover:text-white";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (

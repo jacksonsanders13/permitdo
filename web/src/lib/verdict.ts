@@ -7,7 +7,7 @@
  */
 
 /** Short, action-shaped names for package blockers. */
-const packageBlocker: Record<string, string> = {
+export const packageBlocker: Record<string, string> = {
   CONTRACT_NOT_SIGNED: "confirm the signed contract",
   LICENSE_MISSING: "add your contractor license",
   LICENSE_EXPIRED: "renew your contractor license",
@@ -26,7 +26,7 @@ export interface VerdictInput {
   reviewApprovals: number;
 }
 
-export function jobVerdict(v: VerdictInput): { ready: boolean; headline: string; detail: string | null } {
+export function jobVerdict(v: VerdictInput): { ready: boolean; headline: string; detail: string | null; notes: string[] } {
   const pending = v.packageFailCodes.some((c) => PENDING_CODES.has(c));
   const pkg = v.packageFailCodes.filter((c) => !PENDING_CODES.has(c)).map((c) => packageBlocker[c] ?? "sort out the permit package");
   const parts: string[] = [];
@@ -43,11 +43,13 @@ export function jobVerdict(v: VerdictInput): { ready: boolean; headline: string;
       ready: false,
       headline: `Not ready: ${n} ${n === 1 ? "thing" : "things"} to fix`,
       detail: [`To fix: ${parts.join(", ")}`, ...notes].join(". "),
+      notes,
     };
   }
   return {
     ready: true,
     headline: pending ? `All ${v.openings} openings pass` : `Ready: all ${v.openings} openings pass`,
     detail: notes.length ? notes.join(". ") : "This job is ready for its permit package",
+    notes,
   };
 }

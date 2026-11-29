@@ -17,17 +17,19 @@ const openings: Opening[] = [
   { mark: "W3", x: 680, y: 178, w: 156, h: 80, kind: "roller", dim: "72" },
 ];
 
-function Tag({ cx, cy, mark, door }: { cx: number; cy: number; mark: string; door?: boolean }) {
-  const w = 34;
-  const h = 22;
+/** `s` scales tags and lettering, so the phone framing (drawn smaller) still reads at 12px or more. */
+function Tag({ cx, cy, mark, door, s }: { cx: number; cy: number; mark: string; door?: boolean; s: number }) {
+  const w = 34 * s;
+  const h = 22 * s;
+  const k = 6 * s;
   return (
     <g>
       {door ? (
         <ellipse cx={cx} cy={cy} rx={w / 2} ry={h / 2} fill="var(--surface)" stroke={INK} strokeWidth="1.25" />
       ) : (
-        <path d={`M${cx - w / 2 + 6} ${cy - h / 2} H${cx + w / 2 - 6} L${cx + w / 2} ${cy} L${cx + w / 2 - 6} ${cy + h / 2} H${cx - w / 2 + 6} L${cx - w / 2} ${cy} Z`} fill="var(--surface)" stroke={INK} strokeWidth="1.25" strokeLinejoin="round" />
+        <path d={`M${cx - w / 2 + k} ${cy - h / 2} H${cx + w / 2 - k} L${cx + w / 2} ${cy} L${cx + w / 2 - k} ${cy + h / 2} H${cx - w / 2 + k} L${cx - w / 2} ${cy} Z`} fill="var(--surface)" stroke={INK} strokeWidth="1.25" strokeLinejoin="round" />
       )}
-      <text x={cx} y={cy + 4.5} textAnchor="middle" fontSize="12.5" fontWeight="600" fill={INK}>{mark}</text>
+      <text x={cx} y={cy + 4.5 * s} textAnchor="middle" fontSize={12.5 * s} fontWeight="600" fill={INK}>{mark}</text>
     </g>
   );
 }
@@ -54,18 +56,19 @@ function revisionCloud(x: number, y: number, w: number, h: number, r = 11) {
 
 /**
  * Desktop shows the whole sheet. Phones get their own framing (W1, W2 with its cloud and callout,
- * and D1), so the red mark and its note are never cropped.
+ * and D1), so the red mark and its note are never cropped, with larger lettering.
+ * `resolved` is the page's closing bookend: the same house after the fix, the cloud gone.
  */
-export function PlanElevation() {
+export function PlanElevation({ resolved = false }: { resolved?: boolean }) {
   return (
     <>
-      <div className="hidden sm:block"><Drawing viewBox="0 0 1100 360" /></div>
-      <div className="sm:hidden"><Drawing viewBox="170 30 480 330" /></div>
+      <div className="hidden sm:block"><Drawing viewBox="0 0 1100 360" s={1} resolved={resolved} /></div>
+      <div className="sm:hidden"><Drawing viewBox="170 30 480 330" s={1.35} resolved={resolved} /></div>
     </>
   );
 }
 
-function Drawing({ viewBox }: { viewBox: string }) {
+function Drawing({ viewBox, s, resolved }: { viewBox: string; s: number; resolved: boolean }) {
   // hip roof: eaves at y 138 from x 120..980, ridge at y 58 from x 330..770
   const eaveL = 120, eaveR = 980, eaveY = 138, ridgeL = 330, ridgeR = 770, ridgeY = 58;
   const course = (t: number) => {
@@ -80,7 +83,11 @@ function Drawing({ viewBox }: { viewBox: string }) {
       viewBox={viewBox}
       className="block h-auto w-full"
       role="img"
-      aria-label="Front elevation of a house drawn like a plan sheet. Windows W1, W2, W3 and door D1 are tagged. W2 is circled in red: rated −70 psf, needs −72."
+      aria-label={
+        resolved
+          ? "The same house after the fix: W1, W2, W3 and D1 all meet their NOA."
+          : "Front elevation of a house drawn like a plan sheet. Windows W1, W2, W3 and door D1 are tagged. W2 is circled in red: rated −70 psf, needs −72."
+      }
     >
       <g fill="none" stroke={INK} strokeWidth="1.5" strokeLinejoin="round">
         {/* roof */}
@@ -117,22 +124,27 @@ function Drawing({ viewBox }: { viewBox: string }) {
       </g>
 
       {/* tags (signature) */}
-      {openings.map((o) => <Tag key={o.mark} cx={o.x + o.w / 2} cy={o.y - 22} mark={o.mark} door={o.door} />)}
+      {openings.map((o) => <Tag key={o.mark} cx={o.x + o.w / 2} cy={o.y - 22} mark={o.mark} door={o.door} s={s} />)}
 
       {/* dimension strings */}
-      <g stroke={MUTED} strokeWidth="1" fontSize="12" fill={MUTED}>
+      <g stroke={MUTED} strokeWidth="1" fontSize={12 * s} fill={MUTED}>
         {openings.map((o) => (
           <g key={o.mark}>
             <path d={`M${o.x} 322 H${o.x + o.w} M${o.x} 316 v12 M${o.x + o.w} 316 v12`} />
-            {o.mark !== "W2" ? <text x={o.x + o.w / 2} y="344" textAnchor="middle" stroke="none">{o.dim}″</text> : null}
+            {/* On phones the callout's larger lettering needs the whole line, so dimension figures give way to it. */}
+            {resolved || (o.mark !== "W2" && s === 1) ? <text x={o.x + o.w / 2} y="346" textAnchor="middle" stroke="none">{o.dim}″</text> : null}
           </g>
         ))}
       </g>
 
-      {/* the revision cloud: the one thing in colour */}
-      <path d={revisionCloud(w2.x - 22, w2.y - 46, w2.w + 44, w2.h + 64)} fill="none" stroke={RED} strokeWidth="2" strokeLinejoin="round" />
-      <path d={`M${w2.x + w2.w / 2} ${w2.y + w2.h + 18} V330`} stroke={RED} strokeWidth="1.25" />
-      <text x={w2.x + w2.w / 2} y="348" textAnchor="middle" fontSize="13" fontWeight="600" fill={RED}>Rated −70 psf, needs −72</text>
+      {/* the revision cloud: the one thing in colour (gone once the job is fixed) */}
+      {resolved ? null : (
+        <>
+          <path d={revisionCloud(w2.x - 22, w2.y - 46, w2.w + 44, w2.h + 64)} fill="none" stroke={RED} strokeWidth="2" strokeLinejoin="round" />
+          <path d={`M${w2.x + w2.w / 2} ${w2.y + w2.h + 18} V328`} stroke={RED} strokeWidth="1.25" />
+          <text x={w2.x + w2.w / 2} y="350" textAnchor="middle" fontSize={13 * s} fontWeight="600" fill={RED}>Rated −70 psf, needs −72</text>
+        </>
+      )}
     </svg>
   );
 }

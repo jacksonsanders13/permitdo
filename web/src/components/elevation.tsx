@@ -24,6 +24,8 @@ const glass: Record<Outcome | "none", string> = {
   none: "var(--ground)",
 };
 const word: Record<Outcome, string> = { pass: "Pass", fail: "Fail", engineer: "Engineer", warn: "Review" };
+// Text uses the darker -ink verdict colours (≥4.5:1 on white); strokes keep the brighter ones.
+const ink: Record<Outcome, string> = { pass: "var(--pass-ink)", fail: "var(--fail-ink)", engineer: "var(--eng-ink)", warn: "var(--eng-ink)" };
 
 /**
  * The openings drawn to scale (inches) as one wall elevation, each framed in its check result.
@@ -93,18 +95,22 @@ export function Elevation({ openings }: { openings: ElevationOpening[] }) {
             </g>
           );
         })()}
-        <text x={cx} y={ground + label * 1.45} textAnchor="middle" fontSize={label * 0.82} fontWeight={600} fill={o.outcome ? stroke[key] : "var(--ink-3)"}>
-          {o.outcome ? word[o.outcome] : "—"}
-        </text>
+        {o.outcome ? (
+          <text x={cx} y={ground + label * 1.45} textAnchor="middle" fontSize={label * 0.82} fontWeight={600} fill={ink[o.outcome]}>
+            {word[o.outcome]}
+          </text>
+        ) : null}
       </g>
     );
     return el;
   });
 
+  // The drawing's results in words, so a screen reader gets what the picture says.
+  const summary = openings.map((o) => `${o.mark} ${o.outcome ? word[o.outcome] : "not checked"}`).join(", ");
   return (
-    // Width fills the panel and height follows the drawing's own proportions (capped), so a phone
-    // shows the same picture smaller instead of a short drawing floating in empty space.
-    <svg viewBox={`0 0 ${vbW} ${vbH}`} preserveAspectRatio="xMidYMax meet" className="mx-auto block h-auto max-h-[260px] w-full" role="img" aria-label="Openings drawn to scale, coloured by check result">
+    // Width fills the panel and height follows the drawing's own proportions (capped). On phones the
+    // job page puts this in a sideways-scrolling strip at a minimum width, so tags stay readable.
+    <svg viewBox={`0 0 ${vbW} ${vbH}`} preserveAspectRatio="xMidYMax meet" className="mx-auto block h-auto max-h-[260px] w-full" role="img" aria-label={`Openings drawn to scale: ${summary}`}>
       <line x1={0} x2={vbW} y1={ground} y2={ground} stroke="var(--line-strong)" strokeWidth={1.2} />
       {shapes}
     </svg>

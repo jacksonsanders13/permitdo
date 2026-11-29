@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { ActionForm } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
@@ -18,18 +18,40 @@ import {
   updateOpening,
 } from "./actions";
 
+/** A rating row as the pickers show it: grouped under its NOA, with the numbers the fix depends on. */
 export interface ConfigOption {
   id: string;
-  label: string;
+  /** "NOA 24-0312.05" */
+  approval: string;
+  /** "Table 1, laminated glass" */
+  row: string;
+  /** "up to 53 × 74 in, +70 / −70 psf" */
+  spec: string;
+}
+const optionText = (c: ConfigOption) => `${c.row}, ${c.spec}`;
+
+/** Options grouped by NOA, so the NOA isn't repeated in every option. `meets` marks rows that satisfy this opening. */
+function RowOptions({ configs, meets, pendingId }: { configs: ConfigOption[]; meets?: { ids: string[]; mark: string }; pendingId?: string | null }) {
+  const groups = [...new Set(configs.map((c) => c.approval))];
+  return groups.map((g) => (
+    <optgroup key={g} label={g}>
+      {configs.filter((c) => c.approval === g).map((c) => (
+        <option key={c.id} value={c.id}>
+          {pendingId === c.id ? "Saving…" : optionText(c)}
+          {meets?.ids.includes(c.id) ? ` (meets ${meets.mark})` : ""}
+        </option>
+      ))}
+    </optgroup>
+  ));
 }
 
 const Hidden = ({ name, value }: { name: string; value: string }) => <input type="hidden" name={name} value={value} />;
 
-export function RunChecksButton({ jobId, disabled, reason }: { jobId: string; disabled?: boolean; reason?: string }) {
+export function RunChecksButton({ jobId, disabled, reason, secondary, className }: { jobId: string; disabled?: boolean; reason?: string; secondary?: boolean; className?: string }) {
   return (
-    <ActionForm action={runChecks} keepOpen className="flex flex-col items-start gap-1 sm:items-end">
+    <ActionForm action={runChecks} keepOpen className={className ?? "flex flex-col items-start gap-1 sm:items-end"}>
       <Hidden name="job_id" value={jobId} />
-      <SubmitButton size="lg" disabled={disabled} pendingText="Checking…">Run checks</SubmitButton>
+      <SubmitButton size="lg" intent={secondary ? "secondary" : "primary"} disabled={disabled} pendingText="Checking…">Run checks</SubmitButton>
       {reason ? <span className="text-xs text-ink-2">{reason}</span> : null}
     </ActionForm>
   );
@@ -61,8 +83,8 @@ export function OpeningForm({ jobId, configs, initial }: { jobId: string; config
     <ActionForm action={v ? updateOpening : addOpening} className="grid grid-cols-2 gap-4">
       <Hidden name="job_id" value={jobId} />
       {v ? <Hidden name="id" value={v.id} /> : null}
-      <Field label="Mark" hint="As on the plans, e.g. W1 or D2"><Input name="mark" required placeholder="W1" autoCapitalize="characters" defaultValue={v?.mark} /></Field>
-      <Field label="Type"><Input name="opening_type" required placeholder="Single hung" list="opening-types" defaultValue={v?.opening_type} /></Field>
+      <Field label="Mark" hint="As on the plans, like W1 or D2"><Input name="mark" required autoCapitalize="characters" defaultValue={v?.mark} /></Field>
+      <Field label="Type" hint="Like single hung or French door"><Input name="opening_type" required list="opening-types" defaultValue={v?.opening_type} /></Field>
       <datalist id="opening-types">
         <option value="Single hung" /><option value="Horizontal roller" /><option value="Casement" /><option value="Fixed" />
         <option value="French door" /><option value="Sliding glass door" />
@@ -78,7 +100,7 @@ export function OpeningForm({ jobId, configs, initial }: { jobId: string; config
       <Field label="Rating row" className="col-span-2" hint={configs.length ? "The row of its NOA that this window or door uses" : "Add a product approval and its rating row first, or pick one later"}>
         <Select name="approval_config_id" defaultValue={rowDefault} required={mustChoose}>
           <option value="" disabled={mustChoose}>{mustChoose ? "Choose a rating row" : "Pick later"}</option>
-          {configs.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          <RowOptions configs={configs} />
         </Select>
       </Field>
       <SubmitButton size="lg" className="col-span-2 mt-2" pendingText="Saving…">{v ? "Save opening" : "Add opening"}</SubmitButton>
@@ -168,20 +190,34 @@ export function ConfigForm({ jobId, approvals, initial, approvalId }: { jobId: s
 
 // ---------------------------------------------------------------- inline controls
 
-export function AssignConfig({ jobId, openingId, mark, current, configs, disabled, className }: { jobId: string; openingId: string; mark: string; current: string | null; configs: ConfigOption[]; disabled?: boolean; className?: string }) {
+export function AssignConfig({ jobId, openingId, mark, current, configs, meets, disabled, className }: { jobId: string; openingId: string; mark: string; current: string | null; configs: ConfigOption[]; meets: string[]; disabled?: boolean; className?: string }) {
+  const chosen = configs.find((c) => c.id === current);
   return (
     <ActionForm action={assignConfig} keepOpen className={className}>
       <Hidden name="job_id" value={jobId} />
       <Hidden name="opening_id" value={openingId} />
       <Hidden name="mark" value={mark} />
-      <RowSelect mark={mark} current={current} configs={configs} disabled={disabled} />
+      <RowSelect mark={mark} current={current} configs={configs} meets={meets} disabled={disabled} />
+      {/* The chosen row's numbers, readable without opening the menu. */}
+      {chosen ? <span className="num mt-1 block text-xs text-ink-2">{chosen.approval}, {chosen.spec}</span> : null}
     </ActionForm>
   );
 }
 
-/** Saves on change; disabled with "Saving…" while the save is in flight (UTA re-test COS-003). */
-function RowSelect({ mark, current, configs, disabled }: { mark: string; current: string | null; configs: ConfigOption[]; disabled?: boolean }) {
+/**
+ * Saves as soon as a row is picked with the mouse or touch. With the keyboard, arrowing through a
+ * closed select fires `change` on every keypress (Chromium on Windows), so keyboard changes save on
+ * Enter or when focus leaves instead of on every step.
+ */
+function RowSelect({ mark, current, configs, meets, disabled }: { mark: string; current: string | null; configs: ConfigOption[]; meets: string[]; disabled?: boolean }) {
   const { pending } = useFormStatus();
+  const viaKeyboard = useRef(false);
+  const dirty = useRef(false);
+  const save = (el: HTMLSelectElement) => {
+    if (!dirty.current) return;
+    dirty.current = false;
+    el.form?.requestSubmit();
+  };
   return (
     <Select
       name="approval_config_id"
@@ -189,11 +225,22 @@ function RowSelect({ mark, current, configs, disabled }: { mark: string; current
       disabled={disabled || pending}
       aria-busy={pending}
       aria-label={`Rating row for ${mark}`}
-      className="h-9 w-full min-w-[11rem] truncate text-sm"
-      onChange={(e) => e.currentTarget.form?.requestSubmit()}
+      className="h-10 w-full min-w-[12rem] truncate text-sm pointer-coarse:h-11"
+      onPointerDown={() => (viaKeyboard.current = false)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          save(e.currentTarget);
+        } else viaKeyboard.current = true;
+      }}
+      onChange={(e) => {
+        dirty.current = true;
+        if (!viaKeyboard.current) save(e.currentTarget);
+      }}
+      onBlur={(e) => save(e.currentTarget)}
     >
       <option value="">{configs.length ? "Pick a rating row" : "Add a rating row first"}</option>
-      {configs.map((c) => <option key={c.id} value={c.id}>{pending && c.id === current ? "Saving…" : c.label}</option>)}
+      <RowOptions configs={configs} meets={{ ids: meets, mark }} pendingId={pending ? current : null} />
     </Select>
   );
 }

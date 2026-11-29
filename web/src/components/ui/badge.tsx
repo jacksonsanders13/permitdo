@@ -32,8 +32,9 @@ export function VerdictBadge({ outcome, className }: { outcome: Outcome; classNa
 const status: Record<string, { label: string; cls: string }> = {
   draft: { label: "Draft", cls: "bg-ground text-ink-2 ring-line" },
   reading: { label: "Reading documents", cls: "bg-ground text-ink-2 ring-line" },
-  needs_confirmation: { label: "Needs checks", cls: "bg-ground text-ink-2 ring-line" },
-  checked: { label: "Checked", cls: "bg-surface text-ink ring-line-strong" },
+  // Status is where the job is, not whether it passed (the verdict says that). "Checked" read like "approved".
+  needs_confirmation: { label: "Not checked", cls: "bg-ground text-ink-2 ring-line" },
+  checked: { label: "Checks run", cls: "bg-surface text-ink ring-line-strong" },
   approved: { label: "Approved", cls: "bg-pass-bg text-pass-ink ring-pass/20" },
   filed: { label: "Filed", cls: "bg-ink text-white ring-ink" },
   corrections: { label: "Corrections", cls: "bg-eng-bg text-eng-ink ring-eng/20" },
