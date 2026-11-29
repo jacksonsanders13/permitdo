@@ -1,0 +1,107 @@
+# PermitDo runbook
+
+How to set PermitDo up, launch it, and run it day to day. Every setting named here is listed in `web/.env.example`.
+
+## 1. What's in the box
+
+| Area | Where | Needs |
+|---|---|---|
+| Accounts, companies, roles | `/login`, `/signup`, `/onboarding`, `/team` | Supabase |
+| Jobs, checks (rules engine) | `/jobs`, `src/domain/rules` | Supabase + `SUPABASE_SECRET_KEY` |
+| Documents | job page → Documents | Supabase storage bucket `job-files` |
+| AI reading of NOAs and wind calcs, AI reply drafts | job page | `ANTHROPIC_API_KEY` (optional) and a Pro or Business plan |
+| Permit package PDF, approval, filing, permit issued | job page | license verified by PermitDo within 30 days |
+| Corrections, response deadlines, email reminders | job page, `/api/cron/reminders` | `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET` |
+| Plans and billing | `/billing`, `/pricing`, `/api/stripe/webhook` | Stripe keys and price ids (optional) |
+| Terms and Privacy | `/terms`, `/privacy` | attorney review before launch |
+
+Without the optional keys, each feature says plainly that it isn't set up, and the rest keeps working.
+
+## 2. Local setup
+
+```powershell
+cd web
+copy .env.example .env.local    # then fill in at least the "required" block
+npm install
+npm run dev                     # http://localhost:3000
+npm run seed-demo               # optional: demo@permitdo.test / PermitDo-Demo-2026
+```
+
+## 3. Database
+
+Migrations live in `supabase/migrations` and are applied in filename order. All are applied to the `permitdo` project **except**:
+
+- `20261129001300_purge_company.sql`: run it in Supabase → SQL editor (paste the file, Run). Until then, a company that has an approved package can't be deleted, and the end-to-end audit skips its lifecycle steps.
+
+After any database change, check Supabase → Advisors → Security. Expected notices that are by design:
+
+- "RLS enabled, no policy" on `email_sends` and `outbox_events`: server-only tables.
+- "Signed-in users can execute SECURITY DEFINER function" on the command functions (`approve_package`, `record_submission`, `accept_invite`, …): each one checks the caller's company and role itself.
+
+## 4. Launch checklist (owner)
+
+**Supabase**
+
+1. Run `20261129001300_purge_company.sql` (above).
+2. Authentication → Providers → Email: turn on **Confirm email**, then set `REQUIRE_EMAIL_VERIFICATION=true`.
+3. Authentication → SMTP: use Resend's SMTP (smtp.resend.com, user `resend`, password = your Resend API key), so sign-up and password emails come from your domain.
+4. Authentication → URL configuration: set Site URL to your domain, and add `https://<your-domain>/auth/callback` to Redirect URLs.
+5. Authentication → Policies: turn on **Leaked password protection**.
+6. Google sign-in (optional): create an OAuth client in Google Cloud, paste its id and secret into Authentication → Providers → Google, and use the redirect URL Supabase shows.
+7. Check the project's plan: point-in-time backups need a paid plan.
+
+**Resend**
+
+8. Add and verify your domain (DNS records). Create an API key. Set `RESEND_API_KEY` and `EMAIL_FROM` (like `PermitDo <notices@yourdomain.com>`).
+
+**Stripe** (start with test mode, then repeat in live mode)
+
+9. Create one product with three monthly prices: Starter $79, Pro $149, Business $349. Put the price ids in `STRIPE_PRICE_STARTER`, `_PRO` and `_BUSINESS`.
+10. Developers → Webhooks: add `https://<your-domain>/api/stripe/webhook` for `checkout.session.completed` and `customer.subscription.created`, `.updated` and `.deleted`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+11. Settings → Billing → Customer portal: allow cancel (at period end), switching between the three prices, and updating payment methods. The Billing page promises these.
+
+**Anthropic**
+
+12. Create an API key at console.anthropic.com, set a monthly spend limit, and put the key in `ANTHROPIC_API_KEY`. Reading one NOA costs cents; it uses Claude Opus 5.5.
+
+**Vercel**
+
+13. Import the repo with `web` as the root directory. Add every variable from `.env.example` (production values), plus `CRON_SECRET` (any long random string). `vercel.json` schedules the reminder run daily at 12:00 UTC (8:00 a.m. Eastern).
+14. Add your domain and set `NEXT_PUBLIC_SITE_URL` to it.
+
+**Content and legal**
+
+15. Have a Florida attorney review `/terms` and `/privacy` (`web/src/app/terms/page.tsx`, `privacy/page.tsx`). Set `NEXT_PUBLIC_SUPPORT_EMAIL`.
+16. Confirm each pilot jurisdiction's upload checklist and update its profile (open decision D1). The package checklist is generic until then and says so.
+17. The Business plan promises "a setup call to load your first jobs". Be ready to do those calls, or change the line in `web/src/domain/plans.ts`.
+
+**Before real customers**
+
+18. Delete the demo account: `npm run delete-company -- demo@permitdo.test --yes`.
+19. Run the checks in §6 against production.
+
+## 5. Day-to-day operations
+
+- **Verify a contractor's license** (package approval requires a verification in the last 30 days): look the license up on the DBPR site, then `npm run verify-license -- <license number>`. `npm run verify-license -- --pending` lists licenses waiting.
+- **Delete a company** (closed account, data deletion request): `npm run delete-company -- <license holder's email>` shows what will go; add `--yes` to delete it. This removes stored files too. The audit log keeps its rows.
+- **Reminders**: the daily run is idempotent. To trigger it by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/reminders`. The JSON says how many reminders went out.
+- **A customer's plan looks wrong**: check the subscription in Stripe. Re-sending the latest `customer.subscription.updated` event from Stripe's dashboard fixes the plan, since the webhook sets the state it reads from Stripe.
+- **Rotate a key**: change it at the provider, update it in Vercel, then redeploy.
+
+## 6. Tests
+
+From `web/`:
+
+| Command | What it proves |
+|---|---|
+| `npx vitest run` | Rules engine, package snapshot, plans, reminder timing, Stripe signatures, safe redirects |
+| `npm run test:tenancy` | Company A can't read, change, upload into or command company B's data; staff can't approve; an unverified license can't approve |
+| `npm run audit` | The whole app in a real browser: sign-up, onboarding, a job with one of every verdict, edits, deletes, stale results, phone layout; then, once the purge migration is in, documents, package, approval, PDF, filing, corrections, reply approval and permit issued |
+| `npx tsc --noEmit` and `npx eslint src` | Types and lint |
+
+## 7. Where things are decided
+
+- Rules (pass/fail): `web/src/domain/rules/engine.ts`, rule set `fl-hvhz-openings-1.0.0`. Code decides; AI never sets a result.
+- Plans and limits: `web/src/domain/plans.ts`, mirrored in the database by `app.can_start_job` (migration 1200).
+- AI prompts: `web/src/lib/ai/extract.ts` and `replies.ts`. Bump the prompt version when changing them; it's stored on every AI-read value.
+- Database guards (who can approve, immutability, tenancy): `supabase/migrations`.

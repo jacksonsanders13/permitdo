@@ -18,6 +18,5 @@ $$
 $$;
 grant execute on function app.can_start_job(uuid) to authenticated;
 
-drop policy jobs_member_insert on public.jobs;
-create policy jobs_member_insert on public.jobs for insert to authenticated
+alter policy jobs_member_insert on public.jobs
   with check (app.is_member(company_id) and app.can_start_job(company_id));

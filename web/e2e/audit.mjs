@@ -3,6 +3,7 @@
 // Usage: node e2e/audit.mjs <screenshot-dir>   (dev server must be running on :3000)
 import { chromium } from "playwright-core";
 import { createClient } from "@supabase/supabase-js";
+import { PDFDocument } from "pdf-lib";
 import { readFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -270,6 +271,81 @@ try {
   if (!stale) issues.push("after editing W1, the page did not say the results are out of date");
   await shot("job-stale");
 
+  // ---------------------------------------------------------------- lifecycle: documents → package → filing → corrections → issued
+  // Approved packages are permanent records; only purge_company (migration 1300) can clean them up.
+  const { error: purgeErr } = await admin.rpc("purge_company", { p_company: "00000000-0000-0000-0000-000000000000" });
+  if (purgeErr) {
+    log("lifecycle steps skipped: apply supabase/migrations/20261129001300_purge_company.sql to run them");
+  } else {
+    // upload a small PDF through the real upload path (browser → storage → server re-hash)
+    const pdf = await PDFDocument.create();
+    pdf.addPage([612, 792]).drawText("Test NOA");
+    const pdfBytes = Buffer.from(await pdf.save());
+    await openSheet("Upload");
+    await sheet().locator('input[type="file"]').setInputFiles({ name: "test-noa.pdf", mimeType: "application/pdf", buffer: pdfBytes });
+    await toast("Uploaded test-noa.pdf");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
+    if (!(await page.getByRole("link", { name: "test-noa.pdf" }).count())) issues.push("uploaded document not listed");
+    const docHref = await page.getByRole("link", { name: "test-noa.pdf" }).first().getAttribute("href");
+    const docRes = await page.request.get(`${BASE}${docHref}`, { maxRedirects: 0 });
+    if (docRes.status() !== 302) issues.push(`document link should redirect to a signed URL, got ${docRes.status()}`);
+
+    // make the job pass: renew W3's expired NOA, then re-check
+    const noa = page.locator('li[id^="approval-"]').filter({ hasText: "21-0817.11" }).first();
+    await noa.getByRole("button", { name: "Edit" }).first().click();
+    await sheet().waitFor();
+    await sheet().locator('[name="expires_on"]').fill("2030-12-31");
+    await sheet().getByRole("button", { name: "Save approval" }).click();
+    await toast("Saved 21-0817.11");
+    await page.getByRole("button", { name: "Run checks" }).click();
+    await toast("openings pass");
+    await page.waitForTimeout(600);
+
+    // build, then approve as the license holder (PermitDo verifies the license; simulate that here)
+    await page.getByRole("button", { name: "Build the permit package" }).click();
+    await toast("Package built");
+    const { data: m } = await admin.from("members").select("company_id").eq("user_id", userId).single();
+    await admin.from("licenses").update({ verified_at: new Date().toISOString() }).eq("company_id", m.company_id);
+    await page.reload();
+    await page.getByLabel(/I've reviewed this package/).check();
+    await page.getByRole("button", { name: "Approve package" }).click();
+    await toast("Package approved");
+    await shot("package-approved");
+    const pdfHref = await page.getByRole("link", { name: "Open PDF" }).first().getAttribute("href");
+    const pdfRes = await page.request.get(`${BASE}${pdfHref}`);
+    if (pdfRes.status() !== 200 || !(pdfRes.headers()["content-type"] ?? "").includes("application/pdf")) issues.push(`package PDF: ${pdfRes.status()} ${pdfRes.headers()["content-type"]}`);
+    else if (!(await pdfRes.body()).subarray(0, 5).toString().startsWith("%PDF")) issues.push("package PDF isn't a PDF");
+
+    // file it, then the city sends corrections
+    await page.getByRole("button", { name: "Record the filing" }).click();
+    await toast("Filing recorded");
+    await openSheet("Record comment letter");
+    const due = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+    await sheet().locator('[name="document_id"]').selectOption("");
+    await sheet().locator('[name="due_on"]').fill(due);
+    await sheet().getByRole("button", { name: "Record the letter" }).click();
+    await toast("Comment letter recorded");
+    if (!(await page.getByText(/Corrections due/).count())) issues.push("response deadline not shown after recording the letter");
+    await openSheet("Add comment");
+    await sheet().locator('[name="body"]').fill("Provide the NOA for the horizontal roller with the rows used marked.");
+    await sheet().getByRole("button", { name: "Add comment" }).click();
+    await toast("Comment added");
+    await page.locator('textarea[name="body"]').first().fill("Revised NOA 21-0817.11 attached with Table 2 marked.");
+    await page.getByRole("button", { name: "Save reply" }).first().click();
+    await toast("Reply saved");
+    await page.getByRole("button", { name: "Approve reply" }).first().click();
+    await toast("Reply approved");
+    await shot("corrections");
+
+    // the permit is issued
+    await page.locator('[name="permit_no"]').fill("BD26-123456");
+    await page.getByRole("button", { name: "Record the permit" }).click();
+    await toast("Permit recorded as issued");
+    if (!(await page.getByText(/Permit BD26-123456 issued/).count())) issues.push("issued permit not shown");
+    await shot("issued");
+  }
+
   // ---------------------------------------------------------------- phone
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, storageState: await ctx.storageState() });
   const p2 = await phone.newPage();
@@ -307,7 +383,16 @@ try {
   // ---------------------------------------------------------------- cleanup
   if (userId) {
     const { data: m } = await admin.from("members").select("company_id").eq("user_id", userId).maybeSingle();
-    if (m) await admin.from("companies").delete().eq("id", m.company_id);
+    if (m) {
+      // stored files first (storage has no cascade), then everything else
+      const { data: dirs } = await admin.storage.from("job-files").list(m.company_id);
+      for (const d of dirs ?? []) {
+        const { data: files } = await admin.storage.from("job-files").list(`${m.company_id}/${d.name}`);
+        if (files?.length) await admin.storage.from("job-files").remove(files.map((f) => `${m.company_id}/${d.name}/${f.name}`));
+      }
+      const { error: purgeError } = await admin.rpc("purge_company", { p_company: m.company_id });
+      if (purgeError) await admin.from("companies").delete().eq("id", m.company_id);
+    }
     await admin.auth.admin.deleteUser(userId);
     log("test user and company deleted");
   }

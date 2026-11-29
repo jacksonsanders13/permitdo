@@ -151,7 +151,12 @@ export default function LandingPage() {
       <footer className="border-t border-white/10">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-rail-ink sm:px-8">
           <Brand inverted />
-          <span>© 2026 PermitDo</span>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link href="/pricing" className="hover:text-white">Pricing</Link>
+            <Link href="/terms" className="hover:text-white">Terms</Link>
+            <Link href="/privacy" className="hover:text-white">Privacy</Link>
+            <span>© 2026 PermitDo</span>
+          </div>
         </div>
       </footer>
     </div>

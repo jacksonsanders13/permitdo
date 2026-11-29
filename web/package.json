@@ -10,7 +10,9 @@
     "test": "vitest run",
     "audit": "node e2e/audit.mjs e2e-shots",
     "verify-license": "node scripts/verify-license.mjs",
-    "seed-demo": "node scripts/seed-demo.mjs"
+    "seed-demo": "node scripts/seed-demo.mjs",
+    "delete-company": "node scripts/delete-company.mjs",
+    "test:tenancy": "node e2e/tenancy.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.8.0",
