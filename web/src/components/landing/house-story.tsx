@@ -111,7 +111,7 @@ export function HouseStory() {
       renderer.toneMappingExposure = 1.05;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.shadowMap.enabled = !small;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoft was removed in this three.js version
       renderer.setClearColor(NAVY);
       renderer.domElement.setAttribute("aria-hidden", "true");
       renderer.domElement.className = "block h-full w-full";
@@ -254,7 +254,8 @@ export function HouseStory() {
         s.holes.push(hole);
         return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false });
       };
-      const glassMat = () => new THREE.MeshStandardMaterial({ color: 0x1a2944, metalness: 0.55, roughness: 0.06, envMapIntensity: 1.4 });
+      // Satin, not mirror: mirror glass picked up the environment's bright panels as flashes whenever the camera swung.
+      const glassMat = () => new THREE.MeshStandardMaterial({ color: 0x1a2944, metalness: 0.1, roughness: 0.38, envMapIntensity: 0.45 });
       const units = OPENINGS.map((o) => {
         const g = new THREE.Group();
         const frameMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, emissive: new THREE.Color(SCAN), emissiveIntensity: 0 });
@@ -357,7 +358,6 @@ export function HouseStory() {
       const colPass = new THREE.Color(PASS);
       const colFail = new THREE.Color(FAIL);
       const colScan = new THREE.Color(SCAN);
-      const colWhite = new THREE.Color(0xffffff);
       const tmpCol = new THREE.Color();
 
       const scrollP = () => {
@@ -407,15 +407,14 @@ export function HouseStory() {
           const k = isReduced ? 1 : 0.16;
           u.col.lerp(tmpCol, k);
           u.glow += (Math.max(near, result ? 1 : 0) - u.glow) * k;
-          // the glass carries the result too; it flashes white once when W2 is swapped for a higher-rated unit
-          const flash = u.o.mark === W2.mark ? Math.max(0, 1 - Math.abs(fixT - 0.45) * 8) : 0;
+          // The glass carries the result too. No white flash when W2 is swapped: it simply eases from red to green.
           u.glassGlow += (Math.max(near * 0.8, result ? 0.42 : 0) - u.glassGlow) * k;
           u.frameMat.emissive.copy(u.col);
           u.frameMat.emissiveIntensity = u.glow * 1.25;
           u.halo.color.copy(u.col);
-          u.halo.opacity = u.glow;
-          u.glass.emissive.copy(u.col).lerp(colWhite, flash);
-          u.glass.emissiveIntensity = Math.max(u.glassGlow, flash * 1.2);
+          u.halo.opacity = u.glow * 0.6; // softer, so the stucco around an opening isn't washed white
+          u.glass.emissive.copy(u.col);
+          u.glass.emissiveIntensity = u.glassGlow;
         });
 
         // camera: three-quarter view, then in close on W2, then back out to admire the fixed job
@@ -451,17 +450,31 @@ export function HouseStory() {
           el.style.transform = `translate(${((tmp.x + 1) / 2) * size.w}px, ${((1 - tmp.y) / 2) * size.h}px) translate(-50%, -50%)`;
           el.style.opacity = String(shown);
         });
-        const anchor = (el: HTMLDivElement | null, o: number) => {
+        // Callouts pinned to W2, kept fully on screen. "side": right of W2 (desktop) or below it (phone);
+        // "above": over W2's tag, so it never covers another opening.
+        const anchor = (el: HTMLDivElement | null, o: number, place: "side" | "above") => {
           if (!el) return;
-          tmp.set(W2.x + (narrow ? 0 : W2.w / 2 + 0.4), narrow ? W2.sill - 0.4 : W2.sill + W2.h / 2, FRONT + 0.3).project(camera);
-          const x = ((tmp.x + 1) / 2) * size.w;
-          const y = ((1 - tmp.y) / 2) * size.h;
-          el.style.transform = narrow ? `translate(${x}px, ${y}px) translate(-50%, 12px)` : `translate(${x}px, ${y}px) translate(14px, -50%)`;
           el.style.opacity = String(o);
           el.style.visibility = o > 0.01 ? "visible" : "hidden";
+          if (o <= 0.01) return;
+          const cw = el.offsetWidth;
+          const ch = el.offsetHeight;
+          if (place === "above") tmp.set(W2.x, W2.sill + W2.h + 2.2, FRONT + 0.3);
+          else if (narrow) tmp.set(W2.x, W2.sill - 0.4, FRONT + 0.3);
+          else tmp.set(W2.x + W2.w / 2 + 0.4, W2.sill + W2.h / 2, FRONT + 0.3);
+          tmp.project(camera);
+          const x = ((tmp.x + 1) / 2) * size.w;
+          const y = ((1 - tmp.y) / 2) * size.h;
+          let left = place === "side" && !narrow ? x + 14 : x - cw / 2;
+          let top = place === "above" ? y - ch - 8 : narrow ? y + 12 : y - ch / 2;
+          left = clamp(left, 16, size.w - cw - 16);
+          top = clamp(top, 16, size.h - ch - 16);
+          el.style.transform = `translate(${left}px, ${top}px)`;
         };
-        anchor(failRef.current, isReduced ? 1 : window4(p, FOCUS[0] + 0.04, FOCUS[0] + 0.07, FIX[0] + 0.02, FIX[0] + 0.05));
-        anchor(passRef.current, isReduced ? 0 : seg(p, FIX[0] + 0.06, FIX[0] + 0.09));
+        // Each callout is fully gone before the camera moves and appears only once it has settled,
+        // so no half-faded card ever slides across the moving windows.
+        anchor(failRef.current, isReduced ? 1 : window4(p, FOCUS[0] + 0.04, FOCUS[0] + 0.07, FIX[0] - 0.01, FIX[0] + 0.01), "side");
+        anchor(passRef.current, isReduced ? 0 : seg(p, FIX[1], FIX[1] + 0.03), "above");
 
         // hero copy and step captions
         if (heroRef.current) {
