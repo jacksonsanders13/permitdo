@@ -1,124 +1,212 @@
 "use client";
 
+import { useState } from "react";
 import { ActionForm } from "@/components/action-form";
+import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Select, SubmitButton } from "@/components/ui/form";
-import { addApproval, addConfig, addOpening, assignConfig, deleteRow, runChecks, setContractSigned } from "./actions";
+import {
+  addApproval,
+  addConfig,
+  addOpening,
+  assignConfig,
+  deleteRow,
+  runChecks,
+  setContractSigned,
+  updateApproval,
+  updateConfig,
+  updateOpening,
+} from "./actions";
 
 export interface ConfigOption {
   id: string;
   label: string;
 }
 
-const Hidden = ({ jobId }: { jobId: string }) => <input type="hidden" name="job_id" value={jobId} />;
+const Hidden = ({ name, value }: { name: string; value: string }) => <input type="hidden" name={name} value={value} />;
 
-export function RunChecksButton({ jobId, disabled }: { jobId: string; disabled?: boolean }) {
+export function RunChecksButton({ jobId, disabled, reason }: { jobId: string; disabled?: boolean; reason?: string }) {
   return (
-    <ActionForm action={runChecks} keepOpen>
-      <Hidden jobId={jobId} />
+    <ActionForm action={runChecks} keepOpen className="flex flex-col items-start gap-1 sm:items-end">
+      <Hidden name="job_id" value={jobId} />
       <SubmitButton size="lg" disabled={disabled} pendingText="Checking…">Run checks</SubmitButton>
+      {reason ? <span className="text-xs text-ink-2">{reason}</span> : null}
     </ActionForm>
   );
 }
 
-export function AddOpeningForm({ jobId, configs }: { jobId: string; configs: ConfigOption[] }) {
+// ---------------------------------------------------------------- opening
+
+export interface OpeningInitial {
+  id: string;
+  mark: string;
+  opening_type: string;
+  width_text: string | null;
+  height_text: string | null;
+  width_in: number;
+  height_in: number;
+  required_pos_psf: number;
+  required_neg_psf: number;
+  unit_count: number;
+  wind_zone: number | null;
+  approval_config_id: string | null;
+}
+
+export function OpeningForm({ jobId, configs, initial }: { jobId: string; configs: ConfigOption[]; initial?: OpeningInitial }) {
+  const v = initial;
   return (
-    <ActionForm action={addOpening} className="grid grid-cols-2 gap-4">
-      <Hidden jobId={jobId} />
-      <Field label="Mark" hint="As on the plans, e.g. W1 or D2"><Input name="mark" required placeholder="W1" autoCapitalize="characters" /></Field>
-      <Field label="Type"><Input name="opening_type" required placeholder="Single hung" list="opening-types" /></Field>
+    <ActionForm action={v ? updateOpening : addOpening} className="grid grid-cols-2 gap-4">
+      <Hidden name="job_id" value={jobId} />
+      {v ? <Hidden name="id" value={v.id} /> : null}
+      <Field label="Mark" hint="As on the plans, e.g. W1 or D2"><Input name="mark" required placeholder="W1" autoCapitalize="characters" defaultValue={v?.mark} /></Field>
+      <Field label="Type"><Input name="opening_type" required placeholder="Single hung" list="opening-types" defaultValue={v?.opening_type} /></Field>
       <datalist id="opening-types">
         <option value="Single hung" /><option value="Horizontal roller" /><option value="Casement" /><option value="Fixed" />
         <option value="French door" /><option value="Sliding glass door" />
       </datalist>
-      <Field label="Width" hint="Inches. 37 1/2 works"><Input name="width" required inputMode="decimal" /></Field>
-      <Field label="Height" hint="Inches"><Input name="height" required inputMode="decimal" /></Field>
-      <Field label="Required positive" hint="psf, from the wind calc"><Input name="required_pos_psf" required type="number" step="0.1" min="0" inputMode="decimal" /></Field>
-      <Field label="Required negative" hint="psf, as a positive number"><Input name="required_neg_psf" required type="number" step="0.1" inputMode="decimal" /></Field>
-      <Field label="Units" hint="2 or more means mulled"><Input name="unit_count" type="number" min="1" defaultValue="1" /></Field>
+      <Field label="Width" hint="Inches. 37 1/2 works"><Input name="width" required inputMode="decimal" defaultValue={v ? (v.width_text ?? String(Number(v.width_in))) : undefined} /></Field>
+      <Field label="Height" hint="Inches"><Input name="height" required inputMode="decimal" defaultValue={v ? (v.height_text ?? String(Number(v.height_in))) : undefined} /></Field>
+      <Field label="Required positive" hint="psf, from the wind calc"><Input name="required_pos_psf" required type="number" step="0.1" min="0" inputMode="decimal" defaultValue={v ? Number(v.required_pos_psf) : undefined} /></Field>
+      <Field label="Required negative" hint="psf, as a positive number"><Input name="required_neg_psf" required type="number" step="0.1" inputMode="decimal" defaultValue={v ? Number(v.required_neg_psf) : undefined} /></Field>
+      <Field label="Units" hint="2 or more means mulled"><Input name="unit_count" type="number" min="1" defaultValue={v?.unit_count ?? 1} /></Field>
       <Field label="Wind zone">
-        <Select name="wind_zone" defaultValue=""><option value="">Not set</option><option value="4">Zone 4 (wall)</option><option value="5">Zone 5 (corner)</option></Select>
+        <Select name="wind_zone" defaultValue={v?.wind_zone ? String(v.wind_zone) : ""}><option value="">Not set</option><option value="4">Zone 4 (wall)</option><option value="5">Zone 5 (corner)</option></Select>
       </Field>
-      <Field label="Product approval row" className="col-span-2" hint={configs.length ? undefined : "Add a product approval first, or assign one later."}>
-        <Select name="approval_config_id" defaultValue="">
-          <option value="">Assign later</option>
+      <Field label="Rating row" className="col-span-2" hint={configs.length ? "The row from its NOA that this window or door uses." : "Add a product approval and its rating row first, or pick one later."}>
+        <Select name="approval_config_id" defaultValue={v?.approval_config_id ?? ""}>
+          <option value="">Pick later</option>
           {configs.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
         </Select>
       </Field>
-      <SubmitButton size="lg" className="col-span-2 mt-2" pendingText="Adding…">Add opening</SubmitButton>
+      <SubmitButton size="lg" className="col-span-2 mt-2" pendingText="Saving…">{v ? "Save opening" : "Add opening"}</SubmitButton>
     </ActionForm>
   );
 }
 
-export function AddApprovalForm({ jobId }: { jobId: string }) {
+// ---------------------------------------------------------------- product approval
+
+export interface ApprovalInitial {
+  id: string;
+  source: "miami_dade_noa" | "fl_pa";
+  number: string;
+  revision: string;
+  manufacturer: string | null;
+  product_name: string | null;
+  expires_on: string | null;
+  hvhz_approved: boolean;
+  code_edition_year: number | null;
+}
+
+export function ApprovalForm({ jobId, initial }: { jobId: string; initial?: ApprovalInitial }) {
+  const v = initial;
+  const [source, setSource] = useState<string>(v?.source ?? "miami_dade_noa");
+  const isNoa = source === "miami_dade_noa";
   return (
-    <ActionForm action={addApproval} className="grid grid-cols-2 gap-4">
-      <Hidden jobId={jobId} />
+    <ActionForm action={v ? updateApproval : addApproval} className="grid grid-cols-2 gap-4">
+      <Hidden name="job_id" value={jobId} />
+      {v ? <Hidden name="id" value={v.id} /> : null}
       <Field label="Type" className="col-span-2">
-        <Select name="source"><option value="miami_dade_noa">Miami-Dade NOA</option><option value="fl_pa">Florida Product Approval</option></Select>
-      </Field>
-      <Field label="Approval number" hint="24-0312.05 or FL12345"><Input name="number" required /></Field>
-      <Field label="Revision" hint="FL approvals only, e.g. R3"><Input name="revision" /></Field>
-      <Field label="Manufacturer"><Input name="manufacturer" /></Field>
-      <Field label="Product"><Input name="product_name" /></Field>
-      <Field label="Expires on"><Input name="expires_on" type="date" /></Field>
-      <Field label="Code edition" hint="FBC year, e.g. 2023"><Input name="code_edition_year" type="number" min="2001" max="2100" /></Field>
-      <Checkbox name="hvhz_approved" label="Approved for the High-Velocity Hurricane Zone" defaultChecked className="col-span-2" />
-      <SubmitButton size="lg" className="col-span-2 mt-2" pendingText="Adding…">Add approval</SubmitButton>
-    </ActionForm>
-  );
-}
-
-export function AddConfigForm({ jobId, approvals }: { jobId: string; approvals: { id: string; label: string }[] }) {
-  return (
-    <ActionForm action={addConfig} className="grid grid-cols-2 gap-4">
-      <Hidden jobId={jobId} />
-      <Field label="Approval" className="col-span-2">
-        <Select name="product_approval_id" required>
-          {approvals.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+        <Select name="source" value={source} onChange={(e) => setSource(e.currentTarget.value)}>
+          <option value="miami_dade_noa">Miami-Dade NOA</option>
+          <option value="fl_pa">Florida Product Approval</option>
         </Select>
       </Field>
-      <Field label="Row" className="col-span-2" hint="How the NOA describes it, e.g. Table 1, laminated glass, Type A anchors">
-        <Input name="label" required />
-      </Field>
-      <Field label="Max width" hint="Inches"><Input name="max_width_in" required inputMode="decimal" /></Field>
-      <Field label="Max height" hint="Inches"><Input name="max_height_in" required inputMode="decimal" /></Field>
-      <Field label="Rated positive" hint="psf"><Input name="rated_pos_psf" required type="number" step="0.1" min="0" inputMode="decimal" /></Field>
-      <Field label="Rated negative" hint="psf, as a positive number"><Input name="rated_neg_psf" required type="number" step="0.1" inputMode="decimal" /></Field>
-      <Checkbox name="mullion_covered" label="This approval covers mullions" className="col-span-2" />
-      <SubmitButton size="lg" className="col-span-2 mt-2" pendingText="Adding…">Add rating row</SubmitButton>
+      <Field label="Approval number" hint={isNoa ? "e.g. 24-0312.05" : "e.g. FL12345"}><Input name="number" required defaultValue={v?.number} /></Field>
+      {isNoa ? <span /> : <Field label="Revision" hint="e.g. R3"><Input name="revision" defaultValue={v?.revision} /></Field>}
+      <Field label="Expires on" hint={isNoa ? "Required. On the first page of the NOA" : "Leave blank if none"}><Input name="expires_on" type="date" required={isNoa} defaultValue={v?.expires_on ?? undefined} /></Field>
+      <Field label="Code edition" hint="Florida Building Code year, e.g. 2023"><Input name="code_edition_year" type="number" min="2001" max="2100" defaultValue={v?.code_edition_year ?? undefined} /></Field>
+      <Field label="Manufacturer"><Input name="manufacturer" defaultValue={v?.manufacturer ?? undefined} /></Field>
+      <Field label="Product"><Input name="product_name" defaultValue={v?.product_name ?? undefined} /></Field>
+      {/* Not pre-ticked: the contractor must confirm it from the document (UTA FRC-003). */}
+      <Checkbox name="hvhz_approved" label="Approved for the High-Velocity Hurricane Zone (see page 1)" defaultChecked={v?.hvhz_approved ?? false} className="col-span-2" />
+      <SubmitButton size="lg" className="col-span-2 mt-2" pendingText="Saving…">{v ? "Save approval" : "Add approval"}</SubmitButton>
     </ActionForm>
   );
 }
 
-export function AssignConfig({ jobId, openingId, mark, current, configs, disabled }: { jobId: string; openingId: string; mark: string; current: string | null; configs: ConfigOption[]; disabled?: boolean }) {
+// ---------------------------------------------------------------- rating row
+
+export interface ConfigInitial {
+  id: string;
+  product_approval_id: string;
+  label: string;
+  max_width_in: number;
+  max_height_in: number;
+  rated_pos_psf: number;
+  rated_neg_psf: number;
+  mullion_covered: boolean;
+}
+
+export function ConfigForm({ jobId, approvals, initial, approvalId }: { jobId: string; approvals: { id: string; label: string }[]; initial?: ConfigInitial; approvalId?: string }) {
+  const v = initial;
   return (
-    <ActionForm action={assignConfig} keepOpen>
-      <Hidden jobId={jobId} />
-      <input type="hidden" name="opening_id" value={openingId} />
-      <input type="hidden" name="mark" value={mark} />
+    <ActionForm action={v ? updateConfig : addConfig} className="grid grid-cols-2 gap-4">
+      <Hidden name="job_id" value={jobId} />
+      {v ? <Hidden name="id" value={v.id} /> : null}
+      {v ? null : (
+        <Field label="Approval" className="col-span-2">
+          <Select name="product_approval_id" required defaultValue={approvalId}>
+            {approvals.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+          </Select>
+        </Field>
+      )}
+      <Field label="Row" className="col-span-2" hint="How the NOA describes it, e.g. Table 1, laminated glass, Type A anchors">
+        <Input name="label" required defaultValue={v?.label} />
+      </Field>
+      <Field label="Max width" hint="Inches"><Input name="max_width_in" required inputMode="decimal" defaultValue={v ? Number(v.max_width_in) : undefined} /></Field>
+      <Field label="Max height" hint="Inches"><Input name="max_height_in" required inputMode="decimal" defaultValue={v ? Number(v.max_height_in) : undefined} /></Field>
+      <Field label="Rated positive" hint="psf"><Input name="rated_pos_psf" required type="number" step="0.1" min="0" inputMode="decimal" defaultValue={v ? Number(v.rated_pos_psf) : undefined} /></Field>
+      <Field label="Rated negative" hint="psf, as a positive number"><Input name="rated_neg_psf" required type="number" step="0.1" inputMode="decimal" defaultValue={v ? Number(v.rated_neg_psf) : undefined} /></Field>
+      <Checkbox name="mullion_covered" label="This approval covers mullions" className="col-span-2" defaultChecked={v?.mullion_covered ?? false} />
+      <SubmitButton size="lg" className="col-span-2 mt-2" pendingText="Saving…">{v ? "Save rating row" : "Add rating row"}</SubmitButton>
+    </ActionForm>
+  );
+}
+
+// ---------------------------------------------------------------- inline controls
+
+export function AssignConfig({ jobId, openingId, mark, current, configs, disabled, className }: { jobId: string; openingId: string; mark: string; current: string | null; configs: ConfigOption[]; disabled?: boolean; className?: string }) {
+  return (
+    <ActionForm action={assignConfig} keepOpen className={className}>
+      <Hidden name="job_id" value={jobId} />
+      <Hidden name="opening_id" value={openingId} />
+      <Hidden name="mark" value={mark} />
       <Select
         name="approval_config_id"
         defaultValue={current ?? ""}
         disabled={disabled}
-        aria-label={`Product approval row for ${mark}`}
-        className="h-9 w-full min-w-[14rem] truncate text-sm"
+        aria-label={`Rating row for ${mark}`}
+        className="h-9 w-full min-w-[11rem] truncate text-sm"
         onChange={(e) => e.currentTarget.form?.requestSubmit()}
       >
-        <option value="">Not assigned</option>
+        <option value="">Pick a rating row</option>
         {configs.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
       </Select>
     </ActionForm>
   );
 }
 
-export function DeleteButton({ jobId, table, rowId, label, disabled }: { jobId: string; table: string; rowId: string; label: string; disabled?: boolean }) {
+/**
+ * Two-step delete (UTA FRC-001): the first click asks, naming anything else that will change.
+ * Neutral until armed; red only at the moment of confirming (design.md: verdict colours are for results).
+ */
+export function ConfirmDelete({ jobId, table, rowId, label, consequence, disabled }: { jobId: string; table: string; rowId: string; label: string; consequence?: string; disabled?: boolean }) {
+  const [armed, setArmed] = useState(false);
+  if (!armed) {
+    return (
+      <Button intent="quiet" size="sm" className="-mr-3" disabled={disabled} onClick={() => setArmed(true)} aria-label={`Delete ${label}`}>
+        Delete
+      </Button>
+    );
+  }
   return (
-    <ActionForm action={deleteRow} keepOpen>
-      <Hidden jobId={jobId} />
-      <input type="hidden" name="table" value={table} />
-      <input type="hidden" name="row_id" value={rowId} />
-      <input type="hidden" name="label" value={label} />
-      <SubmitButton intent="danger" size="sm" disabled={disabled} aria-label={`Delete ${label}`}>Delete</SubmitButton>
+    <ActionForm action={deleteRow} keepOpen className="flex flex-wrap items-center justify-end gap-2">
+      <Hidden name="job_id" value={jobId} />
+      <Hidden name="table" value={table} />
+      <Hidden name="row_id" value={rowId} />
+      <Hidden name="label" value={label} />
+      {consequence ? <span className="w-full text-right text-xs text-ink-2">{consequence}</span> : null}
+      <Button intent="quiet" size="sm" onClick={() => setArmed(false)}>Cancel</Button>
+      <SubmitButton size="sm" className="bg-fail hover:bg-fail-ink" pendingText="Deleting…">Delete {label}</SubmitButton>
     </ActionForm>
   );
 }
@@ -126,9 +214,9 @@ export function DeleteButton({ jobId, table, rowId, label, disabled }: { jobId: 
 export function ContractToggle({ jobId, signed, disabled }: { jobId: string; signed: boolean; disabled?: boolean }) {
   return (
     <ActionForm action={setContractSigned} keepOpen>
-      <Hidden jobId={jobId} />
-      <input type="hidden" name="signed" value={signed ? "false" : "true"} />
-      <SubmitButton intent={signed ? "quiet" : "secondary"} size="sm" disabled={disabled}>{signed ? "Mark not signed" : "Confirm signed"}</SubmitButton>
+      <Hidden name="job_id" value={jobId} />
+      <Hidden name="signed" value={signed ? "false" : "true"} />
+      <SubmitButton intent={signed ? "quiet" : "secondary"} size="sm" className={signed ? "-mr-3" : undefined} disabled={disabled}>{signed ? "Mark not signed" : "Confirm signed"}</SubmitButton>
     </ActionForm>
   );
 }

@@ -8,12 +8,12 @@ const findingText: Record<string, (p: Params) => string> = {
   CONTRACT_NOT_SIGNED: () => "No signed contract confirmed for this job",
   NO_OPENINGS: () => "Add at least one opening",
   LICENSE_ACTIVE: (p) => `Contractor license active until ${p.expiresOn}`,
-  LICENSE_MISSING: () => "No contractor license on file (Settings)",
+  LICENSE_MISSING: () => "No contractor license on file. Add it under License & insurance.",
   LICENSE_EXPIRED: (p) => `Contractor license expired ${p.expiresOn}`,
-  LICENSE_NOT_VERIFIED: () => "License not yet verified against DBPR by PermitDo",
-  LICENSE_VERIFICATION_STALE: (p) => `License last verified ${p.ageDays} days ago (must be within 30)`,
+  LICENSE_NOT_VERIFIED: () => "PermitDo is verifying your license with the state (DBPR). Nothing for you to do.",
+  LICENSE_VERIFICATION_STALE: () => "PermitDo is re-checking your license with the state (DBPR). Nothing for you to do.",
   INSURANCE_ACTIVE: (p) => `Liability insurance valid until ${p.expiresOn}`,
-  INSURANCE_MISSING: () => "No general liability insurance on file (Settings)",
+  INSURANCE_MISSING: () => "No general liability insurance on file. Add it under License & insurance.",
   INSURANCE_EXPIRED: (p) => `General liability insurance expired ${p.expiresOn}`,
   APPROVAL_CURRENT: (p) => `Approval valid until ${p.expiresOn}`,
   APPROVAL_NO_EXPIRY: () => "FL approval has no expiration date (follows code edition)",
@@ -40,6 +40,27 @@ const findingText: Record<string, (p: Params) => string> = {
   MULLION_NOT_IN_APPROVAL: () => "Mullion not covered by this approval. Needs a licensed engineer's letter.",
 };
 
+/** What to do about a failed check (design.md: errors say what happened AND what to do). */
+const fixText: Record<string, (p: Params) => string> = {
+  CONTRACT_NOT_SIGNED: () => "Confirm the signed contract in the Package panel.",
+  OPENING_NO_APPROVAL: () => "Pick the NOA rating row this window or door uses.",
+  DP_POSITIVE_INSUFFICIENT: (p) => `Pick a rating row rated at least +${p.required} psf, or double-check the wind calc.`,
+  DP_NEGATIVE_INSUFFICIENT: (p) => `Pick a rating row rated at least −${p.required} psf, or double-check the wind calc.`,
+  SIZE_EXCEEDS_APPROVAL: () => "Pick a rating row that allows this size, or check the measurement.",
+  MULLION_NOT_IN_APPROVAL: () => "Get a licensed engineer's mullion letter, or use a product whose NOA covers mullions.",
+  APPROVAL_EXPIRED: () => "Use a current NOA for this product. Manufacturers post renewals on the Miami-Dade site.",
+  NOA_EXPIRY_MISSING: () => "Edit the NOA and enter the expiration date from its first page.",
+  NOT_HVHZ_APPROVED: () => "Use a product approved for the High-Velocity Hurricane Zone.",
+  CODE_EDITION_OUTDATED: () => "Optional: ask the manufacturer for the approval under the current code.",
+  CODE_EDITION_UNKNOWN: () => "Edit the NOA and enter the code edition (FBC year) from its first page.",
+  LICENSE_EXPIRED: () => "Renew your license, then update it under License & insurance.",
+  INSURANCE_EXPIRED: () => "Upload your renewed certificate under License & insurance.",
+};
+
+export function describeFix(code: string, params: Params): string | null {
+  return fixText[code]?.(params) ?? null;
+}
+
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 const prettyDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
@@ -55,14 +76,18 @@ const errorText: Record<string, string> = {
   JOB_NOT_CHECKABLE: "Checks can't run on a job in this state.",
   NOT_QUALIFIER: "Only the license holder can do that.",
   NOT_FOUND: "Not found, or you don't have access.",
-  MISSING_SECRET_KEY: "The server secret key isn't set yet (web/.env.local). Checks can't be saved until it is.",
-  INVALID_INPUT: "Some fields are missing or invalid.",
+  MISSING_SECRET_KEY: "Checks can't be saved right now. Try again in a few minutes.",
+  INVALID_INPUT: "Some fields are missing or invalid. Check the highlighted values and try again.",
   DUPLICATE: "That already exists on this job.",
 };
 
+/**
+ * Plain-language text for a known code, or null so the caller's own specific fallback
+ * ("Couldn't add the opening.") is shown. Never shows raw codes to users (UTA FRC-002).
+ */
 export function describeError(code: string | undefined): string | null {
   if (!code) return null;
-  return errorText[code] ?? `Something went wrong (${code}).`;
+  return errorText[code] ?? null;
 }
 
 /** Map a Supabase/Postgres error to one of our stable codes. */

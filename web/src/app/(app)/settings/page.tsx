@@ -1,4 +1,6 @@
-import { VerdictBadge } from "@/components/ui/badge";
+import Link from "next/link";
+import { PendingBadge, VerdictBadge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { requireCompany } from "@/lib/company";
 import { todayInFlorida } from "@/lib/dates";
 import { InsuranceForm, LicenseForm } from "./settings-forms";
@@ -21,14 +23,22 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   if (insurance.error) throw new Error(insurance.error.message);
   const today = todayInFlorida();
   const isQualifier = role === "qualifier";
+  const setUp = licenses.data.length > 0 && insurance.data.some((i) => i.kind === "general_liability");
 
   return (
     <div className="flex max-w-[960px] flex-col gap-8">
       <div>
         <h1 className="display text-[40px]">License &amp; insurance</h1>
-        {welcome ? <p className="mt-1 max-w-xl text-ink-2">Your company is set up. Add your license and liability insurance next.</p> : null}
+        {welcome && !setUp ? <p className="mt-1 max-w-xl text-ink-2">Your company is set up. Add your license and liability insurance next.</p> : null}
       </div>
-      {!isQualifier ? <p className="rounded-xl bg-eng-bg px-4 py-3 text-sm text-ink">Only the license holder can change these.</p> : null}
+      {/* Point to the next step once setup is complete (UTA FRC-014). */}
+      {welcome && setUp ? (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand/30 bg-brand-tint px-5 py-4">
+          <p className="text-ink">You&apos;re set up. PermitDo will verify your license with the state; you don&apos;t need to wait to start.</p>
+          <Link href="/" className={buttonVariants({ intent: "primary" })}>Create your first job</Link>
+        </div>
+      ) : null}
+      {!isQualifier ? <p className="rounded-xl bg-brand-tint px-4 py-3 text-sm text-ink">Only the license holder can change these.</p> : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-line bg-surface">
@@ -43,7 +53,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                       <div className="font-semibold">{l.license_type} {l.number}</div>
                       <div className="num text-xs text-ink-2">Expires {fmt(l.expires_on)}{l.verified_at ? `, verified with DBPR ${fmt(l.verified_at)}` : ""}</div>
                     </div>
-                    {expired ? <VerdictBadge outcome="fail" /> : l.verified_at ? <VerdictBadge outcome="pass" /> : <span className="text-xs text-ink-2">Awaiting verification</span>}
+                    {expired ? <VerdictBadge outcome="fail" /> : l.verified_at ? <VerdictBadge outcome="pass" /> : <PendingBadge label="PermitDo verifying" />}
                   </li>
                 );
               })}

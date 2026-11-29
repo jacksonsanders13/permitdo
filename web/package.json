@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "audit": "node e2e/audit.mjs e2e-shots"
+    "audit": "node e2e/audit.mjs e2e-shots",
+    "verify-license": "node scripts/verify-license.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

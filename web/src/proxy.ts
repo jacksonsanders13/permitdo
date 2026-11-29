@@ -1,11 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { retryingFetch } from "@/lib/supabase/retry-fetch";
 
 // Refreshes the Supabase session cookie on every request and sends signed-out visitors to /login.
 // This is a convenience only: the database enforces access with row-level security regardless.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    global: { fetch: retryingFetch },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list, headers) => {

@@ -6,9 +6,10 @@
   --surface: #ffffff;
   --ink: #132033;
   --ink-2: #4b5769;
-  --ink-3: #7a8494;
+  --ink-3: #687385; /* ≥4.5:1 on white for 12px hints (UTA FRC-005) */
   --line: #e2e6eb;
   --line-strong: #c9d0d9;
+  --line-input: #a3adba; /* ≥3:1 non-text contrast for input borders */
   --brand: #5048e5;
   --brand-deep: #4038c9;
   --brand-light: #8b85f0;
@@ -20,6 +21,10 @@
   --fail-bg: #fbebe8;
   --eng: #a86a00;
   --eng-bg: #fcf2df;
+  /* Text-strength verdict colours: ≥4.5:1 on their tints and on ground. Strokes/dots keep the brighter ones. */
+  --pass-ink: #0a6e48;
+  --fail-ink: #b02f22;
+  --eng-ink: #8a5600;
   --rail: #0f1a2a;
   --rail-ink: #c3ccd8;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -45,6 +50,10 @@
   --color-fail-bg: var(--fail-bg);
   --color-eng: var(--eng);
   --color-eng-bg: var(--eng-bg);
+  --color-pass-ink: var(--pass-ink);
+  --color-fail-ink: var(--fail-ink);
+  --color-eng-ink: var(--eng-ink);
+  --color-line-input: var(--line-input);
   --color-rail: var(--rail);
   --color-rail-ink: var(--rail-ink);
   --font-sans: var(--font-instrument);

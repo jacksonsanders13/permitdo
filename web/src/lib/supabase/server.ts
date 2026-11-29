@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { retryingFetch } from "./retry-fetch";
 
 /** Supabase client acting as the signed-in user. Every query is subject to row-level security. */
 export async function supabaseServer() {
@@ -9,6 +10,7 @@ export async function supabaseServer() {
   await connection();
   const store = await cookies();
   return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    global: { fetch: retryingFetch },
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {

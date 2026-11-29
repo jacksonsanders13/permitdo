@@ -41,6 +41,9 @@ const toast = async (text) => {
     const seen = await page.locator("[data-sonner-toast]").allInnerTexts();
     issues.push(`expected toast "${text}", saw: ${JSON.stringify(seen)}`);
   }
+  // The toast fires as soon as the server answers; wait for the page refresh to land too.
+  await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(700);
 };
 const sheet = () => page.locator('[role="dialog"]:visible');
 const openSheet = async (buttonName) => {
@@ -87,6 +90,7 @@ try {
   await shot("jobs-empty");
   await openSheet("New job");
   await shot("sheet-new-job");
+  await sheet().locator("#jurisdiction_id").selectOption({ label: "City of Miami" });
   await sheet().locator("#address_line").fill("1420 SW 12th Ave");
   await sheet().locator("#city").fill("Miami");
   await sheet().locator("#zip").fill("33135");
@@ -96,11 +100,14 @@ try {
   const jobUrl = page.url();
   await page.getByRole("heading", { name: "1420 SW 12th Ave" }).waitFor({ timeout: 15000 });
   await shot("job-empty");
+  if (!(await page.getByRole("button", { name: "Run checks" }).isDisabled())) issues.push("Run checks should be disabled on an empty job");
+  if (!(await page.getByText("Set up this job").count())) issues.push("empty job: guided setup strip missing");
 
   // ---------------------------------------------------------------- approvals + rating rows
   const addApproval = async (a) => {
-    await openSheet("Add");
+    await openSheet("Add approval");
     const s = sheet();
+    await s.locator('[name="hvhz_approved"]').check();
     await s.locator('[name="number"]').fill(a.number);
     await s.locator('[name="manufacturer"]').fill(a.mfr);
     await s.locator('[name="product_name"]').fill(a.product);
@@ -162,7 +169,13 @@ try {
   await sheet().locator('[name="required_pos_psf"]').fill("40");
   await sheet().locator('[name="required_neg_psf"]').fill("40");
   await sheet().getByRole("button", { name: "Add opening" }).click();
-  await toast("W1 is already on this job");
+  // the error shows inside the sheet and the typed values survive (UTA FRC-002)
+  try {
+    await sheet().getByRole("alert").filter({ hasText: "W1 is already on this job" }).waitFor({ timeout: 15000 });
+  } catch {
+    issues.push("duplicate mark: no inline error in the sheet");
+  }
+  if ((await sheet().locator('[name="width"]').inputValue()) !== "30") issues.push("duplicate mark: typed values were wiped after the error");
   await page.keyboard.press("Escape");
   await page.waitForTimeout(400);
 
@@ -175,6 +188,8 @@ try {
   await toast("openings pass");
   await page.waitForTimeout(600);
   await shot("job-checked");
+  const clipped = await page.evaluate(() => [...document.querySelectorAll("table")].filter((t) => t.offsetParent && t.scrollWidth > t.parentElement.clientWidth + 1).length);
+  if (clipped) issues.push("desktop: the openings table is wider than its panel (columns cut off or scrolling)");
 
   // expected verdicts per opening
   const expected = { W1: "Pass", W2: "Fail", W3: "Fail", W4: "Engineer", D1: "Pass" };
@@ -183,6 +198,34 @@ try {
     const text = await row.innerText();
     if (!text.includes(want)) issues.push(`${mark}: expected ${want}, row says: ${text.replace(/\s+/g, " ").slice(0, 160)}`);
   }
+
+  const verdictText = await page.getByText("To fix:").first().innerText().catch(() => "");
+  if (!verdictText.includes("need an engineer") && !verdictText.includes("needs an engineer")) issues.push(`verdict detail should name the blockers, says: ${verdictText}`);
+  if (!(await page.getByText("PermitDo is verifying your license").count()) && !(await page.getByText("Pending").count())) {
+    // license is verified in this run, so this is informational only
+  }
+
+  // fix W2 by editing it (no delete-and-retype), then re-check: it should pass
+  const rowOf = (mark) => page.locator("tbody").filter({ has: page.locator("td:first-child", { hasText: new RegExp(`^${mark}`) }) });
+  await rowOf("W2").getByRole("button", { name: "Edit" }).click();
+  await sheet().waitFor();
+  await page.waitForTimeout(400);
+  await shot("sheet-edit-opening");
+  await sheet().locator('[name="required_neg_psf"]').fill("60");
+  await sheet().getByRole("button", { name: "Save opening" }).click();
+  await toast("Saved W2");
+  await page.getByRole("button", { name: "Run checks" }).click();
+  await toast("openings pass");
+  await page.waitForTimeout(600);
+  if (!(await rowOf("W2").innerText()).includes("Pass")) issues.push("W2 should pass after editing its required pressure to 60");
+
+  // two-step delete: first click only asks
+  await rowOf("W4").getByRole("button", { name: "Delete W4" }).click();
+  if (!(await page.getByRole("button", { name: "Delete W4" }).count())) issues.push("delete did not ask for confirmation");
+  await shot("confirm-delete");
+  await page.getByRole("button", { name: "Delete W4" }).last().click();
+  await toast("Deleted W4");
+  await page.waitForTimeout(500);
 
   // editing a fact makes results out of date
   await page.locator("tbody").filter({ has: page.locator("td:first-child", { hasText: /^W1/ }) }).locator("select").selectOption({ label: "NOA 23-1104.08: Table 1, impact pair" });

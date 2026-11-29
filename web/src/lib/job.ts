@@ -45,11 +45,21 @@ export interface OpeningRow {
   wind_zone: number | null;
   width_in: number;
   height_in: number;
+  width_text: string | null;
+  height_text: string | null;
   unit_count: number;
   mulled: boolean;
   required_pos_psf: number;
   required_neg_psf: number;
   approval_config_id: string | null;
+}
+
+export interface FindingRow {
+  rule_id: string;
+  outcome: "pass" | "fail" | "engineer" | "warn";
+  message_code: string;
+  params: Record<string, unknown>;
+  opening_id: string | null;
 }
 
 export const approvalKey = (a: Pick<ApprovalRow, "source" | "number" | "revision">) => `${a.source}:${a.number}:${a.revision}`;
@@ -95,7 +105,7 @@ export async function loadJob(supabase: SupabaseClient, jobId: string) {
     license: licenses.data?.[0] ?? null,
     insurance: insurance.data ?? [],
     latestRun,
-    findings: findings as { rule_id: string; outcome: "pass" | "fail" | "engineer" | "warn"; message_code: string; params: Record<string, unknown>; opening_id: string | null }[],
+    findings: findings as FindingRow[],
   };
 }
 

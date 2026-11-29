@@ -23,7 +23,7 @@ const glass: Record<Outcome | "none", string> = {
   warn: "var(--eng-bg)",
   none: "#eef1f5",
 };
-const word: Record<Outcome, string> = { pass: "Pass", fail: "Fail", engineer: "Engineer", warn: "Check" };
+const word: Record<Outcome, string> = { pass: "Pass", fail: "Fail", engineer: "Engineer", warn: "Review" };
 
 /**
  * The openings drawn to scale (inches) as one wall elevation, each framed in its check result.

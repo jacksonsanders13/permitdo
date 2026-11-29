@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { done, failed, type ActionState } from "@/lib/action-state";
 import { devLoginEnabled } from "@/lib/dev-login";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -26,12 +25,17 @@ export async function devSignIn(_: ActionState, formData: FormData): Promise<Act
   if (!email) return failed("Enter your email.");
 
   const { data, error } = await supabaseAdmin().auth.admin.generateLink({ type: "magiclink", email });
-  if (error || !data.properties?.hashed_token) return failed("Couldn't start the sign-in.");
+  if (error || !data.properties?.hashed_token) {
+    console.error("[devSignIn] generateLink failed:", error?.name, error?.message, (error as { status?: number })?.status);
+    return failed("Couldn't start the sign-in.");
+  }
 
   const supabase = await supabaseServer();
   // A brand-new user gets a "signup" token, an existing one a "magiclink" token; Supabase says which.
   const type = data.properties.verification_type === "signup" ? "signup" : "magiclink";
   const { error: verifyError } = await supabase.auth.verifyOtp({ token_hash: data.properties.hashed_token, type });
   if (verifyError) return failed("Couldn't finish the sign-in.");
-  redirect("/");
+  // Full page load into the app (not redirect()): ActionForm wraps the action, and a server-side
+  // redirect inside a wrapped action didn't reliably navigate (found by the e2e audit).
+  return done(undefined, "/", true);
 }

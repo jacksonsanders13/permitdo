@@ -8,7 +8,9 @@ export function NewJobForm({ jurisdictions }: { jurisdictions: { id: string; nam
   return (
     <ActionForm action={createJob} className="flex flex-col gap-4">
       <Field label="Building department">
-        <Select id="jurisdiction_id" name="jurisdiction_id" required>
+        {/* Empty first option: "required" then forces a real choice instead of silently using the first one (UTA FRC-011). */}
+        <Select id="jurisdiction_id" name="jurisdiction_id" required defaultValue="">
+          <option value="" disabled>Choose the building department</option>
           {jurisdictions.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}
         </Select>
       </Field>

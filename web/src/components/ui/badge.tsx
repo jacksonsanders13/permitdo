@@ -2,11 +2,22 @@ import { cn } from "@/lib/cn";
 import type { Outcome } from "@/domain/rules/types";
 
 const verdict: Record<Outcome, { label: string; cls: string; dot: string }> = {
-  pass: { label: "Pass", cls: "bg-pass-bg text-pass", dot: "bg-pass" },
-  fail: { label: "Fail", cls: "bg-fail-bg text-fail", dot: "bg-fail" },
-  engineer: { label: "Engineer", cls: "bg-eng-bg text-eng", dot: "bg-eng" },
-  warn: { label: "Check", cls: "bg-eng-bg text-eng", dot: "bg-eng" },
+  pass: { label: "Pass", cls: "bg-pass-bg text-pass-ink", dot: "bg-pass" },
+  fail: { label: "Fail", cls: "bg-fail-bg text-fail-ink", dot: "bg-fail" },
+  engineer: { label: "Engineer", cls: "bg-eng-bg text-eng-ink", dot: "bg-eng" },
+  // "Review", not "Check": "Check" read like the "Run checks" command (UTA FRC-008).
+  warn: { label: "Review", cls: "bg-eng-bg text-eng-ink", dot: "bg-eng" },
 };
+
+/** Not a check result: something PermitDo itself is doing (e.g. verifying the license). */
+export function PendingBadge({ label = "Pending" }: { label?: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-tint px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-brand-deep">
+      <span className="size-1.5 rounded-full bg-brand" />
+      {label}
+    </span>
+  );
+}
 
 export function VerdictBadge({ outcome, className }: { outcome: Outcome; className?: string }) {
   const v = verdict[outcome];
