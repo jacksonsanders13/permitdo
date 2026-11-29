@@ -9,8 +9,6 @@ export const buttonVariants = cva(
         primary: "bg-brand text-white hover:bg-brand-deep",
         secondary: "border border-line-strong bg-surface text-ink hover:bg-ground",
         quiet: "text-ink-2 hover:bg-ground hover:text-ink",
-        // "Sign in with Apple" must be black per Apple's button guidelines.
-        apple: "bg-black text-white hover:bg-[#1f1f1f]",
         // Only for the confirming click of a destructive action; red appears at the moment of commitment.
         danger: "bg-fail text-white hover:bg-fail-ink",
       },

@@ -42,7 +42,7 @@ Polished with [unslop](https://heydamir.design/unslop) by Damir Sokolovsky ([@he
 - **Verdict wording** comes from one place, `lib/verdict.ts`, so the headline and the "Run checks" toast always agree.
 
 ## Sign-in (2026-11-29)
-Email + password (no email verification, by the owner's choice), plus Google and Apple. Apple's button is black, per Apple's guidelines. "New to PermitDo? Create an account" leads to `/signup`. A provider that isn't switched on in Supabase shows a plain message instead of an error page.
+Email + password (no email verification, by the owner's choice) plus Google. Apple sign-in was dropped for now, since PermitDo is web-only and Apple requires a paid developer account. "New to PermitDo? Create an account" leads to `/signup`. A provider that isn't switched on in Supabase shows a plain message instead of an error page.
 
 ## Copy rules
 - No taglines or reassurance captions in the product (no "Checked by code, not AI", no slogans on sign-in).

@@ -67,7 +67,7 @@ try {
     issues.push("sign-in with a wrong password showed no clear error");
   }
   // Google / Apple: until they're switched on in Supabase, they must fail with a plain message, not a crash
-  for (const name of ["Google", "Apple"]) {
+  for (const name of ["Google"]) {
     await page.getByRole("button", { name: `Continue with ${name}` }).click();
     await page.waitForTimeout(3000);
     const url = page.url();
