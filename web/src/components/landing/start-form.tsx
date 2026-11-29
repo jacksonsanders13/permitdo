@@ -17,7 +17,7 @@ export function StartForm() {
         const a = address.trim();
         router.push(a ? `/signup?address=${encodeURIComponent(a)}` : "/signup");
       }}
-      className="mx-auto flex w-full max-w-xl flex-col gap-2 rounded-2xl border border-white/70 bg-surface/95 p-2 shadow-[0_16px_40px_-16px_rgb(19_32_51_/_0.35)] focus-within:ring-2 focus-within:ring-brand/40 sm:flex-row"
+      className="mx-auto flex w-full max-w-xl flex-col gap-2 rounded-2xl border border-line-strong bg-surface p-2 shadow-[0_8px_24px_rgb(0_0_0_/_0.06)] focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 sm:flex-row"
     >
       <label htmlFor="start-address" className="sr-only">Job address</label>
       <input

@@ -42,14 +42,14 @@ Polished with [unslop](https://heydamir.design/unslop) by Damir Sokolovsky ([@he
 - **Verdict wording** comes from one place, `lib/verdict.ts`, so the headline and the "Run checks" toast always agree.
 
 ## Landing page (2026-11-29)
-Brief: "Lovable-esque", meaning a warm sky, a big centred headline, one inviting input and the product shown underneath. This is reconciled with unslop's rule that the colour comes from **a scene from the product's world, not decorative blobs**.
-- **Scene:** a South Florida dawn, drawn in code (`components/landing/sky.tsx`). The sky is a CSS gradient with the sun glow low on the right. A low skyline of houses and palms sits only along the bottom edge at the far left and right, so text always sits on open sky. No motion.
+Brief: "Lovable-esque", meaning a big centred headline, one inviting input and the product shown underneath. Unslop pass 2 (same day) removed the sky gradient at the owner's request. **No hue gradients anywhere on the page.**
+- **Hero visual:** a front elevation drawn like an architect's plan sheet (`components/landing/plan-elevation.tsx`). It's black ink on white, every opening carries its plan-sheet tag, and dimension strings run underneath. The only colour is one red revision cloud around W2, with the callout "Rated −70 psf, needs −72". Phones get their own viewBox (W1, W2 and D1), so the cloud and callout are never cropped. No motion.
+- **Varied sections:** How it works is one strip of three steps joined by a line. What it checks is one wide panel, with the window checks leading on the left and the approval and package checks stacked on the right.
 - **One input:** the job address ("Check this job"). It carries through sign-up (cookie `pd_first_address`) and opens New job prefilled.
 - **The moment:** the real job page (elevation, verdict, one failing opening with its fix) rises out of the scene, built with the app's own components and labelled as sample data.
 - **Sections:** How it works (3 real steps), What it checks (only rules the engine actually runs), You stay the applicant (the hard limits from the brief), and a closing call to action.
 - **No invented claims:** no user counts, testimonials or features that aren't built yet.
 - **Routes:** `/` is the landing page for signed-out visitors, and signed-in users are sent to `/jobs`.
-- **Possible upgrade:** replace the drawn scene with a generated painting (unslop's "painted background art"). It costs image-generation credits, so it needs the owner's OK first.
 
 ## Sign-in (2026-11-29)
 Email + password (no email verification, by the owner's choice) plus Google. Apple sign-in was dropped for now, since PermitDo is web-only and Apple requires a paid developer account. "New to PermitDo? Create an account" leads to `/signup`. A provider that isn't switched on in Supabase shows a plain message instead of an error page.
