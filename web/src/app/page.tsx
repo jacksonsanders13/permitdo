@@ -33,7 +33,7 @@ const checks: { group: string; items: { check: string; outcome: Outcome; finding
       { check: "Rated positive pressure meets your wind calc", outcome: "fail", finding: "Positive pressure: rated +50 psf is below required +55 psf" },
       { check: "Rated negative pressure meets your wind calc", outcome: "fail", finding: "Negative pressure: rated −70 psf is below required −72 psf" },
       { check: "Each unit fits the approval's maximum size", outcome: "fail", finding: "38×80 in per unit exceeds the approval's 37×74 in" },
-      { check: "Mulled units: the mullion is covered", outcome: "engineer", finding: "Mullion not covered by this approval. Needs a licensed engineer's letter" },
+      { check: "Mulled units: the mullion is covered", outcome: "engineer", finding: "Mullion not covered by this approval. Needs a licensed engineer's letter." },
     ],
   },
   {
@@ -84,7 +84,7 @@ export default function LandingPage() {
           <ProductPreview />
         </div>
         <p className="mx-auto mt-8 max-w-2xl text-center text-[17px] leading-relaxed text-pretty text-rail-ink">
-          Every result comes from fixed rules and the numbers you entered, so the same job always gets the same answer. You approve everything before it&apos;s filed
+          Every result comes from fixed rules and the numbers you entered, so the same job always gets the same answer. You approve everything before it&apos;s filed.
         </p>
       </section>
 
@@ -94,7 +94,7 @@ export default function LandingPage() {
           <div className="grid gap-8 rounded-3xl bg-rail px-6 py-12 text-white sm:px-12 lg:grid-cols-3">
             <h2 className={`${sectionTitle} lg:col-span-3`}>You stay the applicant</h2>
             {[
-              ["You approve every submission", "Only the license holder can approve a permit package. Office staff can prepare everything else"],
+              ["You approve every submission", "Only the license holder can approve a permit package. Office staff can prepare everything else."],
               ["Engineering goes to an engineer", "Anything outside the approval's own tables, like an uncovered mullion, is flagged for a licensed engineer's letter"],
               ["Your jobs stay yours", "Each company's jobs, documents and results are walled off from every other company's"],
             ].map(([t, b]) => (

@@ -51,8 +51,8 @@ const REDUCED_P = 0.57; // the still frame: every opening checked, W2 failing
 const captions = [
   { range: [0.06, 0.1, 0.29, 0.33], title: "Add the NOA and the openings", body: "Enter the row of the NOA's table your product uses, then each window and door from your plans with the pressures from your wind calc" },
   { range: [0.33, 0.37, 0.55, 0.59], title: "Run checks", body: "Every opening is checked against its NOA: size, positive and negative pressure, mullions, expiry and HVHZ approval" },
-  { range: [0.59, 0.63, 0.75, 0.79], title: "See exactly what to fix", body: "W2's rating row is rated −70 psf. Your wind calc needs −72. PermitDo tells you, and what to do about it" },
-  { range: [0.79, 0.83, 1.1, 1.2], title: "Fix it before you file", body: "Pick a row rated for −72 psf and run checks again. Every window and door passes" },
+  { range: [0.59, 0.63, 0.75, 0.79], title: "See exactly what to fix", body: "W2's rating row is rated −70 psf. Your wind calc needs −72. PermitDo tells you, and what to do about it." },
+  { range: [0.79, 0.83, 1.1, 1.2], title: "Fix it before you file", body: "Pick a row rated for −72 psf and run checks again. Every window and door passes." },
 ] as const;
 
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
@@ -83,8 +83,16 @@ export function HouseStory() {
     let cleanup = () => {};
 
     (async () => {
-      const THREE = await import("three");
-      const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
+      // If the 3D code can't load (flaky connection), fall back to the still drawing instead of an empty stage.
+      let THREE: typeof import("three");
+      let RoomEnvironment: typeof import("three/addons/environments/RoomEnvironment.js").RoomEnvironment;
+      try {
+        THREE = await import("three");
+        ({ RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js"));
+      } catch {
+        if (!disposed) setNoGl(true);
+        return;
+      }
       if (disposed || !canvasHostRef.current || !stageRef.current || !wrapRef.current) return;
       const host = canvasHostRef.current;
       const stage = stageRef.current;
@@ -119,16 +127,17 @@ export function HouseStory() {
       const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 400);
 
       // ------------------------------------------------------------ light
-      scene.add(new THREE.HemisphereLight(0xb9c4ff, 0x0b1220, 0.7));
+      scene.add(new THREE.HemisphereLight(0xc9d3e6, 0x0b1220, 0.7));
       const sun = new THREE.DirectionalLight(0xffe2c4, 2.4);
       sun.position.set(18, 26, 22);
       sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048);
       Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 90 });
       sun.shadow.bias = -0.0004;
+      sun.shadow.normalBias = 0.04; // no shadow acne shimmering on the frames as the camera moves
       sun.shadow.radius = 4;
       scene.add(sun);
-      const rim = new THREE.DirectionalLight(0x6d66ff, 1.6);
+      const rim = new THREE.DirectionalLight(0x9fb2d4, 0.9);
       rim.position.set(-26, 14, -20);
       scene.add(rim);
 
@@ -164,15 +173,12 @@ export function HouseStory() {
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
       scene.add(ground);
-      const grid = new THREE.GridHelper(200, 100, 0x5048e5, 0x2a3570);
+      // A quiet site-plan grid in the navy ramp (unslop: no glowing coloured grid, no colour wash).
+      const grid = new THREE.GridHelper(200, 100, 0x34445e, 0x223049);
       (grid.material as T.Material).transparent = true;
-      (grid.material as T.Material).opacity = 0.22;
+      (grid.material as T.Material).opacity = 0.5;
       grid.position.y = 0.02;
       scene.add(grid);
-      const pool = new THREE.Mesh(new THREE.PlaneGeometry(70, 50), new THREE.MeshBasicMaterial({ map: glowTex, color: 0x5048e5, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }));
-      pool.rotation.x = -Math.PI / 2;
-      pool.position.set(0, 0.04, 2);
-      scene.add(pool);
 
       // ------------------------------------------------------------ the house
       const stucco = new THREE.MeshStandardMaterial({ color: 0xece6db, roughness: 0.9 });
@@ -252,7 +258,9 @@ export function HouseStory() {
       const units = OPENINGS.map((o) => {
         const g = new THREE.Group();
         const frameMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, emissive: new THREE.Color(SCAN), emissiveIntensity: 0 });
-        const frame = new THREE.Mesh(frameGeo(o.w, o.h), frameMat);
+        // A hair smaller than the wall's opening, so the frame's sides never share a plane with the reveal.
+        const frame = new THREE.Mesh(frameGeo(o.w - 0.06, o.h - 0.06), frameMat);
+        frame.position.y = 0.03;
         frame.castShadow = true;
         g.add(frame);
         const glass = new THREE.Mesh(new THREE.PlaneGeometry(o.w - 0.4, o.h - 0.4), glassMat());
@@ -275,11 +283,14 @@ export function HouseStory() {
           new THREE.PlaneGeometry(o.w + 3.4, o.h + 3.4),
           new THREE.MeshBasicMaterial({ map: glowTex, color: SCAN, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
         );
-        halo.position.set(0, o.h / 2, 0.42);
+        // Held clear of the facade (z 9.0): a glow on the wall's own plane z-fights and flickers.
+        halo.position.set(0, o.h / 2, 0.8);
+        halo.renderOrder = 2;
         g.add(halo);
         g.position.set(o.x, o.sill, FRONT - 0.42);
         scene.add(g);
-        return { o, g, frameMat, halo: halo.material as T.MeshBasicMaterial, glass: glass.material as T.MeshStandardMaterial };
+        // Lit state eases toward its target every frame, so colours never jump between frames.
+        return { o, g, frameMat, halo: halo.material as T.MeshBasicMaterial, glass: glass.material as T.MeshStandardMaterial, col: new THREE.Color(SCAN), glow: 0, glassGlow: 0 };
       });
 
       // ------------------------------------------------------------ the scan beam
@@ -334,9 +345,6 @@ export function HouseStory() {
       ro.observe(stage);
 
       // ------------------------------------------------------------ input
-      let pointer = 0;
-      const onPointer = (ev: PointerEvent) => (pointer = (ev.clientX / window.innerWidth) * 2 - 1);
-      window.addEventListener("pointermove", onPointer, { passive: true });
       let visible = true;
       const io = new IntersectionObserver(([entry]) => (visible = entry.isIntersecting));
       io.observe(wrap);
@@ -344,13 +352,13 @@ export function HouseStory() {
       // ------------------------------------------------------------ frame
       const start = performance.now();
       let pSmooth = 0;
-      let pointerSmooth = 0;
       const target = new THREE.Vector3();
       const tmp = new THREE.Vector3();
       const colPass = new THREE.Color(PASS);
       const colFail = new THREE.Color(FAIL);
       const colScan = new THREE.Color(SCAN);
       const colWhite = new THREE.Color(0xffffff);
+      const tmpCol = new THREE.Color();
 
       const scrollP = () => {
         const rect = wrap.getBoundingClientRect();
@@ -362,7 +370,6 @@ export function HouseStory() {
         const intro = isReduced ? 1 : ease(clamp((now - start) / 1800));
         const pTarget = isReduced ? REDUCED_P : scrollP();
         pSmooth += (pTarget - pSmooth) * (isReduced ? 1 : 0.1);
-        pointerSmooth += (pointer - pointerSmooth) * 0.05;
         const p = pSmooth;
         const narrow = size.w / size.h < 0.9;
 
@@ -394,23 +401,27 @@ export function HouseStory() {
           const near = Math.max(0, 1 - Math.abs(beamX - u.o.x) / (u.o.w / 2 + 1.5)) * beamOn;
           let result: Result | null = checked && p > SCAN_AT[0] ? u.o.result : null;
           if (u.o.mark === W2.mark && fixT > 0.45) result = "pass";
-          const col = result === "pass" ? colPass : result === "fail" ? colFail : colScan;
-          const scanning = near > 0.05;
-          u.frameMat.emissive.copy(scanning ? colScan : col);
-          const pulse = u.o.mark === W2.mark && result === "fail" ? 0.7 + 0.3 * Math.sin(now / 260) : 1;
-          u.frameMat.emissiveIntensity = Math.max(near * 2, result ? 1.25 * pulse : 0);
-          u.halo.color.copy(scanning ? colScan : col);
-          u.halo.opacity = Math.max(near, result ? pulse : 0);
+          // Target colour: the beam's indigo while it passes, then the result. Blended, never switched.
+          const resultCol = result === "pass" ? colPass : result === "fail" ? colFail : colScan;
+          tmpCol.copy(resultCol).lerp(colScan, clamp(near * 1.4));
+          const k = isReduced ? 1 : 0.16;
+          u.col.lerp(tmpCol, k);
+          u.glow += (Math.max(near, result ? 1 : 0) - u.glow) * k;
           // the glass carries the result too; it flashes white once when W2 is swapped for a higher-rated unit
           const flash = u.o.mark === W2.mark ? Math.max(0, 1 - Math.abs(fixT - 0.45) * 8) : 0;
-          u.glass.emissive.copy(flash > 0.02 ? colWhite : scanning ? colScan : col);
-          u.glass.emissiveIntensity = Math.max(flash * 1.2, scanning ? near * 0.8 : result ? 0.42 * pulse : 0);
+          u.glassGlow += (Math.max(near * 0.8, result ? 0.42 : 0) - u.glassGlow) * k;
+          u.frameMat.emissive.copy(u.col);
+          u.frameMat.emissiveIntensity = u.glow * 1.25;
+          u.halo.color.copy(u.col);
+          u.halo.opacity = u.glow;
+          u.glass.emissive.copy(u.col).lerp(colWhite, flash);
+          u.glass.emissiveIntensity = Math.max(u.glassGlow, flash * 1.2);
         });
 
         // camera: three-quarter view, then in close on W2, then back out to admire the fixed job
         const heroShift = 1 - seg(p, 0, 0.12);
         const focus = ease(seg(p, FOCUS[0], FOCUS[0] + 0.08)) * (1 - ease(seg(p, FIX[0] + 0.04, FIX[1])));
-        let az = lerp(-0.55, -0.16, ease(seg(p, 0, 0.34))) + lerp(0, 0.28, ease(seg(p, FIX[0], 1))) + pointerSmooth * 0.05 + Math.sin(now / 5200) * 0.015;
+        let az = lerp(-0.55, -0.16, ease(seg(p, 0, 0.34))) + lerp(0, 0.28, ease(seg(p, FIX[0], 1))); // moves only with scroll: no idle drift, no pointer parallax
         az = lerp(az, -0.1, focus);
         let radius = lerp(lerp(58, 60, heroShift), 31, focus) * (narrow ? lerp(1.9, 2.05, heroShift) : 1);
         if (narrow) radius = lerp(radius, radius * 0.72, focus);
@@ -493,7 +504,6 @@ export function HouseStory() {
         cancelAnimationFrame(raf);
         ro.disconnect();
         io.disconnect();
-        window.removeEventListener("pointermove", onPointer);
         scene.traverse((obj) => {
           const m = obj as T.Mesh;
           if (m.geometry) m.geometry.dispose();
@@ -564,7 +574,7 @@ export function HouseStory() {
                 Check every window against its NOA before the city does
               </h1>
               <p data-enter style={{ animationDelay: "90ms" }} className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-pretty text-rail-ink sm:text-lg md:mx-0">
-                PermitDo checks each window and door against its product approval and tells you what to fix before you file. For licensed contractors in Miami-Dade and Broward
+                PermitDo checks each window and door against its product approval and tells you what to fix before you file. For licensed contractors in Miami-Dade and Broward.
               </p>
               <div data-enter style={{ animationDelay: "180ms" }} className="mt-8 [&_p]:text-rail-ink md:[&>div]:mx-0">
                 <StartForm />
@@ -582,8 +592,8 @@ export function HouseStory() {
                     ref={(el) => { capRefs.current[i] = el; }}
                     className="invisible absolute inset-x-4 bottom-[max(24px,4vh)] opacity-0 sm:inset-x-8 md:top-1/2 md:right-auto md:bottom-auto md:max-w-[420px] md:-translate-y-1/2"
                   >
-                    <div className="rounded-2xl bg-[rgb(11_20_34_/_0.72)] p-5 backdrop-blur-sm md:bg-transparent md:p-0 md:backdrop-blur-none">
-                      <span className="num text-sm font-semibold text-brand-light">Step {i + 1} of 4</span>
+                    <div className="rounded-2xl border border-white/10 bg-[#111c2e] p-5 md:border-0 md:bg-transparent md:p-0">
+                      <span className="num text-sm font-medium text-rail-ink">Step {i + 1} of 4</span>
                       <h2 className="display mt-2 text-[30px] leading-[1.05] tracking-[-0.01em] text-white sm:text-[40px] sm:tracking-[-0.02em]">{c.title}</h2>
                       <p className="mt-3 text-[16px] leading-relaxed text-pretty text-rail-ink sm:text-[17px]">{c.body}</p>
                     </div>
@@ -600,7 +610,7 @@ export function HouseStory() {
         <ol className="mx-auto grid max-w-[1200px] gap-8 px-4 py-16 sm:px-8 md:grid-cols-2 lg:grid-cols-4">
           {captions.map((c, i) => (
             <li key={c.title}>
-              <span className="num text-sm font-semibold text-brand-light">Step {i + 1} of 4</span>
+              <span className="num text-sm font-medium text-rail-ink">Step {i + 1} of 4</span>
               <h2 className="display mt-2 text-[26px] text-white">{c.title}</h2>
               <p className="mt-2 text-pretty text-rail-ink">{c.body}</p>
             </li>
