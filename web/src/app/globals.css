@@ -132,6 +132,19 @@ body {
   }
 }
 
+/* Landing hero (house-story.tsx): solid navy behind the copy column, which is at most 560px wide,
+   starting 32px in from a 1200px container. It ends at the column's edge, where the 3D house begins
+   (the house is measured and kept 56px clear of it). */
+.hero-scrim {
+  --copy-edge: calc(max(0px, (100% - 1200px) / 2) + 596px);
+  background: linear-gradient(
+    90deg,
+    rgb(11 20 34 / 0.96) 0,
+    rgb(11 20 34 / 0.96) var(--copy-edge),
+    rgb(11 20 34 / 0) calc(var(--copy-edge) + 48px)
+  );
+}
+
 /* Landing closing drawing (components/landing/draw-on-view.tsx): ink lines draw, then tags and
    figures appear, then each window's glass fills green in turn. */
 [data-glass] {

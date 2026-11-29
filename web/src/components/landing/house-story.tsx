@@ -28,6 +28,8 @@ const OPENINGS: Opening[] = [
 ];
 const W2 = OPENINGS[1];
 const FRONT = 9; // z of the facade's outer face
+/** The house's outer corners (roof eaves and slab), for keeping it clear of the hero copy. */
+const HOUSE_CORNERS = [-1, 1].flatMap((sx) => [-1, 1].flatMap((sz) => [[16.4 * sx, 10.3, 10.4 * sz], [15.75 * sx, 0, 9.75 * sz]]));
 
 const NAVY = 0x0b1422;
 // Brighter cousins of the app's verdict colours (they have to glow on navy), same hues.
@@ -69,6 +71,7 @@ export function HouseStory() {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasHostRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
+  const heroScrimRef = useRef<HTMLDivElement>(null);
   const capRefs = useRef<(HTMLDivElement | null)[]>([]);
   const tagRefs = useRef<(HTMLDivElement | null)[]>([]);
   const failRef = useRef<HTMLDivElement>(null);
@@ -343,10 +346,13 @@ export function HouseStory() {
       }
 
       // ------------------------------------------------------------ sizing
-      const size = { w: 1, h: 1 };
+      const size = { w: 1, h: 1, copyRight: 0 };
       const resize = () => {
         size.w = stage.clientWidth;
         size.h = stage.clientHeight;
+        // where the hero copy column ends, so the house can be kept clear of it at any window width
+        const hero = heroRef.current;
+        size.copyRight = hero ? hero.getBoundingClientRect().right - stage.getBoundingClientRect().left : 0;
         renderer.setSize(size.w, size.h, false);
         camera.aspect = size.w / size.h;
         camera.updateProjectionMatrix();
@@ -436,7 +442,9 @@ export function HouseStory() {
         let az = lerp(-0.55, -0.16, ease(seg(p, 0, 0.34))) + lerp(0, 0.28, ease(seg(p, FIX[0], 1))); // moves only with scroll: no idle drift, no pointer parallax
         az = lerp(az, -0.1, focus);
         // Desktop hero: the camera sits a little further back so the house clears the copy column.
-        let radius = lerp(lerp(58, 70, heroShift), 31, focus) * (narrow ? lerp(1.9, 2.5, heroShift) : 1);
+        // Narrower desktop windows (closer to square) leave less room beside the copy: pull back further.
+        const squareish = narrow ? 0 : clamp((1.7 - size.w / size.h) / 0.5) * 0.5 * heroShift;
+        let radius = lerp(lerp(58, 70, heroShift), 31, focus) * (narrow ? lerp(1.9, 2.5, heroShift) : 1 + squareish);
         if (narrow) radius = lerp(radius, radius * 0.72, focus);
         target.set(0, 5.5, 0);
         // Desktop: the house stays right of the copy column the whole way. Phone: low under the
@@ -454,7 +462,20 @@ export function HouseStory() {
         // Phone hero: slide the whole picture down into the empty band under the copy (the camera
         // moving would also move what it looks at, so shift the image instead), easing out on scroll.
         const drop = narrow ? Math.round(size.h * 0.14 * heroShift) : 0;
-        if (drop > 0) camera.setViewOffset(size.w, size.h, 0, -drop, size.w, size.h);
+        // Desktop hero: measure where the house's left edge lands and slide the picture right until it
+        // clears the copy column, whatever the window width (light copy over white stucco is unreadable).
+        let shiftX = 0;
+        if (!narrow && heroShift > 0 && size.copyRight > 0) {
+          camera.clearViewOffset();
+          camera.updateMatrixWorld();
+          let left = Infinity;
+          for (const [x, y, z] of HOUSE_CORNERS) {
+            tmp.set(x, y, z).project(camera);
+            left = Math.min(left, ((tmp.x + 1) / 2) * size.w);
+          }
+          shiftX = Math.max(0, size.copyRight + 56 - left) * heroShift;
+        }
+        if (drop > 0 || shiftX > 0.5) camera.setViewOffset(size.w, size.h, -shiftX, -drop, size.w, size.h);
         else camera.clearViewOffset();
         // Fog fades only the ground beyond the house. Tied to the camera's distance, because on phones
         // the camera sits far enough back that a fixed fog swallowed the house itself (the "dim grey box").
@@ -505,6 +526,7 @@ export function HouseStory() {
         if (heroRef.current) {
           const o = isReduced ? 1 : 1 - seg(p, 0.03, 0.08);
           heroRef.current.style.opacity = String(o);
+          if (heroScrimRef.current) heroScrimRef.current.style.opacity = String(o);
           heroRef.current.style.transform = `translateY(${(1 - o) * -24}px)`;
           heroRef.current.style.pointerEvents = o > 0.5 ? "auto" : "none";
           heroRef.current.style.visibility = o > 0.01 ? "visible" : "hidden";
@@ -581,6 +603,9 @@ export function HouseStory() {
           </div>
           {/* legibility: navy behind the text, fading into the scene */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(11_20_34_/_0.9)_0%,rgb(11_20_34_/_0.5)_30%,rgb(11_20_34_/_0)_48%)] md:bg-[linear-gradient(90deg,rgb(11_20_34_/_0.96)_0%,rgb(11_20_34_/_0.92)_36%,rgb(11_20_34_/_0.6)_48%,rgb(11_20_34_/_0)_62%)]" />
+
+          {/* hero only (fades with the copy): solid navy behind the copy column, ending at its edge */}
+          <div ref={heroScrimRef} aria-hidden="true" className="hero-scrim pointer-events-none absolute inset-0 hidden md:block" />
 
           {/* plan-sheet tags and the W2 callouts, pinned to the 3D openings */}
           {noGl ? null : (
