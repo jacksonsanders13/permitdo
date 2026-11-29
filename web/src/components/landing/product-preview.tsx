@@ -16,7 +16,7 @@ const openings = [
 
 export function ProductPreview() {
   return (
-    <figure className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_24px_64px_-24px_rgb(19_32_51_/_0.35)]">
+    <figure className="overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-[0_24px_64px_-24px_rgb(19_32_51_/_0.35)]">
       <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 sm:px-8">
         <span className="truncate text-sm font-medium">1420 SW 12th Ave, City of Miami</span>
         <span className="shrink-0 text-sm text-ink-2">Sample job</span>
