@@ -5,6 +5,8 @@ import { Sheet } from "@/components/ui/sheet";
 import { cn } from "@/lib/cn";
 import { DOC_KINDS, fmtBytes } from "@/lib/documents";
 import { formFor } from "@/domain/forms/application";
+// Approval times are UTC; the filing date is a Florida calendar date (after 7 p.m. Eastern they differ).
+import { floridaDateOf } from "@/lib/dates";
 import type { AuditRow, ExtractedFieldRow, Lifecycle, PackageRow } from "@/lib/lifecycle";
 import {
   AcknowledgeEngineerButton,
@@ -253,7 +255,7 @@ export function PackagePanel({
           <>
             <Notice>Approved. Download the package, file it yourself on the building department&apos;s portal, then record the filing here.</Notice>
             <ApplicationFormBlock jobId={jobId} pkg={approvedCurrent} />
-            <RecordSubmissionForm jobId={jobId} packageId={approvedCurrent.id} today={today} minDate={(approvedCurrent.approved_at ?? today).slice(0, 10)} />
+            <RecordSubmissionForm jobId={jobId} packageId={approvedCurrent.id} today={today} minDate={approvedCurrent.approved_at ? floridaDateOf(approvedCurrent.approved_at) : today} />
           </>
         ) : draft ? (
           isQualifier ? (

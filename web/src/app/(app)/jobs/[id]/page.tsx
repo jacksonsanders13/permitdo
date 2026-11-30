@@ -194,7 +194,8 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
       reviewApprovals: approvals.filter((a) => findingsForApproval(approvalKey(a)).some((f) => f.outcome === "warn")).length,
     });
     ({ headline, ready, notes } = v);
-    if (ready) detail = v.detail;
+    // When ready, any Review notes already show on their own line below; don't repeat them here.
+    if (ready && !notes.length) detail = v.detail;
   }
 
   // The to-fix list: every blocker, in page order, each one linked to where it's fixed.

@@ -286,8 +286,8 @@ try {
     await sheet().locator('input[type="file"]').setInputFiles({ name: "test-noa.pdf", mimeType: "application/pdf", buffer: pdfBytes });
     await toast("Uploaded test-noa.pdf");
     await page.keyboard.press("Escape");
-    await page.waitForTimeout(400);
-    if (!(await page.getByRole("link", { name: "test-noa.pdf" }).count())) issues.push("uploaded document not listed");
+    const listed = await page.getByRole("link", { name: "test-noa.pdf" }).first().waitFor({ timeout: 10000 }).then(() => true, () => false);
+    if (!listed) issues.push("uploaded document not listed");
     const docHref = await page.getByRole("link", { name: "test-noa.pdf" }).first().getAttribute("href");
     const docRes = await page.request.get(`${BASE}${docHref}`, { maxRedirects: 0 });
     if (docRes.status() !== 302) issues.push(`document link should redirect to a signed URL, got ${docRes.status()}`);
