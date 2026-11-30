@@ -6,7 +6,7 @@
 
 ## Context
 - The owner develops on Windows and doesn't want WSL. Open SaaS (Wasp) needs WSL on Windows, so it was dropped.
-- The owner chose Supabase for the database (project `permitdo`, ref `vkjuhtekhzfpsdcvvqbw`, us-west-2).
+- The owner chose Supabase for the database (project `permitdo`, us-west-2).
 - The domain model ([0002](../specifications/0002-domain-model.md)) puts tenant isolation and approval guards in the database (RLS + security-definer commands), so the app layer can stay thin.
 
 ## Decision
