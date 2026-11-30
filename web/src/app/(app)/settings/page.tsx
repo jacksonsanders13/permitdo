@@ -6,7 +6,7 @@ import { requireCompany } from "@/lib/company";
 import { todayInFlorida } from "@/lib/dates";
 import { formatPhone } from "@/lib/sms/phone";
 import { smsConfigured } from "@/lib/sms/send";
-import { InsuranceForm, LicenseForm, SmsForm } from "./settings-forms";
+import { CompanyDetailsForm, InsuranceForm, LicenseForm, SmsForm, type CompanyDetails } from "./settings-forms";
 
 export const metadata = { title: "License & insurance" };
 // Per-user page (session required), so not an instant navigation. See jobs/[id]/page.tsx.
@@ -18,11 +18,14 @@ const kindName: Record<string, string> = { general_liability: "General liability
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const { welcome } = await searchParams;
   const { supabase, role, companyId } = await requireCompany();
-  const [licenses, insurance, sms] = await Promise.all([
+  const [licenses, insurance, sms, company] = await Promise.all([
     supabase.from("licenses").select("id, number, license_type, expires_on, verified_at").order("expires_on", { ascending: false }),
     supabase.from("insurance_certs").select("id, kind, expires_on").order("expires_on", { ascending: false }),
     supabase.rpc("my_sms", { p_company: companyId }),
+    supabase.from("companies").select("address_line, city, state, zip, phone, email, qualifier_name").eq("id", companyId).maybeSingle<CompanyDetails>(),
   ]);
+  const details = company.data ?? null;
+  const detailsSet = !!details?.qualifier_name && !!details.address_line && !!details.phone;
   const mySms = ((sms.data ?? []) as { phone_e164: string | null; sms_opt_in: boolean; sms_opt_in_at: string | null }[])[0] ?? null;
   if (licenses.error) throw new Error(licenses.error.message);
   if (insurance.error) throw new Error(insurance.error.message);
@@ -84,6 +87,20 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             <PanelEmpty>No certificates yet. General liability is required</PanelEmpty>
           )}
           {isQualifier ? <div className="p-5"><InsuranceForm /></div> : null}
+        </Panel>
+
+        <Panel>
+          <PanelHeader title="Company details" />
+          <p className="border-t border-line px-5 pt-4 text-sm text-ink-2">
+            {detailsSet ? "Printed on the permit applications PermitDo fills in for you" : "Permit applications ask for these. Add them so PermitDo can fill them in"}
+          </p>
+          {isQualifier ? (
+            <div className="p-5"><CompanyDetailsForm current={details} /></div>
+          ) : (
+            <p className="px-5 py-4 text-sm text-ink">
+              {[details?.qualifier_name, details?.address_line, [details?.city, details?.state, details?.zip].filter(Boolean).join(" "), details?.phone].filter(Boolean).join(", ") || "Not entered yet"}
+            </p>
+          )}
         </Panel>
 
         <Panel>

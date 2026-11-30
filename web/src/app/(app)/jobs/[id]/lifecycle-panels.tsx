@@ -4,6 +4,7 @@ import { Notice, Panel, PanelEmpty, PanelHeader } from "@/components/ui/panel";
 import { Sheet } from "@/components/ui/sheet";
 import { cn } from "@/lib/cn";
 import { DOC_KINDS, fmtBytes } from "@/lib/documents";
+import { formFor } from "@/domain/forms/application";
 import type { AuditRow, ExtractedFieldRow, Lifecycle, PackageRow } from "@/lib/lifecycle";
 import {
   AcknowledgeEngineerButton,
@@ -188,6 +189,35 @@ export function EngineerPanel({ jobId, companyId, life, marks, isQualifier, lock
 
 // ---------------------------------------------------------------- package
 
+/**
+ * The department's own application, pre-filled from the approved package. Lists what PermitDo can't
+ * know, so the contractor finishes it before anyone signs.
+ */
+function ApplicationFormBlock({ jobId, pkg }: { jobId: string; pkg: PackageRow }) {
+  const data = pkg.snapshot.applicationData;
+  const form = data ? formFor(data.jurisdictionCode) : null;
+  if (!data) return <p className="text-sm text-ink-2">To get the department&apos;s application filled in for you, build and approve a new package version.</p>;
+  if (!form) return <p className="text-sm text-ink-2">This department takes applications online only. Copy the values from the application field sheet (page 2 of the package) into its portal.</p>;
+  const plan = form.fill(data);
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-line px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-sm font-medium">{form.title}</div>
+          <div className="text-xs text-ink-2">Form {form.revision}, filled in from this package. You can still edit every field.</div>
+        </div>
+        <a href={`/jobs/${jobId}/package/${pkg.id}/application`} target="_blank" rel="noopener noreferrer" className="shrink-0 text-sm font-medium text-brand-deep underline underline-offset-2">Open filled application</a>
+      </div>
+      <details className="text-sm">
+        <summary className="cursor-pointer text-ink-2">Fill in by hand before signing ({plan.byHand.length})</summary>
+        <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-ink-2">
+          {plan.byHand.map((x) => <li key={x}>{x}</li>)}
+        </ul>
+      </details>
+    </div>
+  );
+}
+
 const pkgTag = (p: PackageRow) => (p.status === "approved" ? <Tag tone="ink">Approved</Tag> : p.status === "draft" ? <Tag tone="brand">Draft</Tag> : <Tag>Voided</Tag>);
 
 export function PackagePanel({
@@ -222,6 +252,7 @@ export function PackagePanel({
         {approvedCurrent && !filedIds.has(approvedCurrent.id) ? (
           <>
             <Notice>Approved. Download the package, file it yourself on the building department&apos;s portal, then record the filing here.</Notice>
+            <ApplicationFormBlock jobId={jobId} pkg={approvedCurrent} />
             <RecordSubmissionForm jobId={jobId} packageId={approvedCurrent.id} today={today} minDate={(approvedCurrent.approved_at ?? today).slice(0, 10)} />
           </>
         ) : draft ? (
@@ -252,7 +283,12 @@ export function PackagePanel({
                   {filedIds.has(p.id) ? <Tag>Filed</Tag> : null}
                   <span className="text-xs text-ink-2">{p.approved_at ? `Approved ${fmtDate(p.approved_at)}` : `Built ${fmtDate(p.created_at)}`}</span>
                 </div>
-                <a href={`/jobs/${jobId}/package/${p.id}`} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-brand-deep underline underline-offset-2">Open PDF</a>
+                <div className="flex items-center gap-4">
+                  {p.status === "approved" && p.snapshot.applicationData && formFor(p.snapshot.applicationData.jurisdictionCode) ? (
+                    <a href={`/jobs/${jobId}/package/${p.id}/application`} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-brand-deep underline underline-offset-2">Application</a>
+                  ) : null}
+                  <a href={`/jobs/${jobId}/package/${p.id}`} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-brand-deep underline underline-offset-2">Open PDF</a>
+                </div>
               </li>
             ))}
           </ul>
@@ -392,7 +428,7 @@ function describeAudit(a: AuditRow): string | null {
     case "jobs":
       if (op === "insert") return "Created the job";
       if (d.changed?.includes("status") && d.changed.length <= 3) return null; // status moves are shown by the events that cause them
-      if (d.changed?.some((k) => ["address_line", "city", "zip", "folio", "contract_value_cents", "contract_signed_confirmed", "owner_name", "owner_mailing_address"].includes(k))) return "Changed the job details";
+      if (d.changed?.some((k) => ["address_line", "city", "zip", "folio", "contract_value_cents", "contract_signed_confirmed", "owner_name", "owner_mailing_address", "owner_phone", "owner_email", "owner_mailing_city", "owner_mailing_state", "owner_mailing_zip"].includes(k))) return "Changed the job details";
       return null;
     case "permits":
       return op === "insert" ? "Recorded the city filing" : "Updated permit numbers";

@@ -17,7 +17,12 @@ export interface JobRow {
   owner_mailing_address: string | null;
   status: string;
   version: number;
-  jurisdictions: { name: string } | null;
+  jurisdictions: { name: string; code: string } | null;
+  owner_phone: string | null;
+  owner_email: string | null;
+  owner_mailing_city: string | null;
+  owner_mailing_state: string | null;
+  owner_mailing_zip: string | null;
   jurisdiction_profiles: { hvhz: boolean; current_code_edition_year: number } | null;
 }
 export interface ApprovalRow {
@@ -73,7 +78,7 @@ export async function loadJob(supabase: SupabaseClient, jobId: string) {
   // "profile belongs to this jurisdiction" one), so the embed must name which to follow.
   const { data: job, error } = await supabase
     .from("jobs")
-    .select("*, jurisdictions(name), jurisdiction_profiles!jobs_jurisdiction_profile_id_fkey(hvhz, current_code_edition_year)")
+    .select("*, jurisdictions(name, code), jurisdiction_profiles!jobs_jurisdiction_profile_id_fkey(hvhz, current_code_edition_year)")
     .eq("id", jobId)
     .maybeSingle<JobRow>();
   if (error) throw new Error(`Loading job failed: ${error.message}`);

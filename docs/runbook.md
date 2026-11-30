@@ -15,6 +15,7 @@ How to set PermitDo up, launch it, and run it day to day. Every setting named he
 | Text-message reminders (each member opts in on `/settings`) | `/api/cron/reminders` | `TWILIO_*` (optional) |
 | FL approval status from floridabuilding.org | Run checks | nothing (public site; cached a day, a week once Approved) |
 | Application field sheet and each department's checklist | package PDF | department profiles (migration 1400) |
+| The department's own application, pre-filled (Miami-Dade, Broward) | approved package → "Open filled application" | blank forms in `web/forms` (see §5) |
 | Plans and billing | `/billing`, `/pricing`, `/api/stripe/webhook` | Stripe keys and price ids (optional) |
 | Terms and Privacy | `/terms`, `/privacy` | attorney review before launch |
 
@@ -82,6 +83,7 @@ After any database change, check Supabase → Advisors → Security. Expected no
 
 15. Have a Florida attorney review `/terms` and `/privacy` (`web/src/app/terms/page.tsx`, `privacy/page.tsx`). Set `NEXT_PUBLIC_SUPPORT_EMAIL`.
 16. Confirm each department's application and checklist (open decision D1). Profiles are in `jurisdiction_profiles.profile` (migration 1400); each item has `"verified"`, and the package prints "(confirm with the department)" next to every unverified one. Confirmed so far: Miami-Dade's application and its NOA and elevation copies, plus Broward's ePermits work type and contractor registration. Still to confirm: everything for the City of Miami, Broward's form and retrofit schedule columns (its PDFs blocked automated reading), wind-calc requirements, and the $2,500 Notice of Commencement threshold. Edit the JSON in the SQL editor when you confirm an item.
+16a. Fill in **Company details** on `/settings` (license holder's full name, office address and phone): the filled applications print them.
 17. The Business plan promises "a setup call to load your first jobs". Be ready to do those calls, or change the line in `web/src/domain/plans.ts`.
 
 **Before real customers**
@@ -95,6 +97,12 @@ After any database change, check Supabase → Advisors → Security. Expected no
 - **Delete a company** (closed account, data deletion request): `npm run delete-company -- <license holder's email>` shows what will go; add `--yes` to delete it. This removes stored files too. The audit log keeps its rows.
 - **Reminders**: the daily run is idempotent. To trigger it by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/reminders`. The JSON says how many reminders went out.
 - **A customer's plan looks wrong**: check the subscription in Stripe. Re-sending the latest `customer.subscription.updated` event from Stripe's dashboard fixes the plan, since the webhook sets the state it reads from Stripe.
+- **Department application forms** (`web/forms`, mappings in `web/src/domain/forms/application.ts`):
+  - Miami-Dade: Permit Application 123_01-52, rev. 9/25, from miamidade.gov (`/resources/economy/permits/documents/building-permit.pdf`).
+  - Broward: Uniform Building Permit Application, rev. 01-08-2026 (effective 03-09-2026), the countywide BORA form.
+  - City of Miami: none. Applications start online in iBuild, so only the field sheet applies.
+  - Departments revise these forms and reject old versions. Every few months, download the current form. If its revision date changed, list its fields with `npm run form-fields -- <file.pdf>`, save it in `web/forms`, update `file` and `revision` in the mapping, and run `npx vitest run src/domain/forms`. The test fails if any mapped field is missing or renamed.
+  - PermitDo fills only what it knows. Signatures, notary blocks, office-use fields and anything it can't know (legal description, contractor and qualifier numbers, private provider answers) are left blank, and listed on the job page under "Fill in by hand before signing".
 - **AI spend**: each company gets `AI_DAILY_LIMIT` AI calls a day (default 60, document reads and reply drafts together; resets at midnight Eastern). Usage is in the `ai_calls` table. Keep a monthly spend limit on the Anthropic key as well.
 - **Rotate a key**: change it at the provider, update it in Vercel, then redeploy.
 

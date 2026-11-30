@@ -2,7 +2,36 @@
 
 import { ActionForm } from "@/components/action-form";
 import { Checkbox, Field, Input, Select, SubmitButton } from "@/components/ui/form";
-import { saveInsurance, saveLicense, saveSms } from "./actions";
+import { saveCompanyDetails, saveInsurance, saveLicense, saveSms } from "./actions";
+
+export interface CompanyDetails {
+  address_line: string | null;
+  city: string | null;
+  state: string | null;
+  zip: string | null;
+  phone: string | null;
+  email: string | null;
+  qualifier_name: string | null;
+}
+
+/** What permit applications ask about the contractor. Prefilled so saving one field can't blank the others. */
+export function CompanyDetailsForm({ current }: { current: CompanyDetails | null }) {
+  const c = current;
+  return (
+    <ActionForm action={saveCompanyDetails} keepOpen className="grid grid-cols-2 gap-4">
+      <Field label="License holder's full name" hint="As on the state license" className="col-span-2"><Input name="qualifier_name" maxLength={200} autoComplete="name" defaultValue={c?.qualifier_name ?? ""} /></Field>
+      <Field label="Company address" className="col-span-2"><Input name="address_line" maxLength={200} autoComplete="street-address" defaultValue={c?.address_line ?? ""} /></Field>
+      <div className="col-span-2 grid grid-cols-[minmax(0,1fr)_4.5rem_7.5rem] gap-3">
+        <Field label="City"><Input name="city" maxLength={100} autoComplete="address-level2" defaultValue={c?.city ?? ""} /></Field>
+        <Field label="State"><Input name="state" maxLength={2} autoCapitalize="characters" autoComplete="address-level1" defaultValue={c?.state ?? "FL"} /></Field>
+        <Field label="ZIP"><Input name="zip" pattern="\d{5}(-\d{4})?" inputMode="numeric" autoComplete="postal-code" defaultValue={c?.zip ?? ""} /></Field>
+      </div>
+      <Field label="Office phone"><Input name="phone" type="tel" maxLength={30} autoComplete="tel" defaultValue={c?.phone ?? ""} /></Field>
+      <Field label="Office email"><Input name="email" type="email" maxLength={200} autoComplete="email" defaultValue={c?.email ?? ""} /></Field>
+      <SubmitButton intent="secondary" className="col-span-2 justify-self-start" pendingText="Saving…">Save company details</SubmitButton>
+    </ActionForm>
+  );
+}
 
 /** Your own phone and consent. The box starts unticked unless you already opted in (TCPA: express consent). */
 export function SmsForm({ phone, optedIn }: { phone: string | null; optedIn: boolean }) {

@@ -4,6 +4,7 @@
  * so its SHA-256 identifies exactly what the license holder approved.
  */
 import type { Outcome } from "@/domain/rules/types";
+import type { ApplicationData } from "@/domain/forms/application";
 
 /** 2 added `application` and per-department checklist items with `verified`. Schema 1 packages still render. */
 export const SNAPSHOT_SCHEMA = 2;
@@ -70,6 +71,8 @@ export interface PackageSnapshot {
   /** `verified: false` means the department's own material hasn't confirmed the item yet. */
   checklist: { item: string; done: boolean; verified?: boolean }[];
   application?: ApplicationSheet;
+  /** Structured values for filling the department's own application PDF (domain/forms). */
+  applicationData?: ApplicationData;
 }
 
 export interface SnapshotInput {
@@ -83,9 +86,16 @@ export interface SnapshotInput {
     jurisdictionName: string;
     owner_name?: string | null;
     owner_mailing_address?: string | null;
+    owner_phone?: string | null;
+    owner_email?: string | null;
+    owner_mailing_city?: string | null;
+    owner_mailing_state?: string | null;
+    owner_mailing_zip?: string | null;
+    jurisdictionCode?: string;
   };
   profile?: DepartmentProfile | null;
   companyName: string;
+  company?: { address_line: string | null; city: string | null; state: string | null; zip: string | null; phone: string | null; email: string | null; qualifier_name: string | null } | null;
   license: { number: string; license_type: string; expires_on: string } | null;
   insurance: { kind: string; expires_on: string }[];
   ruleSetVersion: string;
@@ -133,7 +143,13 @@ function applicationSheet(i: SnapshotInput): ApplicationSheet {
     { label: "Job address", value: `${i.job.address_line}, ${i.job.city} FL ${i.job.zip}` },
     { label: "Folio number", value: i.job.folio ?? "Not entered" },
     { label: "Property owner", value: i.job.owner_name || "Not entered" },
-    { label: "Owner's mailing address", value: i.job.owner_mailing_address || (i.job.owner_name ? "Same as the job address" : "Not entered") },
+    {
+      label: "Owner's mailing address",
+      value: i.job.owner_mailing_address
+        ? [i.job.owner_mailing_address, [i.job.owner_mailing_city, [i.job.owner_mailing_state, i.job.owner_mailing_zip].filter(Boolean).join(" ")].filter(Boolean).join(", ")].filter(Boolean).join(", ")
+        : i.job.owner_name ? "Same as the job address" : "Not entered",
+    },
+    { label: "Owner's phone", value: i.job.owner_phone || "Not entered" },
     { label: "Contractor", value: i.companyName },
     { label: "License", value: i.license ? `${i.license.license_type} ${i.license.number}` : "Not on file" },
     { label: "Job value", value: value == null ? "Not entered" : money(value) },
@@ -155,6 +171,47 @@ function applicationSheet(i: SnapshotInput): ApplicationSheet {
     notes: p.application?.notes ?? [],
     source: p.source ?? null,
     fields,
+  };
+}
+
+/** The structured values the official-form filler uses. Same facts as the field sheet. */
+function applicationData(i: SnapshotInput): ApplicationData {
+  const t = openingTotals(i.openings);
+  const sheet = applicationSheet(i);
+  const scope = sheet.fields.find((f) => f.label === "Scope of work")?.value ?? "";
+  const approvals = [...i.approvals].map(approvalName).sort();
+  const c = i.company ?? null;
+  return {
+    jurisdictionCode: i.job.jurisdictionCode ?? "",
+    job: { street: i.job.address_line, city: i.job.city, zip: i.job.zip, folio: i.job.folio },
+    owner: {
+      name: i.job.owner_name ?? null,
+      phone: i.job.owner_phone ?? null,
+      email: i.job.owner_email ?? null,
+      street: i.job.owner_mailing_address ?? null,
+      city: i.job.owner_mailing_city ?? null,
+      state: i.job.owner_mailing_state ?? null,
+      zip: i.job.owner_mailing_zip ?? null,
+    },
+    contractor: {
+      company: i.companyName,
+      street: c?.address_line ?? null,
+      city: c?.city ?? null,
+      state: c?.state ?? null,
+      zip: c?.zip ?? null,
+      phone: c?.phone ?? null,
+      email: c?.email ?? null,
+      qualifierName: c?.qualifier_name ?? null,
+      licenseNumber: i.license?.number ?? null,
+    },
+    work: {
+      description: approvals.length ? `${scope}: ${approvals.join(", ")}` : scope,
+      valueCents: i.job.contract_value_cents,
+      totalSqft: t.totalSqft,
+      windows: t.windows,
+      doors: t.doors,
+      approvals,
+    },
   };
 }
 
@@ -246,6 +303,7 @@ export function buildSnapshot(i: SnapshotInput): PackageSnapshot {
       .map((d) => ({ kind: d.kind, name: d.file_name ?? "Document", pages: d.page_count, sha256: d.sha256 })),
     checklist: checklist(i),
     application: applicationSheet(i),
+    applicationData: applicationData(i),
   };
 }
 

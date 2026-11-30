@@ -18,6 +18,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // The blank department forms are read from disk at request time, so ship them with that route.
+  outputFileTracingIncludes: {
+    "/jobs/*/package/*/application": ["./forms/**/*.pdf"],
+  },
   turbopack: {
     rules: {
       "*.css": {

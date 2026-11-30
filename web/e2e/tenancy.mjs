@@ -148,6 +148,20 @@ try {
   must(await s.auth.signInWithPassword({ email: staffEmail, password: PASSWORD }), "staff sign in");
   const { error: stErr } = await s.rpc("approve_package", { p_package_version_id: A.pkg, p_expected_job_version: 1 });
   expect(stErr?.message === "NOT_QUALIFIER", `staff approve_package: NOT_QUALIFIER (got ${stErr?.message})`);
+  // company details on permit applications (migration 1600): license holder only, own company only
+  const details = { p_address_line: "1 Hack St", p_city: "X", p_state: "FL", p_zip: "33101", p_phone: "1", p_email: "x@x.x", p_qualifier_name: "Hacker" };
+  const { error: stCo } = await s.rpc("update_company_profile", { p_company: A.company, ...details });
+  expect(stCo?.message === "NOT_QUALIFIER", `staff update_company_profile: NOT_QUALIFIER (got ${stCo?.message})`);
+  const { error: crossCo } = await a.rpc("update_company_profile", { p_company: B.company, ...details });
+  expect(!!crossCo, "rpc update_company_profile on B: refused");
+  const { data: bCo } = await admin.from("companies").select("qualifier_name").eq("id", B.company).single();
+  expect(bCo.qualifier_name === null, "B's company details unchanged");
+  const { error: ownCo } = await a.rpc("update_company_profile", { p_company: A.company, ...details, p_qualifier_name: "Ana Ruiz" });
+  expect(!ownCo, "control: A's license holder saves A's company details");
+  const { data: coUpd } = await a.from("companies").update({ name: "renamed" }).eq("id", A.company).select("id");
+  expect((coUpd ?? []).length === 0, "direct company update: refused");
+  const { data: ownerB } = await a.from("jobs").update({ owner_phone: "1" }).eq("id", B.job).select("id");
+  expect((ownerB ?? []).length === 0, "update B's job owner phone: refused");
   const { error: licErr } = await s.from("licenses").insert({ company_id: A.company, member_id: A.member, number: "X", license_type: "CGC", expires_on: "2030-01-01" });
   expect(!!licErr, "staff can't add a license");
   // qualifier without a verified license can't approve (G1)

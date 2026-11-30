@@ -12,7 +12,8 @@
     "verify-license": "node scripts/verify-license.mjs",
     "seed-demo": "node scripts/seed-demo.mjs",
     "delete-company": "node scripts/delete-company.mjs",
-    "test:tenancy": "node e2e/tenancy.mjs"
+    "test:tenancy": "node e2e/tenancy.mjs",
+    "form-fields": "node scripts/form-fields.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.8.0",

@@ -123,6 +123,12 @@ export async function updateJobDetails(_: Prev, f: FormData): Promise<ActionStat
   if (value !== null && !(Number.isFinite(value) && value >= 0)) return failed("Enter the job value in dollars, like 18450.");
   if (!/^\d{5}(-\d{4})?$/.test(str(f, "zip"))) return failed("Enter a 5-digit ZIP code.");
   if (!str(f, "address_line") || !str(f, "city")) return failed("Enter the street address and city.");
+  const mailState = str(f, "owner_mailing_state").toUpperCase();
+  const mailZip = str(f, "owner_mailing_zip");
+  if (mailState && !/^[A-Z]{2}$/.test(mailState)) return failed("Enter the owner's state as two letters, like FL.");
+  if (mailZip && !/^\d{5}(-\d{4})?$/.test(mailZip)) return failed("Enter the owner's 5-digit ZIP code.");
+  const email = str(f, "owner_email");
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return failed("Enter the owner's email address, or leave it blank.");
   const { supabase } = await requireCompany();
   const { error } = await supabase
     .from("jobs")
@@ -134,6 +140,11 @@ export async function updateJobDetails(_: Prev, f: FormData): Promise<ActionStat
       contract_value_cents: value === null ? null : Math.round(value * 100),
       owner_name: str(f, "owner_name").slice(0, 200) || null,
       owner_mailing_address: str(f, "owner_mailing_address").slice(0, 300) || null,
+      owner_mailing_city: str(f, "owner_mailing_city").slice(0, 100) || null,
+      owner_mailing_state: mailState || null,
+      owner_mailing_zip: mailZip || null,
+      owner_phone: str(f, "owner_phone").slice(0, 30) || null,
+      owner_email: email.slice(0, 200) || null,
     })
     .eq("id", jobId);
   if (error) return fail(error, "Couldn't save the job details.");

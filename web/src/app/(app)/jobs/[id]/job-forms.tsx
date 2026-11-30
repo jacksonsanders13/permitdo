@@ -87,6 +87,11 @@ export interface JobDetailsInitial {
   contract_value_cents: number | null;
   owner_name: string | null;
   owner_mailing_address: string | null;
+  owner_phone: string | null;
+  owner_email: string | null;
+  owner_mailing_city: string | null;
+  owner_mailing_state: string | null;
+  owner_mailing_zip: string | null;
 }
 
 /** What the permit application asks for besides the openings: owner, folio, job value. */
@@ -100,7 +105,16 @@ export function JobDetailsForm({ job }: { job: JobDetailsInitial }) {
         <Field label="ZIP"><Input name="zip" required pattern="\d{5}(-\d{4})?" inputMode="numeric" defaultValue={job.zip} /></Field>
       </div>
       <Field label="Property owner" hint="As on the deed or tax bill"><Input name="owner_name" maxLength={200} autoComplete="off" defaultValue={job.owner_name ?? ""} /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Owner's phone"><Input name="owner_phone" type="tel" maxLength={30} autoComplete="off" defaultValue={job.owner_phone ?? ""} /></Field>
+        <Field label="Owner's email"><Input name="owner_email" type="email" maxLength={200} autoComplete="off" defaultValue={job.owner_email ?? ""} /></Field>
+      </div>
       <Field label="Owner's mailing address" hint="Leave blank if it's the job address"><Input name="owner_mailing_address" maxLength={300} autoComplete="off" defaultValue={job.owner_mailing_address ?? ""} /></Field>
+      <div className="grid grid-cols-[minmax(0,1fr)_4.5rem_7.5rem] gap-3">
+        <Field label="City"><Input name="owner_mailing_city" maxLength={100} autoComplete="off" defaultValue={job.owner_mailing_city ?? ""} /></Field>
+        <Field label="State"><Input name="owner_mailing_state" maxLength={2} autoCapitalize="characters" autoComplete="off" defaultValue={job.owner_mailing_state ?? ""} /></Field>
+        <Field label="ZIP"><Input name="owner_mailing_zip" pattern="\d{5}(-\d{4})?" inputMode="numeric" autoComplete="off" defaultValue={job.owner_mailing_zip ?? ""} /></Field>
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Folio number" hint="Property ID on the tax bill"><Input name="folio" defaultValue={job.folio ?? ""} /></Field>
         <Field label="Job value" hint="Dollars, from the contract"><Input name="contract_value" type="number" min="0" step="0.01" inputMode="decimal" defaultValue={job.contract_value_cents == null ? "" : String(job.contract_value_cents / 100)} /></Field>

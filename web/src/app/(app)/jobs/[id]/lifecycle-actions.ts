@@ -34,12 +34,13 @@ export async function buildPackage(_: Prev, f: FormData): Promise<ActionState> {
   // The package records each engineer's letter, so they have to be in before it's built.
   if (life.engineerItems.some((e) => e.status !== "resolved")) return failed(describeError("ENGINEER_ITEMS_OPEN")!);
 
-  const [run, license, insurance, profile] = await Promise.all([
+  const [run, license, insurance, profile, company] = await Promise.all([
     supabase.from("check_runs").select("id, ran_at, facts_hash").eq("id", d.latestRun!.id).single(),
     supabase.from("licenses").select("number, license_type, expires_on").eq("company_id", d.job.company_id).order("expires_on", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("insurance_certs").select("kind, expires_on, created_at").eq("company_id", d.job.company_id).order("created_at", { ascending: false }),
     // The department's forms and checklist, as of the profile version the job was created under.
     supabase.from("jurisdiction_profiles").select("profile").eq("id", d.job.jurisdiction_profile_id).maybeSingle<{ profile: DepartmentProfile }>(),
+    supabase.from("companies").select("address_line, city, state, zip, phone, email, qualifier_name").eq("id", d.job.company_id).maybeSingle(),
   ]);
   if (run.error || !run.data) return failed("Couldn't read the check results. Try again.");
   if (profile.error) return failed("Couldn't read the building department's requirements. Try again.");
@@ -48,9 +49,10 @@ export async function buildPackage(_: Prev, f: FormData): Promise<ActionState> {
   for (const i of insurance.data ?? []) if (!latestByKind.has(i.kind)) latestByKind.set(i.kind, i);
 
   const snapshot = buildSnapshot({
-    job: { ...d.job, jurisdictionName: d.job.jurisdictions?.name ?? "" },
+    job: { ...d.job, jurisdictionName: d.job.jurisdictions?.name ?? "", jurisdictionCode: d.job.jurisdictions?.code ?? "" },
     profile: profile.data?.profile ?? null,
     companyName,
+    company: company.data ?? null,
     license: license.data ?? null,
     insurance: [...latestByKind.values()],
     ruleSetVersion: RULE_SET_VERSION,
