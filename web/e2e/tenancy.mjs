@@ -123,6 +123,22 @@ try {
   const { data: members } = await a.rpc("company_members", { p_company: B.company });
   expect((members ?? []).length === 0, "rpc company_members(B): returns nothing");
 
+  // ---------------------------------------------------------------- text reminders and FBC cache (migration 1400)
+  await rpcRefused("set_my_sms", { p_company: B.company, p_phone: "+13055550123", p_opt_in: true }, "rpc set_my_sms in B: refused");
+  const { data: bSms } = await a.rpc("my_sms", { p_company: B.company });
+  expect((bSms ?? []).length === 0, "rpc my_sms(B): returns nothing");
+  await rpcRefused("set_my_sms", { p_company: A.company, p_phone: "555-0123", p_opt_in: true }, "rpc set_my_sms: bad phone refused");
+  await rpcRefused("set_my_sms", { p_company: A.company, p_phone: null, p_opt_in: true }, "rpc set_my_sms: opt-in needs a phone");
+  const { error: smsErr } = await a.rpc("set_my_sms", { p_company: A.company, p_phone: "+13055550123", p_opt_in: true });
+  const { data: mine } = await a.rpc("my_sms", { p_company: A.company });
+  expect(!smsErr && mine?.[0]?.sms_opt_in === true && !!mine[0].sms_opt_in_at, "control: A opts in on its own row");
+  const { data: m2 } = await a.from("members").update({ sms_opt_in: true }).eq("id", B.member).select("id");
+  expect((m2 ?? []).length === 0, "update members.sms_opt_in directly: refused");
+  const { data: fbc, error: fbcErr } = await a.from("fbc_lookups").select("*").limit(1);
+  expect(!!fbcErr || (fbc ?? []).length === 0, "read fbc_lookups: server-only");
+  const { error: fbcIns } = await a.from("fbc_lookups").insert({ fl_number: "12345", status: "approved" });
+  expect(!!fbcIns, "insert fbc_lookups: refused");
+
   // ---------------------------------------------------------------- staff can't approve (I2)
   const staffEmail = `tenancy-staff-${stamp}@test.invalid`;
   const staff = must(await admin.auth.admin.createUser({ email: staffEmail, password: PASSWORD, email_confirm: true }), "staff").user;

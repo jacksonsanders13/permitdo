@@ -52,7 +52,7 @@ export interface OpeningFacts {
 }
 
 /** Result of a floridabuilding.org lookup for an FL approval, keyed by approval key. */
-export type FbcLookup = { status: "approved" | "revoked" | "suspended" | "denied" | "pending" | "other" } | "unreachable";
+export type FbcLookup = { status: "approved" | "revoked" | "suspended" | "denied" | "pending" | "other"; shown?: string } | "unreachable";
 
 export interface JobFacts {
   checkDate: IsoDate;

@@ -5,7 +5,9 @@ import { evaluate, openingOutcomes, RULE_SET_VERSION } from "@/domain/rules/engi
 import { jobVerdict } from "@/lib/verdict";
 import { done, failed, type ActionState } from "@/lib/action-state";
 import { requireCompany } from "@/lib/company";
-import { loadJob, toFacts } from "@/lib/job";
+import { approvalKey, loadJob, toFacts } from "@/lib/job";
+import { lookupFbc } from "@/lib/fbc";
+import type { FbcLookup } from "@/domain/rules/types";
 import { approvalFields as approvalFieldsOf, configFields as configFieldsOf, openingFields as openingFieldsOf } from "@/lib/fact-input";
 import { describeError, errorCode } from "@/lib/messages";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -115,6 +117,31 @@ export async function deleteRow(_: Prev, f: FormData): Promise<ActionState> {
   return done(`Deleted ${str(f, "label")}`);
 }
 
+export async function updateJobDetails(_: Prev, f: FormData): Promise<ActionState> {
+  const jobId = str(f, "job_id");
+  const dollars = str(f, "contract_value");
+  const value = dollars === "" ? null : Number(dollars);
+  if (value !== null && !(Number.isFinite(value) && value >= 0)) return failed("Enter the job value in dollars, like 18450.");
+  if (!/^\d{5}(-\d{4})?$/.test(str(f, "zip"))) return failed("Enter a 5-digit ZIP code.");
+  if (!str(f, "address_line") || !str(f, "city")) return failed("Enter the street address and city.");
+  const { supabase } = await requireCompany();
+  const { error } = await supabase
+    .from("jobs")
+    .update({
+      address_line: str(f, "address_line"),
+      city: str(f, "city"),
+      zip: str(f, "zip"),
+      folio: str(f, "folio") || null,
+      contract_value_cents: value === null ? null : Math.round(value * 100),
+      owner_name: str(f, "owner_name").slice(0, 200) || null,
+      owner_mailing_address: str(f, "owner_mailing_address").slice(0, 300) || null,
+    })
+    .eq("id", jobId);
+  if (error) return fail(error, "Couldn't save the job details.");
+  refresh(jobId);
+  return done("Job details saved");
+}
+
 export async function setContractSigned(_: Prev, f: FormData): Promise<ActionState> {
   const jobId = str(f, "job_id");
   const signed = str(f, "signed") === "true";
@@ -140,15 +167,19 @@ export async function runChecks(_: Prev, f: FormData): Promise<ActionState> {
   // Nothing meaningful to check yet (UTA FRC-009): say what's missing instead of recording an empty run.
   if (loaded.configs.length === 0) return failed("Add a product approval and its rating row first.");
   if (loaded.openings.length === 0) return failed("Add at least one window or door first.");
-  const facts = toFacts(loaded);
-  const findings = evaluate(facts);
-
   let admin;
   try {
     admin = supabaseAdmin();
   } catch {
     return failed(describeError("MISSING_SECRET_KEY")!);
   }
+  // FL approvals: status from floridabuilding.org (cached). Code reads the site; the rule decides.
+  const fbcLookups: Record<string, FbcLookup> = {};
+  for (const a of loaded.approvals.filter((x) => x.source === "fl_pa").slice(0, 10)) {
+    fbcLookups[approvalKey(a)] = await lookupFbc(admin, { number: a.number, revision: a.revision, codeEditionYear: a.code_edition_year });
+  }
+  const facts = toFacts(loaded, fbcLookups);
+  const findings = evaluate(facts);
   const { error } = await admin.rpc("record_check_run", {
     p_job: jobId,
     p_expected_job_version: loaded.job.version,

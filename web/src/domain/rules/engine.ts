@@ -150,9 +150,9 @@ function approvalFindings(a: ApprovalFacts, facts: JobFacts): Finding[] {
     } else if (look.status === "approved") {
       out.push({ ruleId: "FBC_VERIFIED", outcome: "pass", messageCode: "FBC_APPROVED", subject, params: {} });
     } else if (look.status === "revoked" || look.status === "suspended" || look.status === "denied") {
-      out.push({ ruleId: "FBC_VERIFIED", outcome: "fail", messageCode: "FBC_STATUS_INVALID", subject, params: { status: look.status } });
+      out.push({ ruleId: "FBC_VERIFIED", outcome: "fail", messageCode: "FBC_STATUS_INVALID", subject, params: { status: look.shown ?? look.status } });
     } else {
-      out.push({ ruleId: "FBC_VERIFIED", outcome: "warn", messageCode: "FBC_STATUS_UNCLEAR", subject, params: { status: look.status } });
+      out.push({ ruleId: "FBC_VERIFIED", outcome: "warn", messageCode: "FBC_STATUS_UNCLEAR", subject, params: { status: look.shown ?? look.status } });
     }
   }
   return out;

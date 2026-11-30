@@ -1,8 +1,22 @@
 "use client";
 
 import { ActionForm } from "@/components/action-form";
-import { Field, Input, Select, SubmitButton } from "@/components/ui/form";
-import { saveInsurance, saveLicense } from "./actions";
+import { Checkbox, Field, Input, Select, SubmitButton } from "@/components/ui/form";
+import { saveInsurance, saveLicense, saveSms } from "./actions";
+
+/** Your own phone and consent. The box starts unticked unless you already opted in (TCPA: express consent). */
+export function SmsForm({ phone, optedIn }: { phone: string | null; optedIn: boolean }) {
+  return (
+    <ActionForm action={saveSms} keepOpen className="flex flex-col gap-4">
+      <Field label="Mobile number" hint="US numbers only"><Input id="sms_phone" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" defaultValue={phone ?? ""} /></Field>
+      <Checkbox name="sms_opt_in" defaultChecked={optedIn} label="Text me when a corrections deadline is near" />
+      <p className="text-xs text-ink-2">
+        Up to 4 texts per deadline: 7 days, 2 days and the day it&apos;s due, and once if it&apos;s missed. Message and data rates may apply. Reply STOP to any text to stop, HELP for help.
+      </p>
+      <SubmitButton intent="secondary" pendingText="Saving…" className="self-start">Save text reminders</SubmitButton>
+    </ActionForm>
+  );
+}
 
 /** Prefilled with the current license so changing one field can't silently reset the others (UTA re-test R-11). */
 export function LicenseForm({ current }: { current: { number: string; license_type: string; expires_on: string } | null }) {

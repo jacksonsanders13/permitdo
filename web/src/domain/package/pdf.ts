@@ -143,6 +143,28 @@ export async function renderPackagePdf(s: PackageSnapshot, meta: { versionNo: nu
   text(c, `Contract value: ${money(s.job.contractValueCents)}`);
   text(c, `${s.openings.length} openings, ${s.approvals.length} product approval${s.approvals.length === 1 ? "" : "s"}`);
 
+  // ---------------------------------------------------------------- application field sheet (schema 2+)
+  if (s.application) {
+    const a = s.application;
+    newPage(c);
+    text(c, "Application field sheet", { size: 15, bold: true, gap: 6 });
+    for (const ln of wrap(c.font, `Copy these values onto the ${a.form}${a.portal ? ` in ${a.portal}` : ""}. You fill in, sign and file the application yourself; PermitDo never files it.`, 9.5, W - 2 * M)) text(c, ln, { color: INK2, gap: 3 });
+    if (!a.verified) {
+      c.y -= 2;
+      for (const ln of wrap(c.font, "This department's application has not been confirmed against its current form. Check each field name against the form you file.", 8.5, W - 2 * M)) text(c, ln, { size: 8.5, color: ENG, gap: 3 });
+    }
+    c.y -= 6;
+    table(c, [{ label: "Field", width: 150 }, { label: "Value", width: W - 2 * M - 150 }], a.fields.map((f) => ({ cells: [f.label, f.value], color: [INK2, f.value === "Not entered" || f.value === "Not on file" ? FAIL : INK] })));
+    if (a.notes.length) {
+      c.y -= 6;
+      text(c, "The department also asks", { bold: true, gap: 4 });
+      for (const note of a.notes) for (const ln of wrap(c.font, `- ${note}`, 9, W - 2 * M)) text(c, ln, { size: 9, gap: 3 });
+    }
+    c.y -= 6;
+    for (const ln of wrap(c.font, "Before you sign: confirm every product is impact resistant (or protected as the approval requires), and that the areas match your plans.", 8.5, W - 2 * M)) text(c, ln, { size: 8.5, color: INK2, gap: 3 });
+    if (a.source) text(c, `Source: ${a.source}`, { size: 7.5, color: INK2, gap: 3 });
+  }
+
   // ---------------------------------------------------------------- opening schedule
   heading(c, "Opening schedule");
   table(
@@ -215,11 +237,17 @@ export async function renderPackagePdf(s: PackageSnapshot, meta: { versionNo: nu
 
   // ---------------------------------------------------------------- checklist
   heading(c, "Upload checklist");
-  for (const item of s.checklist) text(c, `${item.done ? "[x]" : "[  ]"}  ${item.item}`, { gap: 6 });
-  c.y -= 4;
-  for (const ln of wrap(c.font, "This list is general. Confirm it against your building department's own requirements before you file. You file the permit yourself, on the department's portal.", 8.5, W - 2 * M)) {
-    text(c, ln, { size: 8.5, color: INK2, gap: 3 });
+  const departmentList = s.checklist.some((x) => x.verified !== undefined);
+  for (const item of s.checklist) {
+    const line = `${item.done ? "[x]" : "[  ]"}  ${item.item}${item.verified === false ? "  (confirm with the department)" : ""}`;
+    wrap(c.font, line, 9.5, W - 2 * M - 16).forEach((ln, k) => text(c, ln, { x: k ? M + 18 : M, gap: 3 }));
+    c.y -= 3;
   }
+  c.y -= 4;
+  const note = departmentList
+    ? "Items marked \"confirm with the department\" come from general practice, not from the department's own published list. You file the permit yourself, on the department's portal."
+    : "This list is general. Confirm it against your building department's own requirements before you file. You file the permit yourself, on the department's portal.";
+  for (const ln of wrap(c.font, note, 8.5, W - 2 * M)) text(c, ln, { size: 8.5, color: INK2, gap: 3 });
   if (s.documents.length) {
     heading(c, "Documents on file for this job");
     table(

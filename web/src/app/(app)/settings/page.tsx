@@ -4,7 +4,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { Notice, Panel, PanelEmpty, PanelHeader } from "@/components/ui/panel";
 import { requireCompany } from "@/lib/company";
 import { todayInFlorida } from "@/lib/dates";
-import { InsuranceForm, LicenseForm } from "./settings-forms";
+import { formatPhone } from "@/lib/sms/phone";
+import { smsConfigured } from "@/lib/sms/send";
+import { InsuranceForm, LicenseForm, SmsForm } from "./settings-forms";
 
 export const metadata = { title: "License & insurance" };
 // Per-user page (session required), so not an instant navigation. See jobs/[id]/page.tsx.
@@ -15,11 +17,13 @@ const kindName: Record<string, string> = { general_liability: "General liability
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const { welcome } = await searchParams;
-  const { supabase, role } = await requireCompany();
-  const [licenses, insurance] = await Promise.all([
+  const { supabase, role, companyId } = await requireCompany();
+  const [licenses, insurance, sms] = await Promise.all([
     supabase.from("licenses").select("id, number, license_type, expires_on, verified_at").order("expires_on", { ascending: false }),
     supabase.from("insurance_certs").select("id, kind, expires_on").order("expires_on", { ascending: false }),
+    supabase.rpc("my_sms", { p_company: companyId }),
   ]);
+  const mySms = ((sms.data ?? []) as { phone_e164: string | null; sms_opt_in: boolean; sms_opt_in_at: string | null }[])[0] ?? null;
   if (licenses.error) throw new Error(licenses.error.message);
   if (insurance.error) throw new Error(insurance.error.message);
   const today = todayInFlorida();
@@ -80,6 +84,17 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             <PanelEmpty>No certificates yet. General liability is required</PanelEmpty>
           )}
           {isQualifier ? <div className="p-5"><InsuranceForm /></div> : null}
+        </Panel>
+
+        <Panel>
+          <PanelHeader title="Text reminders" />
+          <p className="border-t border-line px-5 pt-4 text-sm text-ink-2">
+            {mySms?.sms_opt_in && mySms.phone_e164
+              ? `On for ${formatPhone(mySms.phone_e164)}${mySms.sms_opt_in_at ? ` since ${fmt(mySms.sms_opt_in_at)}` : ""}. Email reminders go out either way`
+              : "Off. Deadline reminders come by email; add your mobile number to get them by text too"}
+          </p>
+          {!smsConfigured() ? <p className="px-5 pt-2 text-xs text-ink-2">Texting isn&apos;t set up on this server yet. Your choice is saved and texts start once it is</p> : null}
+          <div className="p-5"><SmsForm phone={mySms?.phone_e164 ? formatPhone(mySms.phone_e164) : null} optedIn={!!mySms?.sms_opt_in} /></div>
         </Panel>
       </div>
     </div>

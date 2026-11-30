@@ -6,12 +6,15 @@ import { floridaDateOf, todayInFlorida } from "./dates";
 export interface JobRow {
   id: string;
   company_id: string;
+  jurisdiction_profile_id: string;
   address_line: string;
   city: string;
   zip: string;
   folio: string | null;
   contract_value_cents: number | null;
   contract_signed_confirmed: boolean;
+  owner_name: string | null;
+  owner_mailing_address: string | null;
   status: string;
   version: number;
   jurisdictions: { name: string } | null;
@@ -112,7 +115,7 @@ export async function loadJob(supabase: SupabaseClient, jobId: string) {
 export type LoadedJob = NonNullable<Awaited<ReturnType<typeof loadJob>>>;
 
 /** Convert what the user can see into the rules engine's input. */
-export function toFacts(d: LoadedJob): JobFacts {
+export function toFacts(d: LoadedJob, fbcLookups: JobFacts["fbcLookups"] = {}): JobFacts {
   const keyById = new Map(d.approvals.map((a) => [a.id, approvalKey(a)]));
   return {
     checkDate: todayInFlorida(),
@@ -155,7 +158,7 @@ export function toFacts(d: LoadedJob): JobFacts {
       requiredNegPsf: Number(o.required_neg_psf),
       configId: o.approval_config_id,
     })),
-    // floridabuilding.org lookups arrive with the FBC adapter; until then FL approvals show "not verified".
-    fbcLookups: {},
+    // floridabuilding.org results (lib/fbc.ts), fetched by runChecks; anything missing reads "not verified".
+    fbcLookups,
   };
 }

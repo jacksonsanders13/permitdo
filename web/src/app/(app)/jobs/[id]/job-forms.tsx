@@ -15,6 +15,7 @@ import {
   setContractSigned,
   updateApproval,
   updateConfig,
+  updateJobDetails,
   updateOpening,
 } from "./actions";
 
@@ -71,6 +72,40 @@ export function RunChecksButton({ jobId, disabled, reason, secondary, className 
       <Hidden name="job_id" value={jobId} />
       <SubmitButton size="lg" intent={secondary ? "secondary" : "primary"} disabled={disabled} pendingText="Checking…">Run checks</SubmitButton>
       {reason ? <span className="text-xs text-ink-2">{reason}</span> : null}
+    </ActionForm>
+  );
+}
+
+// ---------------------------------------------------------------- job details
+
+export interface JobDetailsInitial {
+  id: string;
+  address_line: string;
+  city: string;
+  zip: string;
+  folio: string | null;
+  contract_value_cents: number | null;
+  owner_name: string | null;
+  owner_mailing_address: string | null;
+}
+
+/** What the permit application asks for besides the openings: owner, folio, job value. */
+export function JobDetailsForm({ job }: { job: JobDetailsInitial }) {
+  return (
+    <ActionForm action={updateJobDetails} className="flex flex-col gap-4">
+      <Hidden name="job_id" value={job.id} />
+      <Field label="Street address"><Input name="address_line" required autoComplete="street-address" defaultValue={job.address_line} /></Field>
+      <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-3">
+        <Field label="City"><Input name="city" required defaultValue={job.city} /></Field>
+        <Field label="ZIP"><Input name="zip" required pattern="\d{5}(-\d{4})?" inputMode="numeric" defaultValue={job.zip} /></Field>
+      </div>
+      <Field label="Property owner" hint="As on the deed or tax bill"><Input name="owner_name" maxLength={200} autoComplete="off" defaultValue={job.owner_name ?? ""} /></Field>
+      <Field label="Owner's mailing address" hint="Leave blank if it's the job address"><Input name="owner_mailing_address" maxLength={300} autoComplete="off" defaultValue={job.owner_mailing_address ?? ""} /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Folio number" hint="Property ID on the tax bill"><Input name="folio" defaultValue={job.folio ?? ""} /></Field>
+        <Field label="Job value" hint="Dollars, from the contract"><Input name="contract_value" type="number" min="0" step="0.01" inputMode="decimal" defaultValue={job.contract_value_cents == null ? "" : String(job.contract_value_cents / 100)} /></Field>
+      </div>
+      <SubmitButton pendingText="Saving…">Save details</SubmitButton>
     </ActionForm>
   );
 }

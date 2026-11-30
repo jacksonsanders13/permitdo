@@ -5,7 +5,29 @@
  */
 import type { Outcome } from "@/domain/rules/types";
 
-export const SNAPSHOT_SCHEMA = 1;
+/** 2 added `application` and per-department checklist items with `verified`. Schema 1 packages still render. */
+export const SNAPSHOT_SCHEMA = 2;
+
+/** A building department's profile (jurisdiction_profiles.profile). Every part may be missing. */
+export interface DepartmentProfile {
+  portal?: { name?: string; url?: string | null; verified?: boolean };
+  application?: { form?: string; workType?: string; verified?: boolean; notes?: string[] };
+  checklist?: { key: string; item: string; verified?: boolean }[];
+  source?: string;
+}
+
+/** Florida's Notice of Commencement threshold (ch. 713). Shown as "confirm" in every profile. */
+export const NOC_THRESHOLD_CENTS = 250_000;
+
+export interface ApplicationSheet {
+  form: string;
+  workType: string | null;
+  portal: string | null;
+  verified: boolean;
+  notes: string[];
+  source: string | null;
+  fields: { label: string; value: string }[];
+}
 
 export interface PackageSnapshot {
   schema: number;
@@ -45,11 +67,24 @@ export interface PackageSnapshot {
   engineerLetters: { mark: string; rule: string; document: string | null; acknowledgedAt: string | null }[];
   reviewNotes: string[];
   documents: { kind: string; name: string; pages: number | null; sha256: string }[];
-  checklist: { item: string; done: boolean }[];
+  /** `verified: false` means the department's own material hasn't confirmed the item yet. */
+  checklist: { item: string; done: boolean; verified?: boolean }[];
+  application?: ApplicationSheet;
 }
 
 export interface SnapshotInput {
-  job: { address_line: string; city: string; zip: string; folio: string | null; contract_value_cents: number | null; contract_signed_confirmed: boolean; jurisdictionName: string };
+  job: {
+    address_line: string;
+    city: string;
+    zip: string;
+    folio: string | null;
+    contract_value_cents: number | null;
+    contract_signed_confirmed: boolean;
+    jurisdictionName: string;
+    owner_name?: string | null;
+    owner_mailing_address?: string | null;
+  };
+  profile?: DepartmentProfile | null;
   companyName: string;
   license: { number: string; license_type: string; expires_on: string } | null;
   insurance: { kind: string; expires_on: string }[];
@@ -67,13 +102,91 @@ export interface SnapshotInput {
 const n = (v: number) => Number(v);
 const approvalName = (a: { source: string; number: string; revision: string }) => `${a.source === "fl_pa" ? "FL" : "NOA"} ${a.number}${a.revision ? `-${a.revision}` : ""}`;
 
+const isDoor = (mark: string, type: string) => /^D/i.test(mark) || /door/i.test(type);
+const sqft = (o: { width_in: number; height_in: number }) => (n(o.width_in) * n(o.height_in)) / 144;
+const round1 = (v: number) => Math.round(v * 10) / 10;
+const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** Window and door counts and areas, by code: each opening's overall width x height. */
+export function openingTotals(openings: SnapshotInput["openings"]) {
+  const doors = openings.filter((o) => isDoor(o.mark, o.opening_type));
+  const windows = openings.filter((o) => !isDoor(o.mark, o.opening_type));
+  const area = (xs: typeof openings) => round1(xs.reduce((s, o) => s + sqft(o), 0));
+  return { windows: windows.length, windowSqft: area(windows), doors: doors.length, doorSqft: area(doors), totalSqft: area(openings) };
+}
+
 /**
- * What a building department typically wants for a residential window/door replacement permit.
- * Generic until each jurisdiction's own list is captured in its profile (open decision D1);
- * the package says so, and the contractor confirms each item against their department.
+ * The values the department's permit application asks for, in one place to copy from. PermitDo
+ * never fills in or files the department's own form; the contractor does, and signs it.
  */
-function checklist(i: SnapshotInput): { item: string; done: boolean }[] {
+function applicationSheet(i: SnapshotInput): ApplicationSheet {
+  const p = i.profile ?? {};
+  const t = openingTotals(i.openings);
+  const value = i.job.contract_value_cents;
+  const approvals = [...i.approvals].map(approvalName).sort();
+  const scopeParts = [
+    t.windows ? `${t.windows} window${t.windows === 1 ? "" : "s"} (${t.windowSqft} sq ft)` : "",
+    t.doors ? `${t.doors} door${t.doors === 1 ? "" : "s"} (${t.doorSqft} sq ft)` : "",
+  ].filter(Boolean);
+  const fields: { label: string; value: string }[] = [
+    ...(p.application?.workType ? [{ label: "Type of work", value: p.application.workType }] : []),
+    { label: "Job address", value: `${i.job.address_line}, ${i.job.city} FL ${i.job.zip}` },
+    { label: "Folio number", value: i.job.folio ?? "Not entered" },
+    { label: "Property owner", value: i.job.owner_name || "Not entered" },
+    { label: "Owner's mailing address", value: i.job.owner_mailing_address || (i.job.owner_name ? "Same as the job address" : "Not entered") },
+    { label: "Contractor", value: i.companyName },
+    { label: "License", value: i.license ? `${i.license.license_type} ${i.license.number}` : "Not on file" },
+    { label: "Job value", value: value == null ? "Not entered" : money(value) },
+    { label: "Scope of work", value: scopeParts.length ? `Replace ${scopeParts.join(" and ")} with products listed in the attached product approvals` : "No openings entered" },
+    { label: "Windows", value: `${t.windows}, ${t.windowSqft} sq ft` },
+    { label: "Doors", value: `${t.doors}, ${t.doorSqft} sq ft` },
+    { label: "Total area of openings", value: `${t.totalSqft} sq ft` },
+    { label: "Product approvals", value: approvals.join(", ") || "None" },
+    {
+      label: "Notice of Commencement",
+      value: value == null ? "Enter the job value to know" : value > NOC_THRESHOLD_CENTS ? "Needed (job value over $2,500). Record it before the first inspection" : "Not needed at this job value",
+    },
+  ];
+  return {
+    form: p.application?.form ?? "The building department's permit application",
+    workType: p.application?.workType ?? null,
+    portal: p.portal?.name ?? null,
+    verified: !!p.application?.verified,
+    notes: p.application?.notes ?? [],
+    source: p.source ?? null,
+    fields,
+  };
+}
+
+/**
+ * The upload checklist. Uses the department's own list from its profile when there is one, each item
+ * marked verified or not; otherwise a general list. Ticks only what the job actually has.
+ */
+function checklist(i: SnapshotInput): { item: string; done: boolean; verified?: boolean }[] {
   const has = (kind: string) => i.documents.some((d) => d.kind === kind);
+  const engineer = i.engineerItems.length ? [{ item: "Engineer's letter for each flagged opening", done: i.engineerItems.every((e) => e.document_id), verified: true }] : [];
+  const items = i.profile?.checklist;
+  if (items?.length) {
+    const value = i.job.contract_value_cents;
+    const doneFor: Record<string, boolean> = {
+      application: false,
+      approvals: has("noa") || has("fl_approval"),
+      schedule: true,
+      elevation: false,
+      wind_calc: has("wind_calc"),
+      noc: false,
+      insurance: !!i.license && i.insurance.some((x) => x.kind === "general_liability"),
+      survey: false,
+      registration: false,
+      contract: i.job.contract_signed_confirmed,
+    };
+    return [
+      ...items
+        .filter((x) => x.key !== "noc" || value == null || value > NOC_THRESHOLD_CENTS)
+        .map((x) => ({ item: x.item, done: doneFor[x.key] ?? false, verified: !!x.verified })),
+      ...engineer,
+    ];
+  }
   return [
     { item: "Building permit application, signed by the license holder", done: false },
     { item: "Product approval (NOA or FL approval) for every product, rows used marked", done: has("noa") || has("fl_approval") },
@@ -132,6 +245,7 @@ export function buildSnapshot(i: SnapshotInput): PackageSnapshot {
       .sort((a, b) => a.kind.localeCompare(b.kind) || a.sha256.localeCompare(b.sha256))
       .map((d) => ({ kind: d.kind, name: d.file_name ?? "Document", pages: d.page_count, sha256: d.sha256 })),
     checklist: checklist(i),
+    application: applicationSheet(i),
   };
 }
 

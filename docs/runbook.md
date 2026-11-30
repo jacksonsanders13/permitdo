@@ -12,6 +12,9 @@ How to set PermitDo up, launch it, and run it day to day. Every setting named he
 | AI reading of NOAs and wind calcs, AI reply drafts | job page | `ANTHROPIC_API_KEY` (optional) and a Pro or Business plan |
 | Permit package PDF, approval, filing, permit issued | job page | license verified by PermitDo within 30 days |
 | Corrections, response deadlines, email reminders | job page, `/api/cron/reminders` | `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET` |
+| Text-message reminders (each member opts in on `/settings`) | `/api/cron/reminders` | `TWILIO_*` (optional) |
+| FL approval status from floridabuilding.org | Run checks | nothing (public site; cached a day, a week once Approved) |
+| Application field sheet and each department's checklist | package PDF | department profiles (migration 1400) |
 | Plans and billing | `/billing`, `/pricing`, `/api/stripe/webhook` | Stripe keys and price ids (optional) |
 | Terms and Privacy | `/terms`, `/privacy` | attorney review before launch |
 
@@ -60,6 +63,10 @@ After any database change, check Supabase → Advisors → Security. Expected no
 10. Developers → Webhooks: add `https://<your-domain>/api/stripe/webhook` for `checkout.session.completed` and `customer.subscription.created`, `.updated` and `.deleted`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
 11. Settings → Billing → Customer portal: allow cancel (at period end), switching between the three prices, and updating payment methods. The Billing page promises these.
 
+**Twilio** (optional, for text reminders)
+
+8a. Create a Messaging Service with a US number, and register an A2P 10DLC brand and campaign (use case: account notifications; sample message from `deadlineReminderSms` in `web/src/lib/sms/phone.ts`; opt-in: "member ticks a box on the settings page"). US carriers block unregistered traffic, and approval takes days to weeks. Keep Advanced Opt-Out on so STOP/HELP are handled. Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID`.
+
 **Anthropic**
 
 12. Create an API key at console.anthropic.com, set a monthly spend limit, and put the key in `ANTHROPIC_API_KEY`. Reading one NOA costs cents; it uses Claude Opus 5.5.
@@ -72,7 +79,7 @@ After any database change, check Supabase → Advisors → Security. Expected no
 **Content and legal**
 
 15. Have a Florida attorney review `/terms` and `/privacy` (`web/src/app/terms/page.tsx`, `privacy/page.tsx`). Set `NEXT_PUBLIC_SUPPORT_EMAIL`.
-16. Confirm each pilot jurisdiction's upload checklist and update its profile (open decision D1). The package checklist is generic until then and says so.
+16. Confirm each department's application and checklist (open decision D1). Profiles are in `jurisdiction_profiles.profile` (migration 1400); each item has `"verified"`, and the package prints "(confirm with the department)" next to every unverified one. Confirmed so far: Miami-Dade's application and its NOA and elevation copies, plus Broward's ePermits work type and contractor registration. Still to confirm: everything for the City of Miami, Broward's form and retrofit schedule columns (its PDFs blocked automated reading), wind-calc requirements, and the $2,500 Notice of Commencement threshold. Edit the JSON in the SQL editor when you confirm an item.
 17. The Business plan promises "a setup call to load your first jobs". Be ready to do those calls, or change the line in `web/src/domain/plans.ts`.
 
 **Before real customers**

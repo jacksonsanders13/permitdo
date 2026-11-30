@@ -18,7 +18,7 @@ import { loadLifecycle } from "@/lib/lifecycle";
 import { companyEntitlements } from "@/lib/plan";
 import { ActivityPanel, CityPanel, DocumentsPanel, EngineerPanel, PackagePanel, ProposalsPanel } from "./lifecycle-panels";
 import { jobVerdict, packageBlocker, PENDING_CODES } from "@/lib/verdict";
-import { ApprovalForm, AssignConfig, ConfigForm, ConfirmDelete, ContractToggle, OpeningForm, RunChecksButton, UseRowButton, type ConfigOption } from "./job-forms";
+import { ApprovalForm, AssignConfig, ConfigForm, ConfirmDelete, ContractToggle, JobDetailsForm, OpeningForm, RunChecksButton, UseRowButton, type ConfigOption } from "./job-forms";
 
 const severity: Record<Outcome, number> = { pass: 0, warn: 1, engineer: 2, fail: 3 };
 const worst = (os: Outcome[]) => os.reduce<Outcome>((w, o) => (severity[o] > severity[w] ? o : w), "pass");
@@ -280,6 +280,10 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
             <StatusBadge value={job.status} />
             <span>{job.city} {job.zip}</span>
             <span>{job.jurisdictions?.name}</span>
+            <span>{job.owner_name ? `Owner ${job.owner_name}` : "Owner not entered"}</span>
+            <Sheet title="Job details" description="The permit application asks for these. They print on the application field sheet in the package." trigger="Edit details" triggerProps={{ intent: "quiet", size: "sm", disabled: locked }}>
+              <JobDetailsForm job={job} />
+            </Sheet>
           </div>
         </div>
         {/* Phones get Run checks in the sticky bar at the bottom instead. */}

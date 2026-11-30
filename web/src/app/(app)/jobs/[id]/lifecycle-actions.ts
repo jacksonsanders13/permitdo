@@ -2,7 +2,7 @@
 
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { buildSnapshot, canonicalJson } from "@/domain/package/snapshot";
+import { buildSnapshot, canonicalJson, type DepartmentProfile } from "@/domain/package/snapshot";
 import { RULE_SET_VERSION } from "@/domain/rules/engine";
 import { done, failed, type ActionState } from "@/lib/action-state";
 import { requireCompany } from "@/lib/company";
@@ -34,18 +34,22 @@ export async function buildPackage(_: Prev, f: FormData): Promise<ActionState> {
   // The package records each engineer's letter, so they have to be in before it's built.
   if (life.engineerItems.some((e) => e.status !== "resolved")) return failed(describeError("ENGINEER_ITEMS_OPEN")!);
 
-  const [run, license, insurance] = await Promise.all([
+  const [run, license, insurance, profile] = await Promise.all([
     supabase.from("check_runs").select("id, ran_at, facts_hash").eq("id", d.latestRun!.id).single(),
     supabase.from("licenses").select("number, license_type, expires_on").eq("company_id", d.job.company_id).order("expires_on", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("insurance_certs").select("kind, expires_on, created_at").eq("company_id", d.job.company_id).order("created_at", { ascending: false }),
+    // The department's forms and checklist, as of the profile version the job was created under.
+    supabase.from("jurisdiction_profiles").select("profile").eq("id", d.job.jurisdiction_profile_id).maybeSingle<{ profile: DepartmentProfile }>(),
   ]);
   if (run.error || !run.data) return failed("Couldn't read the check results. Try again.");
+  if (profile.error) return failed("Couldn't read the building department's requirements. Try again.");
   // Latest certificate of each kind (settings keeps history).
   const latestByKind = new Map<string, { kind: string; expires_on: string }>();
   for (const i of insurance.data ?? []) if (!latestByKind.has(i.kind)) latestByKind.set(i.kind, i);
 
   const snapshot = buildSnapshot({
     job: { ...d.job, jurisdictionName: d.job.jurisdictions?.name ?? "" },
+    profile: profile.data?.profile ?? null,
     companyName,
     license: license.data ?? null,
     insurance: [...latestByKind.values()],

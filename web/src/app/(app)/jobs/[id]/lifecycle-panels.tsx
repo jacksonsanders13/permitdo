@@ -392,7 +392,7 @@ function describeAudit(a: AuditRow): string | null {
     case "jobs":
       if (op === "insert") return "Created the job";
       if (d.changed?.includes("status") && d.changed.length <= 3) return null; // status moves are shown by the events that cause them
-      if (d.changed?.some((k) => ["address_line", "city", "zip", "folio", "contract_value_cents", "contract_signed_confirmed"].includes(k))) return "Changed the job details";
+      if (d.changed?.some((k) => ["address_line", "city", "zip", "folio", "contract_value_cents", "contract_signed_confirmed", "owner_name", "owner_mailing_address"].includes(k))) return "Changed the job details";
       return null;
     case "permits":
       return op === "insert" ? "Recorded the city filing" : "Updated permit numbers";

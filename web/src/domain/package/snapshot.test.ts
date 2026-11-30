@@ -44,6 +44,49 @@ describe("buildSnapshot", () => {
   });
 });
 
+describe("application field sheet and department checklist", () => {
+  const profile = {
+    application: { form: "Building Permit Application", workType: "Window and door replacement", verified: true, notes: ["State total sq ft"] },
+    checklist: [
+      { key: "application", item: "Permit application", verified: true },
+      { key: "approvals", item: "Two copies of each NOA", verified: true },
+      { key: "noc", item: "Notice of Commencement", verified: false },
+      { key: "survey", item: "Survey", verified: false },
+    ],
+  };
+  const field = (s: ReturnType<typeof buildSnapshot>, label: string) => s.application!.fields.find((f) => f.label === label)?.value;
+
+  it("adds up window and door areas by code", () => {
+    const i = input();
+    i.openings.push({ id: "o3", mark: "D1", opening_type: "French door", width_in: 72, height_in: 80, width_text: "72", height_text: "80", unit_count: 1, required_pos_psf: 50, required_neg_psf: 60, approval_config_id: "c1" });
+    const s = buildSnapshot({ ...i, profile });
+    // 37x63 + 37.5x63 = 4693.5 sq in = 32.6 sq ft; 72x80 = 40 sq ft
+    expect(field(s, "Windows")).toBe("2, 32.6 sq ft");
+    expect(field(s, "Doors")).toBe("1, 40 sq ft");
+    expect(field(s, "Total area of openings")).toBe("72.6 sq ft");
+    expect(field(s, "Type of work")).toBe("Window and door replacement");
+  });
+
+  it("says what's missing instead of leaving blanks", () => {
+    const s = buildSnapshot(input());
+    expect(field(s, "Property owner")).toBe("Not entered");
+    expect(field(s, "Folio number")).toBe("Not entered");
+    expect(s.application!.verified).toBe(false);
+  });
+
+  it("uses the department's list, marks unverified items, and drops the NOC under $2,500", () => {
+    const s = buildSnapshot({ ...input(), profile });
+    expect(s.checklist.map((c) => c.item)).toEqual(["Permit application", "Two copies of each NOA", "Notice of Commencement", "Survey"]);
+    expect(s.checklist.find((c) => c.item === "Two copies of each NOA")).toMatchObject({ done: true, verified: true });
+    expect(s.checklist.find((c) => c.item === "Survey")).toMatchObject({ done: false, verified: false });
+    const small = input();
+    small.job.contract_value_cents = 200_000;
+    const t = buildSnapshot({ ...small, profile });
+    expect(t.checklist.some((c) => c.item.includes("Commencement"))).toBe(false);
+    expect(field(t, "Notice of Commencement")).toBe("Not needed at this job value");
+  });
+});
+
 describe("canonicalJson", () => {
   it("gives the same bytes regardless of key order or input order", () => {
     const a = input();
