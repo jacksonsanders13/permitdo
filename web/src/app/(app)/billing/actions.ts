@@ -24,7 +24,7 @@ export async function startCheckout(_: ActionState, f: FormData): Promise<Action
   }
 }
 
-export async function openPortal(_: ActionState): Promise<ActionState> {
+export async function openPortal(): Promise<ActionState> {
   const { supabase, companyId, role } = await requireCompany();
   if (role !== "qualifier") return failed(describeError("NOT_QUALIFIER")!);
   if (!stripeConfigured()) return failed("Billing isn't set up yet.");

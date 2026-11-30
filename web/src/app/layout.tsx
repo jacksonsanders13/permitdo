@@ -2,12 +2,17 @@ import type { Metadata } from "next";
 import { Instrument_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
+import { siteUrl } from "@/lib/site";
 
 const instrument = Instrument_Sans({ variable: "--font-instrument", subsets: ["latin"], axes: ["wdth"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: { default: "PermitDo", template: "%s · PermitDo" },
   description: "Permit packages for impact window and door replacements in South Florida",
+  applicationName: "PermitDo",
+  openGraph: { type: "website", siteName: "PermitDo", locale: "en_US" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

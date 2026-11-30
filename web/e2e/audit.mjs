@@ -118,6 +118,7 @@ try {
   const { data: mem } = await admin.from("members").select("company_id").eq("user_id", userId).single();
   await admin.from("licenses").update({ verified_at: new Date().toISOString() }).eq("company_id", mem.company_id);
   await page.reload();
+  await page.getByText("Text reminders").first().waitFor({ timeout: 20000 }); // past the loading skeleton
   await shot("settings-filled");
 
   // ---------------------------------------------------------------- jobs

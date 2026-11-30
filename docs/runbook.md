@@ -74,7 +74,9 @@ After any database change, check Supabase → Advisors → Security. Expected no
 **Vercel**
 
 13. Import the repo with `web` as the root directory. Add every variable from `.env.example` (production values), plus `CRON_SECRET` (any long random string). `vercel.json` schedules the reminder run daily at 12:00 UTC (8:00 a.m. Eastern).
-14. Add your domain and set `NEXT_PUBLIC_SITE_URL` to it.
+14. Add your domain and set `NEXT_PUBLIC_SITE_URL` to it. Link previews (`/opengraph-image`), `robots.txt` and `sitemap.xml` use it.
+14a. Point an uptime monitor (UptimeRobot, Better Stack; free tiers are fine) at `https://<your-domain>/api/health`. It returns 200 when the app can reach the database, 503 when it can't, and lists which optional services are configured.
+14b. Optional: set `ALERT_WEBHOOK_URL` to a Slack or Discord incoming webhook so server errors reach you. They're always in Vercel → Logs (search `server_error`).
 
 **Content and legal**
 
@@ -93,6 +95,7 @@ After any database change, check Supabase → Advisors → Security. Expected no
 - **Delete a company** (closed account, data deletion request): `npm run delete-company -- <license holder's email>` shows what will go; add `--yes` to delete it. This removes stored files too. The audit log keeps its rows.
 - **Reminders**: the daily run is idempotent. To trigger it by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/reminders`. The JSON says how many reminders went out.
 - **A customer's plan looks wrong**: check the subscription in Stripe. Re-sending the latest `customer.subscription.updated` event from Stripe's dashboard fixes the plan, since the webhook sets the state it reads from Stripe.
+- **AI spend**: each company gets `AI_DAILY_LIMIT` AI calls a day (default 60, document reads and reply drafts together; resets at midnight Eastern). Usage is in the `ai_calls` table. Keep a monthly spend limit on the Anthropic key as well.
 - **Rotate a key**: change it at the provider, update it in Vercel, then redeploy.
 
 ## 6. Tests

@@ -8,6 +8,7 @@ import { requireCompany } from "@/lib/company";
 import { approvalFields, configFields, openingFields } from "@/lib/fact-input";
 import { describeError, errorCode } from "@/lib/messages";
 import { companyEntitlements } from "@/lib/plan";
+import { claimAiCall } from "@/lib/ai/usage";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 type Prev = ActionState;
@@ -65,6 +66,7 @@ export async function readDocument(_: Prev, f: FormData): Promise<ActionState> {
   const ext = doc.storage_path.split(".").pop();
   const mime = ext === "pdf" ? "application/pdf" : ext === "png" ? "image/png" : ext === "jpg" ? "image/jpeg" : null;
   if (!mime) return failed("AI reading works on PDFs, JPGs and PNGs. Enter this one by hand.");
+  if (!(await claimAiCall(companyId, "read_document"))) return failed(describeError("AI_DAILY_LIMIT")!);
 
   let extraction: Extraction;
   try {

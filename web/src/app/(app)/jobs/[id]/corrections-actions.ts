@@ -9,6 +9,7 @@ import { todayInFlorida } from "@/lib/dates";
 import { loadJob } from "@/lib/job";
 import { describeError, describeFinding, errorCode } from "@/lib/messages";
 import { companyEntitlements } from "@/lib/plan";
+import { claimAiCall } from "@/lib/ai/usage";
 import { openingResults } from "@/lib/results";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -66,6 +67,7 @@ async function splitAndDraft(jobId: string, letterId: string, documentId: string
   if (!blob) return "";
   const ext = doc.storage_path.split(".").pop();
   const mime = ext === "pdf" ? "application/pdf" : ext === "png" ? "image/png" : "image/jpeg";
+  if (!(await claimAiCall(companyId, "draft_reply"))) return `${describeError("AI_DAILY_LIMIT")} Add the comments by hand.`;
   try {
     const split = await splitCommentLetter({ bytes: new Uint8Array(await blob.arrayBuffer()), mime });
     if (!split.comments.length) return "No comments were found in the letter. Add them by hand.";
@@ -73,8 +75,8 @@ async function splitAndDraft(jobId: string, letterId: string, documentId: string
       .from("comments")
       .insert(split.comments.map((c, i) => ({ company_id: companyId, comment_letter_id: letterId, seq: i + 1, discipline: c.discipline, body: c.body })));
     if (error) return "Couldn't save the comments. Add them by hand.";
-    const drafted = await draftMissingReplies(jobId, letterId);
-    return `Found ${split.comments.length} comment${split.comments.length === 1 ? "" : "s"} and drafted ${drafted} repl${drafted === 1 ? "y" : "ies"} for you to review.`;
+    const { drafted, capped } = await draftMissingReplies(jobId, letterId);
+    return `Found ${split.comments.length} comment${split.comments.length === 1 ? "" : "s"} and drafted ${drafted} repl${drafted === 1 ? "y" : "ies"} for you to review.${capped ? ` ${describeError("AI_DAILY_LIMIT")}` : ""}`;
   } catch (e) {
     return `The AI couldn't split the letter (${aiErrorMessage(e)}) Add the comments by hand.`;
   }
@@ -105,15 +107,16 @@ async function factLines(jobId: string): Promise<string> {
   return lines.join("\n");
 }
 
-async function draftMissingReplies(jobId: string, letterId: string): Promise<number> {
+async function draftMissingReplies(jobId: string, letterId: string): Promise<{ drafted: number; capped: boolean }> {
   const { supabase, companyId } = await requireCompany();
   const { data: comments } = await supabase.from("comments").select("id, discipline, body").eq("comment_letter_id", letterId).order("seq");
-  if (!comments?.length) return 0;
+  if (!comments?.length) return { drafted: 0, capped: false };
   const { data: existing } = await supabase.from("replies").select("comment_id").in("comment_id", comments.map((c) => c.id));
   const done = new Set((existing ?? []).map((r) => r.comment_id));
   const facts = await factLines(jobId);
   let n = 0;
   for (const c of comments.filter((x) => !done.has(x.id))) {
+    if (!(await claimAiCall(companyId, "draft_reply"))) return { drafted: n, capped: true };
     try {
       const d = await draftReply({ comment: c.body, discipline: c.discipline, facts });
       const body = d.needs_your_input && !/\[/.test(d.reply) ? `${d.reply}\n\n[Add what the reviewer asked for]` : d.reply;
@@ -126,7 +129,7 @@ async function draftMissingReplies(jobId: string, letterId: string): Promise<num
       console.error("reply draft failed", { commentId: c.id, error: e instanceof Error ? e.message : String(e) });
     }
   }
-  return n;
+  return { drafted: n, capped: false };
 }
 
 export async function draftReplies(_: Prev, f: FormData): Promise<ActionState> {
@@ -134,9 +137,10 @@ export async function draftReplies(_: Prev, f: FormData): Promise<ActionState> {
   const { supabase, companyId } = await requireCompany();
   if (!aiConfigured()) return failed(describeError("AI_NOT_CONFIGURED")!);
   if (!(await companyEntitlements(supabase, companyId)).ai) return failed(describeError("PLAN_FEATURE")!);
-  const n = await draftMissingReplies(jobId, str(f, "letter_id"));
+  const { drafted: n, capped } = await draftMissingReplies(jobId, str(f, "letter_id"));
   refresh(jobId);
-  return n ? done(`Drafted ${n} repl${n === 1 ? "y" : "ies"}. Review and edit each one.`) : failed("Nothing new to draft. Every comment already has a reply.");
+  if (capped && !n) return failed(describeError("AI_DAILY_LIMIT")!);
+  return n ? done(`Drafted ${n} repl${n === 1 ? "y" : "ies"}. Review and edit each one.${capped ? ` ${describeError("AI_DAILY_LIMIT")}` : ""}`) : failed("Nothing new to draft. Every comment already has a reply.");
 }
 
 export async function addComment(_: Prev, f: FormData): Promise<ActionState> {

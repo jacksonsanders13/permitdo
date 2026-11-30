@@ -14,7 +14,6 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 
 type Prev = ActionState;
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const num = (f: FormData, k: string) => (str(f, k) === "" ? NaN : Number(str(f, k)));
 const fail = (err: { message?: string; code?: string } | null, fallback: string) => failed(describeError(errorCode(err)) ?? fallback);
 const refresh = (jobId: string) => revalidatePath(`/jobs/${jobId}`);
 
