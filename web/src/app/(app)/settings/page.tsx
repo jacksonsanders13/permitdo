@@ -32,7 +32,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const today = todayInFlorida();
   const isQualifier = role === "qualifier";
   const license = licenses.data[0] ?? null;
-  // Show the latest certificate of each kind; older ones are replaced, not failures (UTA re-test R-10).
+  // Show the latest certificate of each kind; older ones are replaced, not failures.
   const latestByKind = [...new Map(insurance.data.map((i) => [i.kind, i])).values()];
   const replaced = insurance.data.length - latestByKind.length;
   const setUp = !!license && latestByKind.some((i) => i.kind === "general_liability");

@@ -1,5 +1,5 @@
 /**
- * Landing hero visual (unslop pass 2): a front elevation drawn like an architect's plan sheet.
+ * Landing hero visual: a front elevation drawn like an architect's plan sheet.
  * Black ink lines on white, every opening tagged with PermitDo's plan-sheet tags (signature), and
  * one red revision cloud around the window that fails, with the reason as a callout. No colour
  * fields, no gradients: the only colour is the one red mark that means something.

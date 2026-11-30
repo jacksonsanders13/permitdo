@@ -5,7 +5,7 @@ const verdict: Record<Outcome, { label: string; cls: string; dot: string }> = {
   pass: { label: "Pass", cls: "bg-pass-bg text-pass-ink", dot: "bg-pass" },
   fail: { label: "Fail", cls: "bg-fail-bg text-fail-ink", dot: "bg-fail" },
   engineer: { label: "Engineer", cls: "bg-eng-bg text-eng-ink", dot: "bg-eng" },
-  // "Review", not "Check": "Check" read like the "Run checks" command (UTA FRC-008).
+  // "Review", not "Check": "Check" read like the "Run checks" command.
   warn: { label: "Review", cls: "bg-eng-bg text-eng-ink", dot: "bg-eng" },
 };
 

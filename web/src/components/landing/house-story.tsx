@@ -7,7 +7,7 @@ import { PlanElevation } from "./plan-elevation";
 import { StartForm } from "./start-form";
 
 /*
- * The landing page's one big moment (impeccable overdrive, owner's pick "House builds itself").
+ * The landing page's one big moment: the house builds itself.
  * A real-time 3D house on deep navy that tells the product's story as you scroll:
  *   load      walls rise, roof settles (entrance, plays once)
  *   scroll 1  the windows and door slide into their openings, each with its plan-sheet tag
@@ -179,7 +179,7 @@ export function HouseStory() {
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
       scene.add(ground);
-      // A quiet site-plan grid in the navy ramp (unslop: no glowing coloured grid, no colour wash).
+      // A quiet site-plan grid in the navy ramp. No glow, no colour wash.
       const grid = new THREE.GridHelper(200, 100, 0x34445e, 0x223049);
       (grid.material as T.Material).transparent = true;
       (grid.material as T.Material).opacity = 0.5;
@@ -384,7 +384,7 @@ export function HouseStory() {
       };
 
       const frame = (now: number) => {
-        // The entrance finishes the house on load (critique: the first frame must already look built):
+        // The entrance finishes the house on load (the first frame must already look built):
         // walls rise, the roof settles, then the windows and door drop in, lit warm from inside.
         const intro = isReduced ? 1 : clamp((now - start) / 2600);
         const pTarget = isReduced ? REDUCED_P : scrollP();

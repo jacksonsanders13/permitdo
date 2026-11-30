@@ -22,7 +22,7 @@ export function approvalFields(get: (k: string) => unknown): Parsed {
   if (!number) return { error: "Enter the approval number." };
   const expires = s(get("expires_on"));
   if (expires && !/^\d{4}-\d{2}-\d{2}$/.test(expires)) return { error: "Enter the expiration date as a date." };
-  // Every Miami-Dade NOA has an expiration date; leaving it blank guarantees a failed check (UTA FRC-003).
+  // Every Miami-Dade NOA has an expiration date; leaving it blank guarantees a failed check.
   if (source === "miami_dade_noa" && !expires) return { error: "Enter the NOA's expiration date. It's on the first page of the NOA." };
   const edition = n(get("code_edition_year"));
   return {

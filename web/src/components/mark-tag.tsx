@@ -1,5 +1,5 @@
 /**
- * Signature detail (unslop direction): an opening's mark drawn the way architectural plans tag it.
+ * Signature detail: an opening's mark drawn the way architectural plans tag it.
  * Windows get a hexagon, doors get a circle. Used wherever a mark names an opening, and nowhere else.
  */
 export const isDoorMark = (mark: string, type = "") => mark.startsWith("D") || /door/i.test(type);

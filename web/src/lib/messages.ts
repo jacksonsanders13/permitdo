@@ -120,7 +120,7 @@ const errorText: Record<string, string> = {
 
 /**
  * Plain-language text for a known code, or null so the caller's own specific fallback
- * ("Couldn't add the opening.") is shown. Never shows raw codes to users (UTA FRC-002).
+ * ("Couldn't add the opening.") is shown. Never shows raw codes to users.
  */
 export function describeError(code: string | undefined): string | null {
   if (!code) return null;

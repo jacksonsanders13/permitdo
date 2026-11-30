@@ -1,6 +1,6 @@
 /**
  * One job-level verdict, used by the page headline AND the "Run checks" toast so they can never
- * disagree (UTA re-test R-01/R-02/R-03).
+ * disagree.
  * - Blockers (failed or engineer openings, package fails) → "Not ready".
  * - License verification is PermitDo's job: pending, never counted as something to fix.
  * - "Review" items are named but don't block.

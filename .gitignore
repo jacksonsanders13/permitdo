@@ -7,3 +7,12 @@ node_modules/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# local tooling, not part of the app
+.claude/
+.uta/
+PRODUCT.md
+domain.md
+web/AGENTS.md
+web/CLAUDE.md
+web/e2e-shots/

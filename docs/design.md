@@ -28,19 +28,18 @@ Verdict colours appear **only** where a check result is shown. Actions are indig
 ## Logo ("Queue")
 A permit checklist with the last item being checked off: three rounded bars, the third short, finished by a check mark. Indigo on light backgrounds; light indigo `#8B85F0` with a white wordmark on dark ones. The wordmark is bold with tight tracking (−0.03em). It lives in code as `web/src/components/brand.tsx`, with the browser-tab icon in `web/src/app/icon.svg`.
 
-## Signature (unslop pass, 2026-11-29)
+## Signature
 **Window marks as plan-sheet tags.** Every opening mark (W1, D2) is drawn the way architectural plans tag openings: a hexagon for windows and a circle for doors (`components/mark-tag.tsx`, plus the tags inside the elevation SVG). Use it wherever a mark names an opening, and nowhere else.
 
-## Rules added in the unslop polish pass
-Polished with [unslop](https://heydamir.design/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), CC BY 4.0.
+## Polish rules
 - **Type scale:** 40 / 22 / 18 / 15 / 13 / 12 only. `text-sm` is redefined as 13px. Negative tracking only on the 32–40px titles. Body is 15px, labels are 13px, hints and meta are 12px.
 - **Panels:** `components/ui/panel.tsx` holds the one Panel (16px radius), the one PanelHeader (56px tall, 20px sides), the one empty state (`py-8`), and the one Notice (info = brand tint, error = fail tint). Grids use `items-start`, so panels never stretch into empty space.
 - **One primary per screen.** The setup strip owns the primary button while it's showing; panel headers are always secondary.
 - **Verdict colours stay in results.** Actions are indigo or neutral. Delete only turns red on the confirming click (`intent="danger"`). Finished setup steps use ink, not green. The developer box is neutral.
-- **Stale results keep full contrast** and are marked with a dashed outline plus "From the last check", never by fading. No side stripes on boxes (impeccable craft floor); the active nav item uses a small leading dot.
+- **Stale results keep full contrast** and are marked with a dashed outline plus "From the last check", never by fading. No side stripes on boxes; the active nav item uses a small leading dot.
 - **Touch targets:** buttons, nav links and the rating-row picker are 44px tall on touch screens (`pointer-coarse:`), compact with a mouse.
 
-## Job page after a check (impeccable critique, 2026-11-29)
+## Job page after a check
 - The setup strip guides a job only until its first check. After that, the verdict's **numbered to-fix list** is the to-do list: one line per blocker, in contractor terms, each linking to its row; the contract item carries its own button. Review notes sit on a quieter line below.
 - One contract control on screen at a time (strip, to-fix list, or Permit package).
 - The rating-row picker groups rows by NOA, shows size and psf in every option, marks rows that fit the opening "(fits W2)" as a picking aid, and shows the chosen row's numbers underneath (each figure kept whole on one line). Keyboard changes save on Enter or blur, not on every arrow press.
@@ -56,8 +55,8 @@ Polished with [unslop](https://heydamir.design/unslop) by Damir Sokolovsky ([@he
 ## Landing page (2026-11-29)
 Brief: first "Lovable-esque", then (owner, same day) "way too much white" and "make contractors say wow, this is a cool professional website". The landing page is a Persuade surface, so it gets full ambition; the app stays calm.
 - **Ground:** deep navy `--night` #0B1422 for the hero, the story and the close; one light band (`--ground`) with rounded top for the details. The app keeps its light screens.
-- **The moment (impeccable overdrive, owner's pick "House builds itself"):** `components/landing/house-story.tsx`, a real-time Three.js house in a 440vh scroll section with a sticky stage. On load the walls rise and the roof settles. Scrolling: the windows and door slide in with their plan-sheet tags (DOM overlays pinned to the 3D points) → an indigo scan beam sweeps the facade and each opening glows pass green or fail red → the camera closes in on W2 with the callout "Rated −70 psf, needs −72" → W2 is swapped (glass flash) and passes, "Rated −80 psf". Four step captions carry How it works. Same facts as the sample job.
-- **First frame (impeccable critique 2):** the load entrance finishes the house (walls, roof, then the windows and door drop in), glass lit warm from inside at dusk, a tiled roof and rounded hedges. A cue says "Scroll to watch it check a house" with a "Skip to the result" link; the steps are always in an sr-only list. Fog follows the camera distance (a fixed fog dimmed the house on phones), and on phones the picture is offset down into the space under the copy.
+- **The moment (the house builds itself):** `components/landing/house-story.tsx`, a real-time Three.js house in a 440vh scroll section with a sticky stage. On load the walls rise and the roof settles. Scrolling: the windows and door slide in with their plan-sheet tags (DOM overlays pinned to the 3D points) → an indigo scan beam sweeps the facade and each opening glows pass green or fail red → the camera closes in on W2 with the callout "Rated −70 psf, needs −72" → W2 is swapped (glass flash) and passes, "Rated −80 psf". Four step captions carry How it works. Same facts as the sample job.
+- **First frame:** the load entrance finishes the house (walls, roof, then the windows and door drop in), glass lit warm from inside at dusk, a tiled roof and rounded hedges. A cue says "Scroll to watch it check a house" with a "Skip to the result" link; the steps are always in an sr-only list. Fog follows the camera distance (a fixed fog dimmed the house on phones), and on phones the picture is offset down into the space under the copy.
 - **Calm motion rules for the 3D:** satin glass (mirror glass flashed as the camera swung), colours ease and never switch, W2's glow is steady, callouts appear only when the camera is still and stay on screen. No idle drift, no pointer parallax.
 - **Close:** the hero's address input again, and the ink house draws itself in when it scrolls into view, then each window's glass fills green in turn (`draw-on-view.tsx`, `[data-draw]` styles in globals.css).
 - **Performance and fallbacks:** three.js is imported only inside that component (lazy chunk). Pixel ratio capped (1.5 on phones), shadows off on phones, rendering pauses off-screen; about 60 fps in testing. No WebGL → the ink plan-sheet drawing recoloured for navy; reduced motion → one still frame (W2 failing) and the four steps as a list, no scroll sequence.

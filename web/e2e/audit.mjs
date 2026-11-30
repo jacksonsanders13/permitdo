@@ -206,7 +206,7 @@ try {
   await sheet().locator('[name="required_neg_psf"]').fill("40");
   await sheet().locator('[name="approval_config_id"]').selectOption({ index: 1 }); // required when several rows exist
   await sheet().getByRole("button", { name: "Add opening" }).click();
-  // the error shows inside the sheet and the typed values survive (UTA FRC-002)
+  // the error shows inside the sheet and the typed values survive
   try {
     await sheet().getByRole("alert").filter({ hasText: "W1 is already on this job" }).waitFor({ timeout: 15000 });
   } catch {

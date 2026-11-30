@@ -174,7 +174,7 @@ export async function runChecks(_: Prev, f: FormData): Promise<ActionState> {
   const { supabase } = await requireCompany();
   const loaded = await loadJob(supabase, jobId);
   if (!loaded) return failed(describeError("NOT_FOUND")!);
-  // Nothing meaningful to check yet (UTA FRC-009): say what's missing instead of recording an empty run.
+  // Nothing meaningful to check yet: say what's missing instead of recording an empty run.
   if (loaded.configs.length === 0) return failed("Add a product approval and its rating row first.");
   if (loaded.openings.length === 0) return failed("Add at least one window or door first.");
   let admin;

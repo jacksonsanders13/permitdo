@@ -10,7 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { Outcome } from "@/domain/rules/types";
 
 /*
- * Landing page. Direction (frontend-design + unslop, impeccable critique and overdrive, 2026-11-29):
+ * Landing page. Direction:
  *  Product   PermitDo checks every window and door on a South Florida replacement permit against its NOA.
  *  Character exact, plain-spoken, sturdy, and on this page impressive: the owner wants contractors to
  *            think "wow, this is a cool professional website".

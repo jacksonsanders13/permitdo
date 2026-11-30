@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
-/* PermitDo tokens: see docs/design.md. Verdict colours are for check results only.
-   Polish pass with unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. */
+/* PermitDo tokens: see docs/design.md. Verdict colours are for check results only. */
 :root {
   --ground: #f5f6f8;
   --surface: #ffffff;
@@ -29,7 +28,7 @@
   --rail: #0f1a2a;
   --night: #0b1422; /* landing page ground (owner: "too much white"); the 3D scene's clear colour */
   --rail-ink: #c3ccd8;
-  /* One easing curve for everything (unslop motion pass). */
+  /* One easing curve for everything. */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 

@@ -143,7 +143,7 @@ export interface OpeningInitial {
 
 export function OpeningForm({ jobId, configs, initial }: { jobId: string; configs: ConfigOption[]; initial?: OpeningInitial }) {
   const v = initial;
-  // Default rating row (UTA re-test R-04): the only one if there's one; a required choice if there are several.
+  // Default rating row: the only one if there's one; a required choice if there are several.
   const rowDefault = v ? (v.approval_config_id ?? "") : configs.length === 1 ? configs[0].id : "";
   const mustChoose = !v && configs.length > 1;
   return (
@@ -209,7 +209,7 @@ export function ApprovalForm({ jobId, initial }: { jobId: string; initial?: Appr
       <Field label="Code edition" hint="Florida Building Code year on page 1. Without it, results show Review"><Input name="code_edition_year" type="number" min="2001" max="2100" defaultValue={v?.code_edition_year ?? undefined} /></Field>
       <Field label="Manufacturer"><Input name="manufacturer" defaultValue={v?.manufacturer ?? undefined} /></Field>
       <Field label="Product"><Input name="product_name" defaultValue={v?.product_name ?? undefined} /></Field>
-      {/* Not pre-ticked: the contractor must confirm it from the document (UTA FRC-003). */}
+      {/* Not pre-ticked: the contractor must confirm it from the document. */}
       <Checkbox name="hvhz_approved" label="Approved for the High-Velocity Hurricane Zone (see page 1)" defaultChecked={v?.hvhz_approved ?? false} className="col-span-2" />
       <SubmitButton size="lg" className="col-span-2 mt-2" pendingText="Saving…">{v ? "Save approval" : "Add approval"}</SubmitButton>
     </ActionForm>
@@ -320,7 +320,7 @@ function RowSelect({ mark, current, configs, meets, disabled }: { mark: string; 
 }
 
 /**
- * Two-step delete (UTA FRC-001): the first click asks, naming anything else that will change.
+ * Two-step delete: the first click asks, naming anything else that will change.
  * Neutral until armed; red only at the moment of confirming (design.md: verdict colours are for results).
  */
 export function ConfirmDelete({ jobId, table, rowId, label, consequence, disabled }: { jobId: string; table: string; rowId: string; label: string; consequence?: string; disabled?: boolean }) {

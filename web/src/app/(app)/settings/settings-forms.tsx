@@ -47,7 +47,7 @@ export function SmsForm({ phone, optedIn }: { phone: string | null; optedIn: boo
   );
 }
 
-/** Prefilled with the current license so changing one field can't silently reset the others (UTA re-test R-11). */
+/** Prefilled with the current license so changing one field can't silently reset the others. */
 export function LicenseForm({ current }: { current: { number: string; license_type: string; expires_on: string } | null }) {
   return (
     <ActionForm action={saveLicense} className="grid grid-cols-2 gap-4">
