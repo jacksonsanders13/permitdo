@@ -1,7 +1,8 @@
 import { PlanCards } from "@/components/plan-cards";
 import { Notice } from "@/components/ui/panel";
+import { PERMIT_PRICE, PRO_MONTHLY_PERMITS } from "@/domain/plans";
 import { requireCompany } from "@/lib/company";
-import { companyEntitlements, jobsThisMonth } from "@/lib/plan";
+import { companyEntitlements, proPermitsThisMonth } from "@/lib/plan";
 import { stripeConfigured } from "@/lib/stripe";
 import { ChoosePlanButton, ManageBillingButton } from "./billing-forms";
 
@@ -13,24 +14,28 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
   const { supabase, companyId, role } = await requireCompany();
   const [plan, used, company] = await Promise.all([
     companyEntitlements(supabase, companyId),
-    jobsThisMonth(supabase, companyId),
+    proPermitsThisMonth(supabase, companyId),
     supabase.from("companies").select("plan, plan_status, stripe_customer_id").eq("id", companyId).single(),
   ]);
   const isQualifier = role === "qualifier";
-  const paid = company.data?.plan && company.data.plan !== "trial" ? company.data.plan : null;
+  const status = company.data?.plan_status;
+  const canceledPro = company.data?.plan === "contractor_pro" && status === "canceled";
+
+  let summary: string;
+  if (plan.pro) {
+    summary = `You're on Contractor Pro. ${used} of ${PRO_MONTHLY_PERMITS} permits used this month${used >= PRO_MONTHLY_PERMITS ? `, so extra ones are $${PERMIT_PRICE} each until the 1st` : ""}.`;
+    if (status === "past_due") summary += " Your last payment didn't go through; update your card to keep your plan.";
+  } else if (canceledPro) {
+    summary = `Your Contractor Pro plan has ended, so permits are $${PERMIT_PRICE} each. Your jobs and permits stay available.`;
+  } else {
+    summary = `You're paying as you go: $${PERMIT_PRICE} for each permit you download. Filling in forms and checking jobs is free.`;
+  }
 
   return (
     <div className="flex max-w-[1100px] flex-col gap-6">
       <div>
         <h1 className="display text-[40px]">Billing</h1>
-        <p className="mt-2 text-ink-2">
-          {plan.isTrial
-            ? plan.active
-              ? `You're on a free trial of Pro, ${plan.trialDaysLeft} day${plan.trialDaysLeft === 1 ? "" : "s"} left.`
-              : "Your free trial has ended. Choose a plan to start new jobs. Your existing jobs stay available."
-            : `You're on ${plan.plan.name}${company.data?.plan_status === "past_due" ? ". Your last payment didn't go through; update your card to keep your plan." : company.data?.plan_status === "canceled" ? ", which has ended. Choose a plan to start new jobs." : "."}`}
-          {plan.jobsPerMonth !== null ? ` ${used} of ${plan.jobsPerMonth} new jobs used this month.` : ""}
-        </p>
+        <p className="mt-2 max-w-2xl text-ink-2">{summary}</p>
       </div>
       {checkout === "success" ? <Notice>Thanks. Your plan updates here within a minute.</Notice> : null}
       {checkout === "canceled" ? <Notice>Checkout was canceled. Nothing was charged.</Notice> : null}
@@ -39,17 +44,21 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
 
       <div className="py-3">
         <PlanCards
-          current={paid && company.data?.plan_status !== "canceled" ? (paid as "starter" | "pro" | "business") : null}
+          current={plan.pro ? "contractor_pro" : "payg"}
           action={(p) =>
-            isQualifier && stripeConfigured() ? (
-              <ChoosePlanButton plan={p.id} label={paid ? `Switch to ${p.name}` : `Choose ${p.name}`} primary={!!p.highlight} />
-            ) : (
+            p.id === "contractor_pro" && isQualifier && stripeConfigured() ? (
+              <ChoosePlanButton plan={p.id} label="Switch to Contractor Pro" primary />
+            ) : p.id === "contractor_pro" ? (
               <span className="text-sm text-ink-2">${p.priceMonthly} a month</span>
+            ) : (
+              <span className="text-sm text-ink-2">Cancel Contractor Pro under Manage billing to go back to this</span>
             )
           }
         />
       </div>
-      <p className="text-xs text-ink-2">Prices in US dollars, billed monthly. Cancel anytime from the billing page; your plan runs to the end of the month you paid for. Changing plans is prorated by Stripe.</p>
+      <p className="text-xs text-ink-2">
+        Prices in US dollars. A permit is one finished download: a filled form, or a job&apos;s approved package. Downloading the same one again is free. Contractor Pro is billed monthly and can be canceled anytime; it runs to the end of the month you paid for.
+      </p>
 
       {isQualifier && company.data?.stripe_customer_id && stripeConfigured() ? (
         <div>

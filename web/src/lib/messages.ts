@@ -112,8 +112,8 @@ const errorText: Record<string, string> = {
   CANNOT_REMOVE_QUALIFIER: "The license holder can't be removed.",
   // plans
   PLAN_LIMIT: "Your plan's job limit for this month is reached. Upgrade under Billing to start more jobs.",
-  PLAN_INACTIVE: "Your trial or plan has ended. Choose a plan under Billing to start new jobs. Your existing jobs stay available.",
-  PLAN_FEATURE: "That's included in the Pro and Business plans.",
+  PLAN_INACTIVE: "Your plan has ended. Choose a plan under Billing. Your existing jobs stay available.",
+  PLAN_FEATURE: "That's included in Contractor Pro.",
   AI_NOT_CONFIGURED: "AI reading isn't set up yet. Enter the values by hand for now.",
   EMAIL_NOT_CONFIGURED: "Email sending isn't set up yet.",
 };

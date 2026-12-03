@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { renderPackagePdf } from "@/domain/package/pdf";
 import type { PackageRow } from "@/lib/lifecycle";
+import { permitPaid } from "@/lib/permits";
 import { supabaseServer } from "@/lib/supabase/server";
 
 /**
@@ -12,6 +13,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/jobs/[id]/package/[
   const supabase = await supabaseServer();
   const { data: pkg } = await supabase.from("package_versions").select("*").eq("id", pkgId).eq("job_id", id).maybeSingle<PackageRow & { company_id: string }>();
   if (!pkg) return new NextResponse("Not found", { status: 404 });
+  // The approved package is the permit: it downloads once paid for. Drafts and voided ones stay free (they say DO NOT FILE).
+  if (pkg.status === "approved" && !(await permitPaid(supabase, { type: "job", id }))) return new NextResponse("Unlock this permit on the job page first.", { status: 402 });
 
   let approvedByName: string | null = null;
   if (pkg.approved_by) {

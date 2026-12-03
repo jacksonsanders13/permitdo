@@ -41,7 +41,7 @@ export default function TermsPage() {
       <p>Your company owns the jobs, documents and results it puts into PermitDo. We use them only to provide the service, as described in the Privacy Policy. Each company&apos;s data is kept separate from every other company&apos;s.</p>
 
       <h2>Plans and payment</h2>
-      <p>New companies start with a free trial. Paid plans are billed monthly in advance through Stripe and renew until canceled. You can cancel anytime; your plan stays active until the end of the period you paid for. Plan limits only stop new jobs; you keep access to your existing jobs. We may change prices with at least 30 days&apos; notice.</p>
+      <p>Creating jobs, running checks and filling in forms is free. You pay for a permit when you download it: either a one-time charge per permit, or the Contractor Pro subscription, which includes a set number of permits each calendar month (Florida time) and charges the per-permit price for any beyond that. A permit, once paid for, can be downloaded again at no charge. Payments go through Stripe. Contractor Pro is billed monthly in advance and renews until canceled; you can cancel anytime, and it stays active until the end of the period you paid for. Unused permits don&apos;t roll over. You keep access to your jobs and forms whatever your plan. We may change prices with at least 30 days&apos; notice.</p>
 
       <h2>Availability and changes</h2>
       <p>We work to keep PermitDo available and accurate, but it is provided &ldquo;as is&rdquo; without warranties of any kind, to the extent the law allows. Rules and building codes change; we update the rule set as we learn of changes, and each package records the rule set version it was checked with.</p>

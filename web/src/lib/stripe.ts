@@ -3,20 +3,39 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { PlanId, PlanStatus } from "@/domain/plans";
 
 /**
- * Stripe over its REST API (hosted Checkout for subscriptions, the hosted billing portal, and
- * signed webhooks). PermitDo never sees card details. Configured by env:
- * STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_STARTER / _PRO / _BUSINESS.
+ * Stripe over its REST API (hosted Checkout for the subscription and for single permits, the hosted
+ * billing portal, and signed webhooks). PermitDo never sees card details. Configured by env:
+ * STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_CONTRACTOR_PRO (monthly) and
+ * STRIPE_PRICE_PERMIT (one-time, $39).
  */
 const API = "https://api.stripe.com/v1";
 const site = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
-export const PRICE_ENV: Record<Exclude<PlanId, "trial">, string> = { starter: "STRIPE_PRICE_STARTER", pro: "STRIPE_PRICE_PRO", business: "STRIPE_PRICE_BUSINESS" };
-export const stripeConfigured = () => !!process.env.STRIPE_SECRET_KEY && Object.values(PRICE_ENV).every((k) => !!process.env[k]);
+export const stripeConfigured = () => !!process.env.STRIPE_SECRET_KEY && !!process.env.STRIPE_PRICE_CONTRACTOR_PRO && !!process.env.STRIPE_PRICE_PERMIT;
 
-export function planForPrice(priceId: string | null | undefined): Exclude<PlanId, "trial"> | null {
-  if (!priceId) return null;
-  for (const [plan, env] of Object.entries(PRICE_ENV)) if (process.env[env] === priceId) return plan as Exclude<PlanId, "trial">;
-  return null;
+/** The plan a subscription's price stands for. Only Contractor Pro is a subscription. */
+export function planForPrice(priceId: string | null | undefined): PlanId | null {
+  return priceId && priceId === process.env.STRIPE_PRICE_CONTRACTOR_PRO ? "contractor_pro" : null;
+}
+
+export type PermitSubject = { type: "fill" | "job"; id: string };
+
+/** One-time checkout for a single permit. The webhook records the payment; the return URL only shows it. */
+export async function createPermitCheckout(input: { companyId: string; subject: PermitSubject; customerId: string | null; email: string | undefined; returnPath: string }) {
+  const back = `${site()}${input.returnPath}`;
+  const sep = back.includes("?") ? "&" : "?";
+  const session = await stripe<{ url: string }>("/checkout/sessions", {
+    mode: "payment",
+    line_items: { 0: { price: process.env.STRIPE_PRICE_PERMIT, quantity: 1 } },
+    success_url: `${back}${sep}paid=1`,
+    cancel_url: back,
+    client_reference_id: input.companyId,
+    customer: input.customerId ?? undefined,
+    customer_email: input.customerId ? undefined : input.email,
+    metadata: { company_id: input.companyId, permit_subject_type: input.subject.type, permit_subject_id: input.subject.id },
+    payment_intent_data: { metadata: { company_id: input.companyId, permit_subject_type: input.subject.type, permit_subject_id: input.subject.id } },
+  });
+  return session.url;
 }
 
 export function statusFromStripe(s: string): PlanStatus | null {
@@ -49,10 +68,10 @@ async function stripe<T>(path: string, body?: Record<string, unknown>, method = 
   return json;
 }
 
-export async function createCheckout(input: { companyId: string; plan: Exclude<PlanId, "trial">; customerId: string | null; email: string | undefined }) {
+export async function createCheckout(input: { companyId: string; customerId: string | null; email: string | undefined }) {
   const session = await stripe<{ url: string }>("/checkout/sessions", {
     mode: "subscription",
-    line_items: { 0: { price: process.env[PRICE_ENV[input.plan]], quantity: 1 } },
+    line_items: { 0: { price: process.env.STRIPE_PRICE_CONTRACTOR_PRO, quantity: 1 } },
     success_url: `${site()}/billing?checkout=success`,
     cancel_url: `${site()}/billing?checkout=canceled`,
     client_reference_id: input.companyId,

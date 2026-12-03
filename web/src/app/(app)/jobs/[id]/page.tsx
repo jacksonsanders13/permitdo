@@ -15,7 +15,11 @@ import { describeFinding, describeFix } from "@/lib/messages";
 import { supabaseServer } from "@/lib/supabase/server";
 import { aiConfigured } from "@/lib/ai/client";
 import { loadLifecycle } from "@/lib/lifecycle";
-import { companyEntitlements } from "@/lib/plan";
+import { companyEntitlements, proPermitsThisMonth } from "@/lib/plan";
+import { permitPaid } from "@/lib/permits";
+import { permitPriceLabel } from "@/domain/plans";
+import { formFor } from "@/domain/forms/application";
+import { StartBuiltin } from "../../fill/start";
 import { ActivityPanel, CityPanel, DocumentsPanel, EngineerPanel, PackagePanel, ProposalsPanel } from "./lifecycle-panels";
 import { jobVerdict, packageBlocker, PENDING_CODES } from "@/lib/verdict";
 import { ApprovalForm, AssignConfig, ConfigForm, ConfirmDelete, ContractToggle, JobDetailsForm, OpeningForm, RunChecksButton, UseRowButton, type ConfigOption } from "./job-forms";
@@ -85,17 +89,20 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const data = await loadJob(supabase, id);
   if (!data) notFound();
   const { job, approvals, configs, openings, latestRun, findings } = data;
-  const [life, plan, members] = await Promise.all([
+  const [life, plan, members, jobPaid, proUsed] = await Promise.all([
     loadLifecycle(supabase, id),
     companyEntitlements(supabase, companyId),
     supabase.rpc("company_members", { p_company: companyId }),
+    permitPaid(supabase, { type: "job", id }),
+    proPermitsThisMonth(supabase, companyId),
   ]);
+  const voiceForm = formFor(job.jurisdictions?.code ?? "");
   const isQualifier = role === "qualifier";
   const memberNames = new Map(((members.data ?? []) as { user_id: string; email: string }[]).map((m) => [m.user_id, m.email]));
   // Documents can still be added after filing (comment letters, engineer letters); only closed jobs are read-only.
   const docsLocked = ["closed", "cancelled"].includes(job.status);
   const aiReady = aiConfigured() && plan.ai;
-  const aiNote = !plan.ai ? "AI reading is included in Pro and Business." : !aiConfigured() ? "AI reading isn't set up on this server yet, so enter values by hand." : null;
+  const aiNote = !aiConfigured() ? "AI reading isn't set up on this server yet, so enter values by hand." : null;
 
   const locked = ["approved", "filed", "issued", "closed", "cancelled"].includes(job.status);
   const today = todayInFlorida();
@@ -286,6 +293,11 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
               <JobDetailsForm job={job} />
             </Sheet>
           </div>
+          {voiceForm ? (
+            <div className="mt-3">
+              <StartBuiltin formId={voiceForm.id} jobId={job.id} label="Fill the application by voice" />
+            </div>
+          ) : null}
         </div>
         {/* Phones get Run checks in the sticky bar at the bottom instead. */}
         {runChecks("hidden flex-col items-end gap-1 md:flex")}
@@ -374,7 +386,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
       {/* after the checks, in the order the work happens */}
       <ProposalsPanel jobId={job.id} life={life} locked={locked} />
       <EngineerPanel jobId={job.id} companyId={companyId} life={life} marks={markById} isQualifier={isQualifier} locked={locked} />
-      <PackagePanel jobId={job.id} jobStatus={job.status} jobVersion={job.version} life={life} canBuild={canBuild} buildBlocker={buildBlocker} isQualifier={isQualifier} today={today} />
+      <PackagePanel jobId={job.id} jobStatus={job.status} jobVersion={job.version} life={life} canBuild={canBuild} buildBlocker={buildBlocker} isQualifier={isQualifier} today={today} permitPaid={jobPaid} priceLabel={permitPriceLabel(plan, proUsed)} />
       <CityPanel jobId={job.id} companyId={companyId} jobStatus={job.status} life={life} isQualifier={isQualifier} today={today} aiDrafts={aiReady} />
 
       {/* The openings table gets the full width until there is room for a side column (2xl). */}

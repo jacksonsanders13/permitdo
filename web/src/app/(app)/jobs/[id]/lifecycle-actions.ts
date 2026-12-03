@@ -12,11 +12,28 @@ import { describeError, errorCode } from "@/lib/messages";
 import { checksCurrent, openingResults, reviewNotes } from "@/lib/results";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { todayInFlorida } from "@/lib/dates";
+import { unlockPermit } from "@/lib/permits";
 
 type Prev = ActionState;
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const fail = (err: { message?: string; code?: string } | null, fallback: string) => failed(describeError(errorCode(err)) ?? fallback);
 const refresh = (jobId: string) => revalidatePath(`/jobs/${jobId}`);
+
+// ---------------------------------------------------------------- permit (what's paid for)
+
+/** Unlock this job's approved package downloads: one Contractor Pro permit, or a $39 Stripe checkout. */
+export async function unlockJobPermit(_: Prev, f: FormData): Promise<ActionState> {
+  const jobId = str(f, "job_id");
+  const { supabase, companyId } = await requireCompany();
+  const { data: pkg } = await supabase.from("package_versions").select("id").eq("job_id", jobId).eq("status", "approved").limit(1).maybeSingle();
+  if (!pkg) return failed("Approve the package first.");
+  const { data: me } = await supabase.auth.getUser();
+  const r = await unlockPermit({ companyId, subject: { type: "job", id: jobId }, returnPath: `/jobs/${jobId}`, email: me.user?.email });
+  if (r.kind === "unavailable") return failed(r.message);
+  if (r.kind === "checkout") return done(undefined, r.url, true);
+  refresh(jobId);
+  return done("Package unlocked. Download it below.");
+}
 
 // ---------------------------------------------------------------- package
 

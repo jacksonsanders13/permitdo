@@ -6,8 +6,7 @@ import { describeError } from "@/lib/messages";
 import { createCheckout, createPortal, stripeConfigured } from "@/lib/stripe";
 
 export async function startCheckout(_: ActionState, f: FormData): Promise<ActionState> {
-  const plan = String(f.get("plan") ?? "");
-  if (plan !== "starter" && plan !== "pro" && plan !== "business") return failed("Pick a plan.");
+  if (String(f.get("plan") ?? "") !== "contractor_pro") return failed("Pick a plan.");
   const { supabase, companyId, role } = await requireCompany();
   if (role !== "qualifier") return failed(describeError("NOT_QUALIFIER")!);
   if (!stripeConfigured()) return failed("Billing isn't set up yet. Contact PermitDo to start a plan.");
@@ -16,7 +15,7 @@ export async function startCheckout(_: ActionState, f: FormData): Promise<Action
     supabase.auth.getUser(),
   ]);
   try {
-    const url = await createCheckout({ companyId, plan, customerId: company?.stripe_customer_id ?? null, email: me.user?.email });
+    const url = await createCheckout({ companyId, customerId: company?.stripe_customer_id ?? null, email: me.user?.email });
     return done(undefined, url, true);
   } catch (e) {
     console.error("checkout failed", e instanceof Error ? e.message : e);

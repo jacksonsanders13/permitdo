@@ -60,8 +60,8 @@ After any database change, check Supabase → Advisors → Security. Expected no
 
 **Stripe** (start with test mode, then repeat in live mode)
 
-9. Create one product with three monthly prices: Starter $79, Pro $149, Business $349. Put the price ids in `STRIPE_PRICE_STARTER`, `_PRO` and `_BUSINESS`.
-10. Developers → Webhooks: add `https://<your-domain>/api/stripe/webhook` for `checkout.session.completed` and `customer.subscription.created`, `.updated` and `.deleted`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+9. Create two prices: **Contractor Pro**, $99 monthly (recurring), and **Permit**, $39 one-time. Put their ids in `STRIPE_PRICE_CONTRACTOR_PRO` and `STRIPE_PRICE_PERMIT`. Pricing rules live in `web/src/domain/plans.ts` (Pro covers 100 permits a month, Florida time; the database counts them in `claim_permit`).
+10. Developers → Webhooks: add `https://<your-domain>/api/stripe/webhook` for `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `customer.subscription.created`, `.updated` and `.deleted`. The checkout events record single $39 permits; the subscription events keep Contractor Pro in step. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
 11. Settings → Billing → Customer portal: allow cancel (at period end), switching between the three prices, and updating payment methods. The Billing page promises these.
 
 **Twilio** (optional, for text reminders)
@@ -96,6 +96,7 @@ After any database change, check Supabase → Advisors → Security. Expected no
 - **Verify a contractor's license** (package approval requires a verification in the last 30 days): look the license up on the DBPR site, then `npm run verify-license -- <license number>`. `npm run verify-license -- --pending` lists licenses waiting.
 - **Delete a company** (closed account, data deletion request): `npm run delete-company -- <license holder's email>` shows what will go; add `--yes` to delete it. This removes stored files too. The audit log keeps its rows.
 - **Reminders**: the daily run is idempotent. To trigger it by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/reminders`. The JSON says how many reminders went out.
+- **A customer paid for a permit but can't download it**: find the checkout in Stripe and re-send its `checkout.session.completed` event; recording is idempotent. Paid permits are in the `permit_charges` table.
 - **A customer's plan looks wrong**: check the subscription in Stripe. Re-sending the latest `customer.subscription.updated` event from Stripe's dashboard fixes the plan, since the webhook sets the state it reads from Stripe.
 - **Department application forms** (`web/forms`, mappings in `web/src/domain/forms/application.ts`):
   - Miami-Dade: Permit Application 123_01-52, rev. 9/25, from miamidade.gov (`/resources/economy/permits/documents/building-permit.pdf`).

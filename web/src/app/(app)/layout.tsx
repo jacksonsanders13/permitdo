@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import { Brand } from "@/components/brand";
 import { NavLink } from "@/components/nav-link";
 import { requireCompany } from "@/lib/company";
-import { companyEntitlements } from "@/lib/plan";
 
 // Every page here is per-user (session-dependent), so instant prerendered navigation can't apply.
 // This is the documented opt-out from that validation; pages still stream behind loading.tsx.
@@ -19,14 +18,11 @@ async function CompanyName() {
   );
 }
 
-/** Only when it matters: the trial's last 3 days, an ended trial or plan, or a failed payment. */
+/** Only when it matters: a failed Contractor Pro payment. Nothing ever locks a company out. */
 async function PlanBanner() {
   const { supabase, companyId } = await requireCompany();
-  const [plan, { data: c }] = await Promise.all([companyEntitlements(supabase, companyId), supabase.from("companies").select("plan_status").eq("id", companyId).single()]);
-  let text: string | null = null;
-  if (!plan.active) text = plan.isTrial ? "Your free trial has ended. Choose a plan to start new jobs; your existing jobs stay available." : "Your plan has ended. Choose a plan to start new jobs.";
-  else if (plan.isTrial && plan.trialDaysLeft !== null && plan.trialDaysLeft <= 3) text = `Your free trial ends in ${plan.trialDaysLeft} day${plan.trialDaysLeft === 1 ? "" : "s"}.`;
-  else if (c?.plan_status === "past_due") text = "Your last payment didn't go through. Update your card to keep your plan.";
+  const { data: c } = await supabase.from("companies").select("plan, plan_status").eq("id", companyId).single();
+  const text = c?.plan === "contractor_pro" && c.plan_status === "past_due" ? "Your last Contractor Pro payment didn't go through. Update your card to keep your plan." : null;
   if (!text) return null;
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-tint px-4 py-3 text-sm text-ink">
@@ -53,6 +49,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <nav className="-mx-1 flex w-full items-center gap-1 overflow-x-auto whitespace-nowrap lg:mx-0 lg:mt-8 lg:flex-col lg:items-stretch lg:overflow-visible" aria-label="Main">
             {/* NavLink reads the URL (usePathname), so it needs a Suspense boundary under Cache Components */}
             <Suspense fallback={<span className="h-9" />}>
+              <NavLink href="/fill">Fill a permit</NavLink>
               <NavLink href="/jobs">Jobs</NavLink>
               <NavLink href="/settings">License &amp; insurance</NavLink>
               <NavLink href="/team">Team</NavLink>

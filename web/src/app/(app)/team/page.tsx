@@ -34,7 +34,7 @@ export default async function TeamPage() {
       {!isQualifier ? <Notice>Only the license holder can invite or remove people</Notice> : null}
 
       <Panel>
-        <PanelHeader title={`People (${used} of ${plan.seats} on ${plan.plan.name}${plan.isTrial ? " trial" : ""})`} />
+        <PanelHeader title={`People (${used} of ${plan.seats} on ${plan.plan.name})`} />
         <ul className="divide-y divide-line">
           {list.map((m) => (
             <li key={m.member_id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">

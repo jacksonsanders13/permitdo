@@ -24,6 +24,7 @@ import {
   RecordSubmissionForm,
   ReplyEngineerUpload,
   ReplyForm,
+  UnlockJobPermitButton,
   UploadSheetBody,
   type ProposalField,
 } from "./lifecycle-forms";
@@ -231,6 +232,8 @@ export function PackagePanel({
   buildBlocker,
   isQualifier,
   today,
+  permitPaid,
+  priceLabel,
 }: {
   jobId: string;
   jobStatus: string;
@@ -240,6 +243,9 @@ export function PackagePanel({
   buildBlocker: string | null;
   isQualifier: boolean;
   today: string;
+  /** This job's permit is paid for (Contractor Pro permit or $39), so the approved package downloads. */
+  permitPaid: boolean;
+  priceLabel: string;
 }) {
   const latest = life.packages[0];
   const draft = latest?.status === "draft" ? latest : null;
@@ -254,7 +260,7 @@ export function PackagePanel({
         {approvedCurrent && !filedIds.has(approvedCurrent.id) ? (
           <>
             <Notice>Approved. Download the package, file it yourself on the building department&apos;s portal, then record the filing here.</Notice>
-            <ApplicationFormBlock jobId={jobId} pkg={approvedCurrent} />
+            {permitPaid ? <ApplicationFormBlock jobId={jobId} pkg={approvedCurrent} /> : <UnlockJobPermitButton jobId={jobId} priceLabel={priceLabel} />}
             <RecordSubmissionForm jobId={jobId} packageId={approvedCurrent.id} today={today} minDate={approvedCurrent.approved_at ? floridaDateOf(approvedCurrent.approved_at) : today} />
           </>
         ) : draft ? (
@@ -286,10 +292,16 @@ export function PackagePanel({
                   <span className="text-xs text-ink-2">{p.approved_at ? `Approved ${fmtDate(p.approved_at)}` : `Built ${fmtDate(p.created_at)}`}</span>
                 </div>
                 <div className="flex items-center gap-4">
-                  {p.status === "approved" && p.snapshot.applicationData && formFor(p.snapshot.applicationData.jurisdictionCode) ? (
-                    <a href={`/jobs/${jobId}/package/${p.id}/application`} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-brand-deep underline underline-offset-2">Application</a>
-                  ) : null}
-                  <a href={`/jobs/${jobId}/package/${p.id}`} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-brand-deep underline underline-offset-2">Open PDF</a>
+                  {p.status === "approved" && !permitPaid ? (
+                    <span className="text-sm text-ink-2">Unlock above to download</span>
+                  ) : (
+                    <>
+                      {p.status === "approved" && p.snapshot.applicationData && formFor(p.snapshot.applicationData.jurisdictionCode) ? (
+                        <a href={`/jobs/${jobId}/package/${p.id}/application`} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-brand-deep underline underline-offset-2">Application</a>
+                      ) : null}
+                      <a href={`/jobs/${jobId}/package/${p.id}`} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-brand-deep underline underline-offset-2">Open PDF</a>
+                    </>
+                  )}
                 </div>
               </li>
             ))}

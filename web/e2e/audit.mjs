@@ -313,6 +313,18 @@ try {
     await page.getByRole("button", { name: "Approve package" }).click();
     await toast("Package approved");
     await shot("package-approved");
+    // The approved package is the permit: locked until paid. Pay as you go without Stripe can't buy it here.
+    const { data: approvedPkg } = await admin.from("package_versions").select("id").eq("job_id", jobUrl.split("/").pop()).eq("status", "approved").single();
+    const locked = await page.request.get(`${BASE}/jobs/${jobUrl.split("/").pop()}/package/${approvedPkg.id}`);
+    if (locked.status() !== 402) issues.push(`approved package should be locked before paying, got ${locked.status()}`);
+    await page.getByRole("button", { name: "Download the package" }).click();
+    await page.getByText(/Payments aren't set up/).first().waitFor({ timeout: 15000 }).catch(() => issues.push("pay as you go without Stripe: no clear message"));
+    // Contractor Pro: the download uses one of the month's 100 permits
+    await admin.from("companies").update({ plan: "contractor_pro", plan_status: "active" }).eq("id", m.company_id);
+    await page.reload();
+    if (!(await page.getByText(/Uses 1 of your 100 permits left this month/).count())) issues.push("Contractor Pro: permit count not shown on the unlock button");
+    await page.getByRole("button", { name: "Download the package" }).click();
+    await toast("Package unlocked");
     const pdfHref = await page.getByRole("link", { name: "Open PDF" }).first().getAttribute("href");
     const pdfRes = await page.request.get(`${BASE}${pdfHref}`);
     if (pdfRes.status() !== 200 || !(pdfRes.headers()["content-type"] ?? "").includes("application/pdf")) issues.push(`package PDF: ${pdfRes.status()} ${pdfRes.headers()["content-type"]}`);
@@ -345,6 +357,95 @@ try {
     await toast("Permit recorded as issued");
     if (!(await page.getByText(/Permit BD26-123456 issued/).count())) issues.push("issued permit not shown");
     await shot("issued");
+  }
+
+  // ---------------------------------------------------------------- Quick fill: answer by typing (headless can't talk), preview, unlock
+  {
+    const { data: mm } = await admin.from("members").select("company_id").eq("user_id", userId).single();
+    await admin.from("companies").update({ plan: "contractor_pro", plan_status: "active" }).eq("id", mm.company_id);
+    await page.goto(`${BASE}/fill`);
+    await page.getByRole("heading", { name: "Fill a permit" }).waitFor();
+    await page.getByRole("button", { name: "Start" }).first().click();
+    await page.waitForURL(/\/fill\/[0-9a-f-]{36}$/, { timeout: 20000 });
+    const fillUrl = page.url();
+    const answers = [
+      [/^what's the job address/i, "1420 SW 12th Ave"],
+      [/what city/i, "Miami"],
+      [/^and the zip/i, "three three one three five"],
+      [/folio/i, "01-4139-001-0010"],
+      [/owns the property/i, "Maria Perez"],
+      [/owner's phone/i, "three oh five 555 0123"],
+      [/owner's email/i, "skip"],
+      [/mail at the job address/i, "yes"],
+      [/how many windows/i, "four"],
+      [/how many doors/i, "1"],
+      [/square footage/i, "125.2"],
+      [/worth/i, "$18,450"],
+      [/product approval/i, "NOA 24-0312.05"],
+      [/full name/i, "Ana Ruiz"],
+      [/license number/i, "CGC1599999"],
+      [/company's street/i, "200 NW 1st St"],
+      [/company city/i, "Miami"],
+      [/company state/i, "Florida"],
+      [/company zip/i, "33128"],
+      [/office phone/i, "305-555-0199"],
+      [/office email/i, "skip"],
+    ];
+    const question = page.locator('section[aria-live="polite"] h2');
+    let triedBadZip = false;
+    for (let i = 0; i < 30; i++) {
+      if (!(await question.count())) break;
+      const prompt = await question.innerText();
+      if (i === 0) await shot("fill-question");
+      const hit = answers.find(([re]) => re.test(prompt));
+      if (!hit) {
+        issues.push(`quick fill asked something unexpected: "${prompt}"`);
+        break;
+      }
+      // one wrong answer on purpose: it must say why and not move on
+      if (/zip/i.test(prompt) && !triedBadZip) {
+        triedBadZip = true;
+        await page.getByLabel("Your answer").fill("three three");
+        await page.getByRole("button", { name: "Next", exact: true }).click();
+        await page.getByRole("alert").filter({ hasText: "5 digits" }).waitFor({ timeout: 15000 }).catch(() => issues.push("quick fill: a bad ZIP wasn't explained"));
+      }
+      await page.getByLabel("Your answer").fill(hit[1]);
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+      await page.waitForFunction((p) => document.querySelector('section[aria-live="polite"] h2')?.textContent !== p, prompt, { timeout: 20000 }).catch(() => issues.push(`quick fill stuck on "${prompt}"`));
+    }
+    await page.getByRole("heading", { name: "All filled in" }).waitFor({ timeout: 20000 });
+    if (!(await page.getByText("(305) 555-0123").count())) issues.push("quick fill: the spoken phone number wasn't understood");
+    // change an answer after the fact
+    const ownerRow = page.locator("li").filter({ hasText: "Who owns the property?" }).first();
+    await ownerRow.getByRole("button", { name: "Change" }).click();
+    await ownerRow.getByRole("textbox").fill("Maria L. Perez");
+    await ownerRow.getByRole("button", { name: "Save" }).click();
+    await page.getByText("Maria L. Perez").first().waitFor({ timeout: 15000 }).catch(() => issues.push("quick fill: changed answer not shown"));
+    // the preview draws (pdf.js) and the real PDF stays locked until unlocked
+    await page.locator('canvas[aria-label^="Preview, page 1"]').waitFor({ timeout: 30000 }).catch(() => issues.push("quick fill: preview didn't draw"));
+    await page.getByText("Drawing the preview…").waitFor({ state: "detached", timeout: 60000 }).catch(() => issues.push("quick fill: preview never finished drawing"));
+    // the stamp must be on the drawn page: sample the canvas for the watermark's red
+    const stamped = await page.locator('canvas[aria-label^="Preview, page 1"]').evaluate((c) => {
+      const ctx = c.getContext("2d");
+      const { data } = ctx.getImageData(0, 0, c.width, c.height);
+      let pink = 0;
+      for (let i = 0; i < data.length; i += 16) if (data[i] > 225 && data[i + 1] > 150 && data[i + 1] < 215 && data[i + 2] > 150 && data[i + 2] < 215) pink++;
+      return pink;
+    });
+    if (stamped < 500) issues.push(`quick fill: the preview isn't visibly stamped PREVIEW (${stamped} stamp pixels)`);
+    await shot("fill-done");
+    const fillId = fillUrl.split("/").pop();
+    const lockedFill = await page.request.get(`${BASE}/fill/${fillId}/pdf`);
+    if (lockedFill.status() !== 402) issues.push(`quick fill PDF should be locked before unlocking, got ${lockedFill.status()}`);
+    const download = page.waitForEvent("download", { timeout: 30000 });
+    await page.getByRole("button", { name: "Download PDF" }).click();
+    const file = await download.catch(() => null);
+    if (!file) issues.push("quick fill: Download PDF didn't download");
+    else if (!/\.pdf$/.test(file.suggestedFilename())) issues.push(`quick fill download named ${file.suggestedFilename()}`);
+    const unlocked = await page.request.get(`${BASE}/fill/${fillId}/pdf`);
+    if (unlocked.status() !== 200 || !(await unlocked.body()).subarray(0, 5).toString().startsWith("%PDF")) issues.push(`quick fill PDF after unlock: ${unlocked.status()}`);
+    const { count } = await admin.from("permit_charges").select("id", { count: "exact", head: true }).eq("company_id", mm.company_id);
+    if (count !== 2) issues.push(`expected 2 permits used (package + quick fill), got ${count}`);
   }
 
   // ---------------------------------------------------------------- phone

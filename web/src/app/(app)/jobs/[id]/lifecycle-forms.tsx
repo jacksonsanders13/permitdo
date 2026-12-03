@@ -9,7 +9,18 @@ import type { DocKind } from "@/lib/documents";
 import { confirmProposal, readDocument, rejectProposal } from "./ai-actions";
 import { addComment, approveReply, attachReplyEngineerLetter, draftReplies, recordCommentLetter, saveReply } from "./corrections-actions";
 import { DocumentUpload } from "./document-upload";
-import { acknowledgeEngineer, approvePackage, attachEngineerLetter, buildPackage, markIssued, recordSubmission, savePermitNumbers } from "./lifecycle-actions";
+import { acknowledgeEngineer, approvePackage, attachEngineerLetter, buildPackage, markIssued, recordSubmission, savePermitNumbers, unlockJobPermit } from "./lifecycle-actions";
+
+/** Unlock the approved package's downloads: one Contractor Pro permit, or a $39 checkout. */
+export function UnlockJobPermitButton({ jobId, priceLabel }: { jobId: string; priceLabel: string }) {
+  return (
+    <ActionForm action={unlockJobPermit} keepOpen className="flex flex-wrap items-center gap-3">
+      <input type="hidden" name="job_id" value={jobId} />
+      <SubmitButton pendingText="Unlocking…">Download the package</SubmitButton>
+      <span className="text-sm text-ink-2">{priceLabel}</span>
+    </ActionForm>
+  );
+}
 
 const Hidden = ({ name, value }: { name: string; value: string }) => <input type="hidden" name={name} value={value} />;
 

@@ -27,11 +27,25 @@ export async function POST(req: NextRequest) {
     if (error) throw new Error(error.message);
   }
 
+  async function recordPermit(sessionId: string, md: Record<string, string> | undefined) {
+    const type = md?.permit_subject_type;
+    if (!md?.company_id || !md.permit_subject_id || (type !== "fill" && type !== "job")) return;
+    const { error } = await admin.rpc("record_permit_payment", { p_company: md.company_id, p_subject_type: type, p_subject_id: md.permit_subject_id, p_session: sessionId });
+    if (error) throw new Error(error.message);
+  }
+
   try {
     switch (event.type) {
       case "checkout.session.completed": {
-        const s = event.data.object as { subscription?: string; client_reference_id?: string };
+        const s = event.data.object as { id: string; mode?: string; payment_status?: string; subscription?: string; client_reference_id?: string; metadata?: Record<string, string> };
         if (s.subscription) await apply(await getSubscription(s.subscription), s.client_reference_id);
+        // A single permit: record it once the money is in (cards are "paid" at completion).
+        if (s.mode === "payment" && s.payment_status === "paid") await recordPermit(s.id, s.metadata);
+        break;
+      }
+      case "checkout.session.async_payment_succeeded": {
+        const s = event.data.object as { id: string; mode?: string; metadata?: Record<string, string> };
+        if (s.mode === "payment") await recordPermit(s.id, s.metadata);
         break;
       }
       case "customer.subscription.created":

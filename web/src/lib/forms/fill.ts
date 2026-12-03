@@ -1,8 +1,8 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { PDFCheckBox, PDFDocument, PDFDropdown, PDFOptionList, PDFTextField, StandardFonts } from "pdf-lib";
-import type { ApplicationData, OfficialForm } from "@/domain/forms/application";
+import { degrees, PDFCheckBox, PDFDocument, PDFDropdown, PDFOptionList, PDFRadioGroup, PDFTextField, rgb, StandardFonts } from "pdf-lib";
+import type { ApplicationData, FormFill, OfficialForm } from "@/domain/forms/application";
 
 /** Characters Helvetica (WinAnsi) can't draw are replaced, so a name like "Nguyễn" can't crash the fill. */
 const winAnsi = (s: string) =>
@@ -13,16 +13,17 @@ const winAnsi = (s: string) =>
     .normalize("NFC")
     .replace(/[^\x20-\x7e\xa0-\xff]/g, (ch) => ch.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7e]/g, "?"));
 
+export const loadBlankForm = (form: OfficialForm) => readFile(join(process.cwd(), "forms", form.file));
+
 /**
- * Fills the department's blank form. Fields stay editable (not flattened), so the contractor can
- * correct anything in a PDF reader before signing. Returns the PDF and the fields it couldn't set.
+ * Fills a PDF's form fields from a plan. Normally the fields stay editable, so the contractor can
+ * fix anything before signing. `preview` instead flattens the form (no fields left to copy out) and
+ * stamps PREVIEW across every page, which is what's shown before the permit is paid for.
  */
-export async function fillOfficialForm(form: OfficialForm, data: ApplicationData): Promise<{ bytes: Uint8Array; skipped: string[] }> {
-  const blank = await readFile(join(process.cwd(), "forms", form.file));
-  const doc = await PDFDocument.load(blank);
+export async function fillPdf(blank: Uint8Array, plan: FormFill, opts: { preview?: boolean } = {}): Promise<{ bytes: Uint8Array; skipped: string[] }> {
+  const doc = await PDFDocument.load(blank, { ignoreEncryption: true });
   const pdf = doc.getForm();
   const font = await doc.embedFont(StandardFonts.Helvetica);
-  const plan = form.fill(data);
   const skipped: string[] = [];
 
   for (const [name, value] of Object.entries(plan.text)) {
@@ -32,7 +33,8 @@ export async function fillOfficialForm(form: OfficialForm, data: ApplicationData
       continue;
     }
     const text = winAnsi(value);
-    f.setText(text);
+    const max = f.getMaxLength();
+    f.setText(max !== undefined ? text.slice(0, max) : text);
     try {
       // Shrink to fit the box (never below 5pt, never above 9pt), so nothing is cut off.
       const r = f.acroField.getWidgets()[0]?.getRectangle();
@@ -46,6 +48,10 @@ export async function fillOfficialForm(form: OfficialForm, data: ApplicationData
   }
   for (const [name, value] of Object.entries(plan.select)) {
     const f = pdf.getFieldMaybe(name);
+    if (f instanceof PDFRadioGroup && f.getOptions().includes(value)) {
+      f.select(value);
+      continue;
+    }
     if (!(f instanceof PDFOptionList || f instanceof PDFDropdown) || !f.getOptions().includes(value)) {
       skipped.push(name);
       continue;
@@ -62,5 +68,35 @@ export async function fillOfficialForm(form: OfficialForm, data: ApplicationData
   pdf.updateFieldAppearances(font);
   doc.setProducer("PermitDo");
   doc.setModificationDate(new Date());
+
+  if (opts.preview) {
+    pdf.flatten();
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    for (const page of doc.getPages()) {
+      const { width, height } = page.getSize();
+      const label = "PREVIEW  -  NOT FOR FILING";
+      const size = Math.min(width, height) / 11;
+      const w = bold.widthOfTextAtSize(label, size);
+      const angle = Math.atan2(height, width);
+      page.drawText(label, {
+        x: width / 2 - (w / 2) * Math.cos(angle) + (size / 3) * Math.sin(angle),
+        y: height / 2 - (w / 2) * Math.sin(angle) - (size / 3) * Math.cos(angle),
+        size,
+        font: bold,
+        color: rgb(0.8, 0.16, 0.12),
+        opacity: 0.28,
+        rotate: degrees((angle * 180) / Math.PI),
+      });
+      for (const yy of [height * 0.12, height * 0.88]) {
+        const small = "PREVIEW";
+        page.drawText(small, { x: width / 2 - bold.widthOfTextAtSize(small, 28) / 2, y: yy, size: 28, font: bold, color: rgb(0.8, 0.16, 0.12), opacity: 0.22 });
+      }
+    }
+  }
   return { bytes: await doc.save(), skipped };
+}
+
+/** Fills one of the departments' own forms from structured application data. */
+export async function fillOfficialForm(form: OfficialForm, data: ApplicationData, opts: { preview?: boolean } = {}) {
+  return fillPdf(await loadBlankForm(form), form.fill(data), opts);
 }

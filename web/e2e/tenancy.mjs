@@ -55,7 +55,7 @@ try {
   const a = A.client;
 
   // ---------------------------------------------------------------- reads: A sees nothing of B
-  const byCompany = ["jobs", "documents", "product_approvals", "approval_configs", "openings", "check_runs", "engineer_items", "package_versions", "members", "licenses", "insurance_certs", "extracted_fields", "findings", "permits", "review_rounds", "comment_letters", "comments", "replies", "deadlines", "audit_events", "member_invites"];
+  const byCompany = ["jobs", "documents", "product_approvals", "approval_configs", "openings", "check_runs", "engineer_items", "package_versions", "members", "licenses", "insurance_certs", "extracted_fields", "findings", "permits", "review_rounds", "comment_letters", "comments", "replies", "deadlines", "audit_events", "member_invites", "form_fills", "permit_charges"];
   for (const t of byCompany) {
     const { data, error } = await a.from(t).select("*").eq("company_id", B.company);
     expect(!error ? data.length === 0 : true, `read ${t}: A sees none of B's rows`);
@@ -122,6 +122,19 @@ try {
   await rpcRefused("create_package_draft", { p_job: A.job, p_user: A.user.id, p_expected_job_version: 1, p_snapshot: {}, p_content_sha256: "x" }, "rpc create_package_draft: server only");
   const { data: members } = await a.rpc("company_members", { p_company: B.company });
   expect((members ?? []).length === 0, "rpc company_members(B): returns nothing");
+
+  // ---------------------------------------------------------------- permits and Quick fill (migration 1700): server only
+  await rpcRefused("claim_permit", { p_company: A.company, p_subject_type: "job", p_subject_id: A.job, p_monthly_limit: 100 }, "rpc claim_permit: server only");
+  await rpcRefused("record_permit_payment", { p_company: A.company, p_subject_type: "job", p_subject_id: A.job, p_session: "cs_fake" }, "rpc record_permit_payment: server only");
+  const { error: chargeIns } = await a.from("permit_charges").insert({ company_id: A.company, subject_type: "job", subject_id: A.job, paid_via: "payment" });
+  expect(!!chargeIns, "insert permit_charges directly (free permit): refused");
+  const { error: fillIns } = await a.from("form_fills").insert({ company_id: A.company, form_kind: "builtin", form_id: "x", title: "x" });
+  expect(!!fillIns, "insert form_fills directly: refused");
+  // the server can't be tricked into charging one company's permit to another
+  const { error: crossClaim } = await admin.rpc("claim_permit", { p_company: A.company, p_subject_type: "job", p_subject_id: B.job, p_monthly_limit: 100 });
+  expect(crossClaim?.message === "NOT_FOUND", `claim_permit for B's job under A: NOT_FOUND (got ${crossClaim?.message})`);
+  const { data: planB } = await a.from("companies").update({ plan: "contractor_pro" }).eq("id", A.company).select("id");
+  expect((planB ?? []).length === 0, "member can't give itself Contractor Pro");
 
   // ---------------------------------------------------------------- text reminders and FBC cache (migration 1400)
   await rpcRefused("set_my_sms", { p_company: B.company, p_phone: "+13055550123", p_opt_in: true }, "rpc set_my_sms in B: refused");
