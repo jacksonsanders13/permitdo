@@ -17,7 +17,7 @@ export function Brand({ inverted = false }: { inverted?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <BrandMark color={inverted ? "var(--brand-light)" : "var(--brand)"} />
-      <span className={`text-[20px] leading-none font-bold tracking-[-0.03em] ${inverted ? "text-white" : "text-[#0b0b0b]"}`}>PermitDo</span>
+      <span className={`text-[20px] leading-none font-bold ${inverted ? "text-white" : "text-[#0b0b0b]"}`}>PermitDo</span>
     </span>
   );
 }

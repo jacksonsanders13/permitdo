@@ -9,7 +9,7 @@ export default function NotFound() {
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-ground px-4 text-center">
       <Brand />
       <div>
-        <h1 className="display text-[40px] tracking-[-0.02em]">Page not found</h1>
+        <h1 className="display text-[40px]">Page not found</h1>
         <p className="mt-2 max-w-md text-ink-2">That page doesn&apos;t exist, or it belongs to a company you&apos;re not part of.</p>
       </div>
       <Link href="/jobs" className={buttonVariants({})}>Go to your jobs</Link>

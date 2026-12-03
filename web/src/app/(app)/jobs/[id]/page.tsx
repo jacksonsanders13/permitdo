@@ -276,7 +276,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <Link href="/jobs" className="text-sm text-ink-2 hover:text-ink">Jobs</Link>
-          <h1 className="display mt-1 text-[32px] tracking-[-0.01em] sm:text-[40px] sm:tracking-[-0.02em]">{job.address_line}</h1>
+          <h1 className="display mt-1 text-[32px] sm:text-[40px]">{job.address_line}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-2">
             <StatusBadge value={job.status} />
             <span>{job.city} {job.zip}</span>
@@ -298,7 +298,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
           <p className="mt-1 text-sm text-ink-2">Each window and door is checked against one row of its NOA, so work in this order</p>
           <ol className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             {steps.map((s, i) => (
-              <li key={i} className={cn("flex flex-col items-start gap-3 rounded-xl border p-4", i === setupStep ? "border-brand bg-brand-tint/40" : "border-line")}>
+              <li key={i} className={cn("flex flex-col items-start gap-3 rounded-xl p-4", i === setupStep ? "bg-brand-tint" : "bg-ground")}>
                 <div className="flex items-start gap-3">
                   <span className={cn("grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold", s.done ? "bg-ink-2 text-white" : i === setupStep ? "bg-brand text-white" : "bg-ground text-ink-2")} aria-hidden="true">
                     {s.done ? (
@@ -339,11 +339,11 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
           <p className={cn("text-lg leading-snug font-semibold", ready ? "text-pass-ink" : "text-ink")}>{headline}</p>
           {detail ? <p className="mt-1 text-sm text-ink-2">{detail}</p> : null}
           {fixList.length ? (
-            <ol aria-label="To fix" className="mt-3 flex flex-col divide-y divide-line border-y border-line">
-              {fixList.map((x, i) => (
+            <ol aria-label="To fix" className="mt-3 flex flex-col divide-y divide-line">
+              {fixList.map((x) => (
                 <li key={x.key} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
                   <div className="flex min-w-0 items-start gap-3">
-                    <span className="num mt-0.5 w-4 shrink-0 text-sm text-ink-3">{i + 1}</span>
+                    
                     {x.opening ? <MarkTag mark={x.opening.mark} type={x.opening.opening_type} /> : null}
                     <p className="min-w-0 text-sm leading-snug">
                       <span className="text-ink"><span className="sr-only">Problem: </span>{x.text}</span>
@@ -387,7 +387,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
           ) : (
             <>
               {/* phone: one card per opening */}
-              <ul className="divide-y divide-line border-t border-line md:hidden">
+              <ul className="divide-y divide-line md:hidden">
                 {rows.map(({ o, outcome, problems, approvalProblems }) => (
                   <li key={o.id} id={`opening-${o.id}-m`} className="flex scroll-mt-6 flex-col gap-3 px-5 py-4">
                     <div className="flex items-start justify-between gap-3">
@@ -483,7 +483,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
             {approvals.length === 0 ? (
               <PanelEmpty>Add the NOA for each product you&apos;re installing</PanelEmpty>
             ) : (
-              <ul className="divide-y divide-line border-t border-line">
+              <ul className="divide-y divide-line">
                 {approvals.map((a) => {
                   const rowsFor = configs.filter((c) => c.product_approval_id === a.id);
                   const issues = findingsForApproval(approvalKey(a)).filter((f) => f.outcome !== "pass");
@@ -573,7 +573,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
           {/* permit package */}
           <Panel>
             <PanelHeader title="Contract, license and insurance" />
-            <p className="border-t border-line px-5 pt-4 text-sm text-ink-2">What the city needs besides the product approvals</p>
+            <p className="px-5 text-sm text-ink-2">What the city needs besides the product approvals</p>
             <ul className="divide-y divide-line">
               <li className="flex flex-col gap-2 px-5 py-4">
                 <div className="flex items-center justify-between gap-3">

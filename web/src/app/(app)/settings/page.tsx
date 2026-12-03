@@ -40,7 +40,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   return (
     <div className="flex max-w-[960px] flex-col gap-6">
       <div>
-        <h1 className="display text-[40px] tracking-[-0.02em]">License &amp; insurance</h1>
+        <h1 className="display text-[40px]">License &amp; insurance</h1>
         {welcome && !setUp ? <p className="mt-2 max-w-xl text-ink-2">Your company is set up. Add your license and liability insurance next</p> : null}
       </div>
       {welcome && setUp ? (
@@ -71,7 +71,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         <Panel>
           <PanelHeader title="Insurance" />
           {latestByKind.length ? (
-            <ul className="divide-y divide-line border-y border-line">
+            <ul className="divide-y divide-line">
               {latestByKind.map((i) => (
                 <li key={i.id} className="flex items-start justify-between gap-3 px-5 py-4">
                   <div>
@@ -91,7 +91,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
         <Panel>
           <PanelHeader title="Company details" />
-          <p className="border-t border-line px-5 pt-4 text-sm text-ink-2">
+          <p className="px-5 text-sm text-ink-2">
             {detailsSet ? "Printed on the permit applications PermitDo fills in for you" : "Permit applications ask for these. Add them so PermitDo can fill them in"}
           </p>
           {isQualifier ? (
@@ -105,7 +105,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
         <Panel>
           <PanelHeader title="Text reminders" />
-          <p className="border-t border-line px-5 pt-4 text-sm text-ink-2">
+          <p className="px-5 text-sm text-ink-2">
             {mySms?.sms_opt_in && mySms.phone_e164
               ? `On for ${formatPhone(mySms.phone_e164)}${mySms.sms_opt_in_at ? ` since ${fmt(mySms.sms_opt_in_at)}` : ""}. Email reminders go out either way`
               : "Off. Deadline reminders come by email; add your mobile number to get them by text too"}

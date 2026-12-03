@@ -28,14 +28,14 @@ export default async function TeamPage() {
   return (
     <div className="flex max-w-[860px] flex-col gap-6">
       <div>
-        <h1 className="display text-[40px] tracking-[-0.02em]">Team</h1>
+        <h1 className="display text-[40px]">Team</h1>
         <p className="mt-2 max-w-xl text-ink-2">Office staff can set up jobs, upload documents and prepare packages. Only the license holder approves a package or a reply to the city.</p>
       </div>
       {!isQualifier ? <Notice>Only the license holder can invite or remove people</Notice> : null}
 
       <Panel>
         <PanelHeader title={`People (${used} of ${plan.seats} on ${plan.plan.name}${plan.isTrial ? " trial" : ""})`} />
-        <ul className="divide-y divide-line border-t border-line">
+        <ul className="divide-y divide-line">
           {list.map((m) => (
             <li key={m.member_id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
               <div>
@@ -56,7 +56,7 @@ export default async function TeamPage() {
             <InviteForm />
           </div>
           {open.length ? (
-            <ul className="divide-y divide-line border-t border-line">
+            <ul className="divide-y divide-line">
               {open.map((i) => (
                 <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                   <div>

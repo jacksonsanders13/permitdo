@@ -1,49 +1,52 @@
 import { cn } from "@/lib/cn";
 import type { Outcome } from "@/domain/rules/types";
 
-const verdict: Record<Outcome, { label: string; cls: string; dot: string }> = {
-  pass: { label: "Pass", cls: "bg-pass-bg text-pass-ink", dot: "bg-pass" },
-  fail: { label: "Fail", cls: "bg-fail-bg text-fail-ink", dot: "bg-fail" },
-  engineer: { label: "Engineer", cls: "bg-eng-bg text-eng-ink", dot: "bg-eng" },
+/*
+ * Results and statuses are words, not pills: a coloured dot and a coloured label sitting in the
+ * text, with no fill, ring or rounded box around them.
+ */
+const verdict: Record<Outcome, { label: string; text: string; dot: string }> = {
+  pass: { label: "Pass", text: "text-pass-ink", dot: "bg-pass" },
+  fail: { label: "Fail", text: "text-fail-ink", dot: "bg-fail" },
+  engineer: { label: "Engineer", text: "text-eng-ink", dot: "bg-eng" },
   // "Review", not "Check": "Check" read like the "Run checks" command.
-  warn: { label: "Review", cls: "bg-eng-bg text-eng-ink", dot: "bg-eng" },
+  warn: { label: "Review", text: "text-eng-ink", dot: "bg-eng" },
 };
 
-/** Not a check result: something PermitDo itself is doing (e.g. verifying the license). */
-export function PendingBadge({ label = "Pending" }: { label?: string }) {
+function Mark({ label, text, dot, className }: { label: string; text: string; dot: string; className?: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-tint px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-brand-deep">
-      <span className="size-1.5 rounded-full bg-brand" />
+    <span className={cn("inline-flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap", text, className)}>
+      <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", dot)} />
       {label}
     </span>
   );
 }
 
-export function VerdictBadge({ outcome, className }: { outcome: Outcome; className?: string }) {
-  const v = verdict[outcome];
-  return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap", v.cls, className)}>
-      <span className={cn("size-1.5 rounded-full", v.dot)} />
-      {v.label}
-    </span>
-  );
+/** Not a check result: something PermitDo itself is doing (e.g. verifying the license). */
+export function PendingBadge({ label = "Pending" }: { label?: string }) {
+  return <Mark label={label} text="text-brand-deep" dot="bg-brand" />;
 }
 
-const status: Record<string, { label: string; cls: string }> = {
-  draft: { label: "Draft", cls: "bg-ground text-ink-2 ring-line" },
-  reading: { label: "Reading documents", cls: "bg-ground text-ink-2 ring-line" },
+export function VerdictBadge({ outcome, className }: { outcome: Outcome; className?: string }) {
+  const v = verdict[outcome];
+  return <Mark label={v.label} text={v.text} dot={v.dot} className={className} />;
+}
+
+const status: Record<string, { label: string; text: string; dot: string }> = {
+  draft: { label: "Draft", text: "text-ink-2", dot: "bg-line-strong" },
+  reading: { label: "Reading documents", text: "text-ink-2", dot: "bg-line-strong" },
   // Status is where the job is, not whether it passed (the verdict says that). "Checked" read like "approved".
-  needs_confirmation: { label: "Not checked", cls: "bg-ground text-ink-2 ring-line" },
-  checked: { label: "Checks run", cls: "bg-surface text-ink ring-line-strong" },
-  approved: { label: "Approved", cls: "bg-pass-bg text-pass-ink ring-pass/20" },
-  filed: { label: "Filed", cls: "bg-ink text-white ring-ink" },
-  corrections: { label: "Corrections", cls: "bg-eng-bg text-eng-ink ring-eng/20" },
-  issued: { label: "Issued", cls: "bg-pass-bg text-pass-ink ring-pass/20" },
-  closed: { label: "Closed", cls: "bg-ground text-ink-3 ring-line" },
-  cancelled: { label: "Cancelled", cls: "bg-ground text-ink-3 ring-line" },
+  needs_confirmation: { label: "Not checked", text: "text-ink-2", dot: "bg-line-strong" },
+  checked: { label: "Checks run", text: "text-ink", dot: "bg-ink-2" },
+  approved: { label: "Approved", text: "text-pass-ink", dot: "bg-pass" },
+  filed: { label: "Filed", text: "text-ink", dot: "bg-ink" },
+  corrections: { label: "Corrections", text: "text-eng-ink", dot: "bg-eng" },
+  issued: { label: "Issued", text: "text-pass-ink", dot: "bg-pass" },
+  closed: { label: "Closed", text: "text-ink-3", dot: "bg-line-strong" },
+  cancelled: { label: "Cancelled", text: "text-ink-3", dot: "bg-line-strong" },
 };
 
 export function StatusBadge({ value }: { value: string }) {
-  const s = status[value] ?? { label: value, cls: "bg-ground text-ink-2 ring-line" };
-  return <span className={cn("inline-flex rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ring-inset", s.cls)}>{s.label}</span>;
+  const s = status[value] ?? { label: value, text: "text-ink-2", dot: "bg-line-strong" };
+  return <Mark label={s.label} text={s.text} dot={s.dot} />;
 }

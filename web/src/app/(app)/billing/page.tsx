@@ -22,7 +22,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
   return (
     <div className="flex max-w-[1100px] flex-col gap-6">
       <div>
-        <h1 className="display text-[40px] tracking-[-0.02em]">Billing</h1>
+        <h1 className="display text-[40px]">Billing</h1>
         <p className="mt-2 text-ink-2">
           {plan.isTrial
             ? plan.active

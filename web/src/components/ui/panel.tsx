@@ -1,9 +1,9 @@
 import { cn } from "@/lib/cn";
 
-/** The one panel recipe: surface, hairline, 16px radius. Height follows content (grids use items-start). */
+/** The one panel recipe: white surface on the grey ground, 16px radius, no border. Height follows content (grids use items-start). */
 export function Panel({ children, className, id, label }: { children: React.ReactNode; className?: string; id?: string; label?: string }) {
   return (
-    <section id={id} aria-label={label} className={cn("min-w-0 rounded-2xl border border-line bg-surface", className)}>
+    <section id={id} aria-label={label} className={cn("min-w-0 rounded-2xl bg-surface", className)}>
       {children}
     </section>
   );
@@ -21,7 +21,7 @@ export function PanelHeader({ title, action }: { title: string; action?: React.R
 
 /** Empty state inside a panel: left-aligned, one padding everywhere. */
 export function PanelEmpty({ children }: { children: React.ReactNode }) {
-  return <p className="border-t border-line px-5 py-8 text-sm text-ink-2">{children}</p>;
+  return <p className="px-5 pt-1 pb-8 text-sm text-ink-2">{children}</p>;
 }
 
 /** The one notice: info (brand tint) or error (fail tint). */

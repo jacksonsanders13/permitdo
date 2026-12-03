@@ -28,6 +28,8 @@
   --rail: #0f1a2a;
   --night: #0b1422; /* landing page ground (owner: "too much white"); the 3D scene's clear colour */
   --rail-ink: #c3ccd8;
+  --rail-hover: #182436;
+  --rail-active: #22304a;
   /* One easing curve for everything. */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -58,6 +60,8 @@
   --color-rail: var(--rail);
   --color-night: var(--night);
   --color-rail-ink: var(--rail-ink);
+  --color-rail-hover: var(--rail-hover);
+  --color-rail-active: var(--rail-active);
   --font-sans: var(--font-instrument);
   /* Type scale: 40 / 22 / 18 / 15 / 13 / 12. text-sm is 13, so there are no 1px steps between 15, 14 and 13. */
   --text-sm: 0.8125rem;

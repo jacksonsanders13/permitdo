@@ -17,7 +17,7 @@ export default function PricingPage() {
         </div>
       </nav>
       <main className="mx-auto max-w-[1100px] px-4 pt-12 pb-24 sm:px-8">
-        <h1 className="display text-center text-[40px] tracking-[-0.02em] sm:text-[52px]">Pricing</h1>
+        <h1 className="display text-center text-[40px] sm:text-[52px]">Pricing</h1>
         <p className="mx-auto mt-3 max-w-xl text-center text-ink-2">Start with {TRIAL_DAYS} days of Pro, free. No card needed to start.</p>
         <div className="mt-12">
           <PlanCards action={(p) => <Link href="/signup" className={buttonVariants({ intent: p.highlight ? "primary" : "secondary" }) + " w-full"}>Start free trial</Link>} />

@@ -24,9 +24,9 @@ export function PlanCards({ action, current }: { action: (p: Plan) => React.Reac
             p.highlight ? "border-brand shadow-[0_16px_40px_-20px_rgb(80_72_229_/_0.45)] md:-my-3 md:py-9" : "border-line",
           )}
         >
-          {p.highlight ? <span className="absolute -top-3 left-6 rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white">Most popular</span> : null}
+          
           <div>
-            <h3 className="text-lg font-semibold">{p.name}</h3>
+            <h3 className="text-lg font-semibold">{p.name}{p.highlight ? <span className="ml-2 text-sm font-medium text-brand-deep">Most popular</span> : null}</h3>
             <p className="text-sm text-ink-2">{p.blurb}</p>
           </div>
           <div className="flex items-baseline gap-1">

@@ -37,7 +37,7 @@ async function PlanBanner() {
 }
 
 // One sign-out style for phone and desktop: the same rail control as the nav links.
-const signOutCls = "press flex h-9 pointer-coarse:h-11 items-center rounded-lg px-3 text-[15px] text-rail-ink hover:bg-white/5 hover:text-white";
+const signOutCls = "press flex h-9 pointer-coarse:h-11 items-center rounded-lg px-3 text-[15px] text-rail-ink hover:bg-rail-hover hover:text-white";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
@@ -60,7 +60,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             </Suspense>
           </nav>
         </div>
-        <div className="hidden border-t border-white/10 px-5 py-4 lg:mt-auto lg:block">
+        <div className="hidden px-5 py-4 lg:mt-auto lg:block">
           <Suspense fallback={<div className="h-9" />}>
             <CompanyName />
           </Suspense>

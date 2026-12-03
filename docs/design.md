@@ -26,13 +26,13 @@ Built with the `frontend-design` and `emil-design-eng` skills. Every new screen 
 Verdict colours appear **only** where a check result is shown. Actions are indigo, never green or red.
 
 ## Logo ("Queue")
-A permit checklist with the last item being checked off: three rounded bars, the third short, finished by a check mark. Indigo on light backgrounds; light indigo `#8B85F0` with a white wordmark on dark ones. The wordmark is bold with tight tracking (−0.03em). It lives in code as `web/src/components/brand.tsx`, with the browser-tab icon in `web/src/app/icon.svg`.
+A permit checklist with the last item being checked off: three rounded bars, the third short, finished by a check mark. Indigo on light backgrounds; light indigo `#8B85F0` with a white wordmark on dark ones. The wordmark is bold with normal letter spacing. It lives in code as `web/src/components/brand.tsx`, with the browser-tab icon in `web/src/app/icon.svg`.
 
 ## Signature
 **Window marks as plan-sheet tags.** Every opening mark (W1, D2) is drawn the way architectural plans tag openings: a hexagon for windows and a circle for doors (`components/mark-tag.tsx`, plus the tags inside the elevation SVG). Use it wherever a mark names an opening, and nowhere else.
 
 ## Polish rules
-- **Type scale:** 40 / 22 / 18 / 15 / 13 / 12 only. `text-sm` is redefined as 13px. Negative tracking only on the 32–40px titles. Body is 15px, labels are 13px, hints and meta are 12px.
+- **Type scale:** 40 / 22 / 18 / 15 / 13 / 12 only. `text-sm` is redefined as 13px. Body is 15px, labels are 13px, hints and meta are 12px.
 - **Panels:** `components/ui/panel.tsx` holds the one Panel (16px radius), the one PanelHeader (56px tall, 20px sides), the one empty state (`py-8`), and the one Notice (info = brand tint, error = fail tint). Grids use `items-start`, so panels never stretch into empty space.
 - **One primary per screen.** The setup strip owns the primary button while it's showing; panel headers are always secondary.
 - **Verdict colours stay in results.** Actions are indigo or neutral. Delete only turns red on the confirming click (`intent="danger"`). Finished setup steps use ink, not green. The developer box is neutral.
@@ -78,7 +78,7 @@ Email + password (no email verification, by the owner's choice) plus Google. App
 
 ## Type
 - **Instrument Sans** (variable, with a width axis), one family for everything.
-- Headings are set **condensed** (width 82%), semibold, tight tracking. It's a nod to permit placards and plan-sheet title blocks, and it's the only typographic flourish.
+- Headings are set **condensed** (width 82%), semibold, normal letter spacing. It's a nod to permit placards and plan-sheet title blocks, and it's the only typographic flourish.
 - Body is 15px at normal width. Numbers (sizes, psf, dates) use tabular figures.
 - Sentence case everywhere. No all-caps labels, no eyebrows, no middle-dot meta strings.
 
@@ -101,3 +101,17 @@ Email + password (no email verification, by the owner's choice) plus Google. App
 
 ## Writing
 Buttons say exactly what happens ("Add opening", "Run checks"). Errors say what happened and what to do. Empty states tell you the next step.
+
+## Things this UI never does
+Checked on every screen before it ships. A tell stays only when it does a job, and the reason gets written down here.
+
+- No tags or pills. A result is a coloured dot and a coloured word, like Pass.
+- No negative letter spacing, no italics for emphasis, no ALL CAPS subtitles, no trendy display serif.
+- No bordered boxes inside panels. Panels are white on the grey ground with no outline, and boxes inside them use the ground colour.
+- Dividers only between rows of real data, never under every header as well.
+- Solid colour tokens, not 5%, 10% or 40% tints. Focus rings are the only exception.
+- No eyebrows, no section numbers ("01", "Step 1 of 4"), no numbered lists unless the order matters.
+- No dithering, ASCII art, squircles, mono everywhere, code-style breadcrumbs or over-detailed diagrams.
+- No gradient backgrounds. The landing hero's dark scrim stays, because it keeps the text readable over the 3D house.
+- No periods at the end of headings, buttons or labels.
+- Say it once. No helper text that repeats the heading.

@@ -31,7 +31,7 @@ import {
 const fmtDate = (d: string | null) => (d ? new Date(d.length === 10 ? `${d}T12:00:00Z` : d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: d.length === 10 ? "UTC" : "America/New_York" }) : "");
 const fmtWhen = (d: string) => new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
 const Tag = ({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "brand" | "ink" }) => (
-  <span className={cn("inline-flex rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ring-inset", tone === "brand" ? "bg-brand-tint text-brand-deep ring-brand/20" : tone === "ink" ? "bg-ink text-white ring-ink" : "bg-ground text-ink-2 ring-line")}>{children}</span>
+  <span className={cn("text-[13px] font-semibold whitespace-nowrap", tone === "brand" ? "text-brand-deep" : tone === "ink" ? "text-ink" : "text-ink-2")}>{children}</span>
 );
 const docHref = (jobId: string, id: string) => `/jobs/${jobId}/documents/${id}`;
 
@@ -53,7 +53,7 @@ export function DocumentsPanel({ jobId, companyId, life, canRead, aiNote, locked
       {life.documents.length === 0 ? (
         <PanelEmpty>Upload the NOAs and the wind calc. {canRead ? "AI can read them and fill in the approvals and openings for you to check." : "Then enter their values below."}</PanelEmpty>
       ) : (
-        <ul className="divide-y divide-line border-t border-line">
+        <ul className="divide-y divide-line">
           {life.documents.map((d) => (
             <li key={d.id} className="flex flex-col gap-2 px-5 py-3">
               <div className="flex items-start justify-between gap-3">
@@ -113,7 +113,7 @@ export function ProposalsPanel({ jobId, life, locked }: { jobId: string; life: L
   return (
     <Panel className="self-stretch">
       <PanelHeader title={`Read from your documents (${sorted.length} to check)`} />
-      <p className="border-t border-line px-5 pt-4 text-sm text-ink-2">The AI copied these values from your files. Nothing counts until you check each one against the document and add it. Add approvals before their rating rows.</p>
+      <p className="px-5 text-sm text-ink-2">The AI copied these values from your files. Nothing counts until you check each one against the document and add it. Add approvals before their rating rows.</p>
       <ul className="divide-y divide-line">
         {sorted.map((g) => {
           const first = g[0];
@@ -149,7 +149,7 @@ export function EngineerPanel({ jobId, companyId, life, marks, isQualifier, lock
   return (
     <Panel className="self-stretch">
       <PanelHeader title="Engineer's letters" />
-      <p className="border-t border-line px-5 pt-4 text-sm text-ink-2">These openings are outside the approval&apos;s own tables, so a licensed engineer has to sign off. Upload each letter; the license holder reads and acknowledges it before the package can be approved.</p>
+      <p className="px-5 text-sm text-ink-2">These openings are outside the approval&apos;s own tables, so a licensed engineer has to sign off. Upload each letter; the license holder reads and acknowledges it before the package can be approved.</p>
       <ul className="divide-y divide-line">
         {life.engineerItems.map((e) => {
           const o = marks.get(e.opening_id);
@@ -202,7 +202,7 @@ function ApplicationFormBlock({ jobId, pkg }: { jobId: string; pkg: PackageRow }
   if (!form) return <p className="text-sm text-ink-2">This department takes applications online only. Copy the values from the application field sheet (page 2 of the package) into its portal.</p>;
   const plan = form.fill(data);
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-line px-4 py-3">
+    <div className="flex flex-col gap-3 rounded-lg bg-ground px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="text-sm font-medium">{form.title}</div>
@@ -250,7 +250,7 @@ export function PackagePanel({
   return (
     <Panel className="self-stretch" id="package">
       <PanelHeader title="Permit package" />
-      <div className="flex flex-col gap-4 border-t border-line px-5 py-4">
+      <div className="flex flex-col gap-4 px-5 pb-5">
         {approvedCurrent && !filedIds.has(approvedCurrent.id) ? (
           <>
             <Notice>Approved. Download the package, file it yourself on the building department&apos;s portal, then record the filing here.</Notice>
@@ -276,7 +276,7 @@ export function PackagePanel({
         ) : null}
 
         {life.packages.length ? (
-          <ul className="flex flex-col divide-y divide-line rounded-lg border border-line">
+          <ul className="flex flex-col divide-y divide-line">
             {life.packages.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                 <div className="flex items-center gap-2">
@@ -322,7 +322,7 @@ export function CityPanel({ jobId, companyId, jobStatus, life, isQualifier, toda
       <div className="flex flex-col gap-5 border-t border-line px-5 py-4">
         {jobStatus === "issued" ? <Notice>Permit {life.permit.permit_no} issued {fmtDate(life.permit.issued_on)}</Notice> : null}
         {openDeadline ? (
-          <div className="rounded-lg border border-line px-4 py-3 text-sm">
+          <div className="rounded-lg bg-ground px-4 py-3 text-sm">
             <span className="font-semibold">Corrections due {fmtDate(openDeadline.due_on)}</span>
             <span className="block text-xs text-ink-2">Reminders go to everyone on your account 7 days, 2 days and on the day before it&apos;s due</span>
           </div>
@@ -343,7 +343,7 @@ export function CityPanel({ jobId, companyId, jobStatus, life, isQualifier, toda
           const comments = life.comments.filter((c) => c.comment_letter_id === l.id);
           const missingReplies = comments.some((c) => !life.replies.some((r) => r.comment_id === c.id));
           return (
-            <section key={l.id} className="flex flex-col gap-3 rounded-xl border border-line p-4" aria-label={`Comment letter received ${fmtDate(l.received_on)}`}>
+            <section key={l.id} className="flex flex-col gap-3 rounded-xl bg-ground p-4" aria-label={`Comment letter received ${fmtDate(l.received_on)}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-semibold">
                   Comment letter, {fmtDate(l.received_on)}
@@ -445,7 +445,7 @@ export function ActivityPanel({ events, names }: { events: AuditRow[]; names: Ma
   return (
     <Panel className="self-stretch" id="activity">
       <PanelHeader title="Activity" />
-      <ol className="divide-y divide-line border-t border-line">
+      <ol className="divide-y divide-line">
         {rows.slice(0, 25).map(({ e, text }) => (
           <li key={e.id} className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-2.5 text-sm">
             <span>{text}</span>

@@ -56,7 +56,7 @@ const checks: { group: string; items: { check: string; outcome: Outcome; finding
   },
 ];
 
-const sectionTitle = "display text-[32px] tracking-[-0.01em] text-balance sm:text-[44px] sm:tracking-[-0.02em]";
+const sectionTitle = "display text-[32px] text-balance sm:text-[44px]";
 /** The ink drawing re-coloured for the navy ground. */
 const onNight = { ["--ink" as string]: "#e6ebf2", ["--ink-3" as string]: "#8b97a8", ["--surface" as string]: "#0b1422" };
 
@@ -137,7 +137,7 @@ export default function LandingPage() {
       {/* ---------------------------------------------------------------- closing: the same house, fixed (bookend to the hero) */}
       <section className="bg-night">
         <div className="mx-auto max-w-[1200px] px-4 pt-28 text-center sm:px-8">
-          <h2 className="display mx-auto max-w-2xl text-[36px] tracking-[-0.01em] text-balance sm:text-[56px] sm:tracking-[-0.02em]">Fix it on the plans, not after the city sends it back</h2>
+          <h2 className="display mx-auto max-w-2xl text-[36px] text-balance sm:text-[56px]">Fix it on the plans, not after the city sends it back</h2>
           {/* the hero's one input again, instead of a generic sign-up pair */}
           <div className="mt-9 text-left">
             <StartForm id="start-address-end" />
@@ -148,7 +148,7 @@ export default function LandingPage() {
         </DrawOnView>
       </section>
 
-      <footer className="border-t border-white/10">
+      <footer className="border-t border-rail-active">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-rail-ink sm:px-8">
           <Brand inverted />
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">

@@ -635,7 +635,7 @@ export function HouseStory() {
           {/* hero copy */}
           <div className="relative mx-auto flex h-full max-w-[1200px] px-4 sm:px-8">
             <div ref={heroRef} className="flex w-full flex-col pt-[10vh] text-center md:max-w-[560px] md:justify-center md:pt-0 md:pb-[6vh] md:text-left">
-              <h1 data-enter className="display text-[40px] leading-[1.04] tracking-[-0.02em] text-balance text-white sm:text-[60px] sm:tracking-[-0.03em]">
+              <h1 data-enter className="display text-[40px] leading-[1.04] text-balance text-white sm:text-[60px]">
                 Check every window against its NOA before the city does
               </h1>
               <p data-enter style={{ animationDelay: "90ms" }} className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-pretty text-rail-ink sm:text-lg md:mx-0">
@@ -673,9 +673,9 @@ export function HouseStory() {
                     ref={(el) => { capRefs.current[i] = el; }}
                     className="invisible absolute inset-x-4 bottom-[max(24px,4vh)] opacity-0 sm:inset-x-8 md:top-1/2 md:right-auto md:bottom-auto md:max-w-[420px] md:-translate-y-1/2"
                   >
-                    <div className="rounded-2xl border border-white/10 bg-[#111c2e] p-5 md:border-0 md:bg-transparent md:p-0">
-                      <span className="num text-sm font-medium text-rail-ink">Step {i + 1} of 4</span>
-                      <h2 className="display mt-2 text-[30px] leading-[1.05] tracking-[-0.01em] text-white sm:text-[40px] sm:tracking-[-0.02em]">{c.title}</h2>
+                    <div className="rounded-2xl bg-rail p-5 md:bg-transparent md:p-0">
+                      
+                      <h2 className="display text-[30px] leading-[1.05] text-white sm:text-[40px]">{c.title}</h2>
                       <p className="mt-3 text-[16px] leading-relaxed text-pretty text-rail-ink sm:text-[17px]">{c.body}</p>
                     </div>
                   </div>
@@ -689,10 +689,9 @@ export function HouseStory() {
       {/* reduced motion: the story as a plain list instead of a scroll sequence */}
       {still ? (
         <ol className="mx-auto grid max-w-[1200px] gap-8 px-4 py-16 sm:px-8 md:grid-cols-2 lg:grid-cols-4">
-          {captions.map((c, i) => (
+          {captions.map((c) => (
             <li key={c.title}>
-              <span className="num text-sm font-medium text-rail-ink">Step {i + 1} of 4</span>
-              <h2 className="display mt-2 text-[26px] text-white">{c.title}</h2>
+              <h2 className="display text-[26px] text-white">{c.title}</h2>
               <p className="mt-2 text-pretty text-rail-ink">{c.body}</p>
             </li>
           ))}

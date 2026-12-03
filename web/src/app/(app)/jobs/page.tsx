@@ -37,13 +37,13 @@ export default async function JobsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="display text-[40px] tracking-[-0.02em] text-ink">Jobs</h1>
+        <h1 className="display text-[40px] text-ink">Jobs</h1>
         {/* one primary per screen: the empty state carries it when there are no jobs */}
         {jobs.data.length ? newJob : null}
       </div>
 
       {jobs.data.length === 0 ? (
-        <div className="rounded-2xl border border-line bg-surface px-6 py-16 text-center">
+        <div className="rounded-2xl bg-surface px-6 py-16 text-center">
           <h2 className="display text-[22px]">Start your first permit</h2>
           <p className="mx-auto mt-2 max-w-md text-ink-2">
             Add the job address, then its product approvals and openings. PermitDo checks every opening against its NOA before you file
@@ -51,7 +51,7 @@ export default async function JobsPage() {
           <div className="mt-6 flex justify-center">{newJob}</div>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+        <div className="overflow-hidden rounded-2xl bg-surface">
           <ul className="divide-y divide-line">
             {jobs.data.map((j) => (
               <li key={j.id}>
