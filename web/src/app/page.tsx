@@ -72,7 +72,7 @@ export default function LandingPage() {
               Say the address and what you&apos;re building. PermitDo pulls the lot, checks Raleigh&apos;s rules, draws the site plan and fills in the city&apos;s application.
             </p>
             <div className="mt-8 w-full text-left">
-              <StartForm onSky />
+              <StartForm />
             </div>
           </div>
         </div>
