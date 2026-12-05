@@ -53,45 +53,69 @@ export default function LandingPage() {
   const checks = s.findings.filter((f) => f.level === "pass").slice(1, 4);
   return (
     <div className="bg-paper text-ink">
-      <nav className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-4 py-5 sm:px-8" aria-label="Main">
-        <Link href="/" aria-label="PermitDo home" className="flex min-h-11 items-center"><Brand /></Link>
-        <div className="flex items-center gap-1">
-          <Link href="/pricing" className="flex h-11 items-center rounded-lg px-3 text-[15px] text-ink-2 transition-colors hover:text-ink">Pricing</Link>
-          <Link href="/login" className="flex h-11 items-center rounded-lg px-3 text-[15px] text-ink-2 transition-colors hover:text-ink">Sign in</Link>
-        </div>
-      </nav>
+      {/* hero: a fenced backyard; the sky runs up behind the headline, and the result rises off the bottom */}
+      <section className="relative bg-sky text-white">
+        {/* scrim: darkens the top of the sky so the white text stays readable */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[linear-gradient(to_bottom,rgb(8_36_72_/_0.42),rgb(8_36_72_/_0))]" />
+        <div className="relative mx-auto max-w-[1200px] px-4 sm:px-8">
+          <nav className="flex items-center justify-between gap-4 py-5" aria-label="Main">
+            <Link href="/" aria-label="PermitDo home" className="flex min-h-11 items-center"><Brand onPhoto /></Link>
+            <div className="flex items-center gap-1">
+              <Link href="/pricing" className="flex h-11 items-center rounded-lg px-3 text-[15px] text-sky-ink transition-colors hover:text-white">Pricing</Link>
+              <Link href="/login" className="flex h-11 items-center rounded-lg px-3 text-[15px] text-sky-ink transition-colors hover:text-white">Sign in</Link>
+            </div>
+          </nav>
 
-      {/* hero: the box on the left, the plan it draws on the right */}
-      <section className="mx-auto grid max-w-[1200px] items-center gap-12 px-4 pt-10 pb-24 sm:px-8 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-20">
-        <div>
-          <h1 className="display max-w-xl text-[44px] leading-[1.02] text-balance sm:text-[64px]">Tell it the job, get the permit</h1>
-          <p className="mt-5 max-w-lg text-[18px] leading-relaxed text-pretty text-ink-2">
-            Say the address and what you&apos;re building. PermitDo pulls the lot, checks Raleigh&apos;s rules, draws the site plan and fills in the city&apos;s application.
-          </p>
-          <div className="mt-8">
-            <StartForm />
+          <div className="mx-auto flex max-w-2xl flex-col items-center pt-10 text-center sm:pt-16">
+            <h1 className="display text-[44px] leading-[1.02] text-balance sm:text-[68px]">Tell it the job, get the permit</h1>
+            <p className="mt-5 max-w-xl text-[18px] leading-relaxed text-pretty text-sky-ink">
+              Say the address and what you&apos;re building. PermitDo pulls the lot, checks Raleigh&apos;s rules, draws the site plan and fills in the city&apos;s application.
+            </p>
+            <div className="mt-8 w-full text-left">
+              <StartForm onSky />
+            </div>
           </div>
-          <p className="mt-8 text-sm text-ink-2">Fences and sheds in Raleigh, NC, for now. The rest of Wake County is next</p>
         </div>
 
-        <figure>
-          <SitePlan model={s.model} bare className="mx-auto h-auto max-h-[480px] w-full" />
-          <figcaption className="mt-4 border-t border-rule pt-4 text-sm text-ink-2">
-            A sample lot, 80 by 150 ft, zoned R-6. &ldquo;10 by 12 shed in the back left corner&rdquo; landed 5 ft off both lot lines
-          </figcaption>
-          <ul className="mt-3 flex flex-col gap-2 text-sm">
-            {checks.map((f) => (
-              <li key={f.message} className="flex gap-2">
-                <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-pass" />
-                <span>{f.message}</span>
-              </li>
-            ))}
-          </ul>
-        </figure>
+        {/* the photo; its top fades into the sky */}
+        <div className="relative mt-4 h-[clamp(320px,50vw,620px)] sm:-mt-16">
+          <Image
+            src="/landing/backyard.webp"
+            alt="The back of a house with a fenced backyard, a lawn and a patio"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-[50%_30%] [mask-image:linear-gradient(to_bottom,transparent,#000_22%)]"
+          />
+        </div>
       </section>
 
+      {/* the result, rising off the bottom of the photo */}
+      <div className="relative mx-auto max-w-[1200px] px-4 sm:px-8">
+          <figure className="relative mx-auto -mt-[clamp(96px,16vw,200px)] grid max-w-[960px] gap-6 rounded-2xl bg-surface p-5 text-ink shadow-[0_8px_24px_rgb(19_32_51_/_0.18)] sm:p-6 md:grid-cols-[minmax(0,240px)_minmax(0,1fr)] md:gap-10">
+            <SitePlan model={s.model} className="mx-auto h-auto max-h-[300px] w-full" />
+            <div className="flex flex-col justify-center">
+              <figcaption>
+                <span className="block text-lg font-semibold">10 by 12 shed in the back left corner</span>
+                <span className="mt-1 block text-sm text-ink-2">Sample lot, 80 by 150 ft, zoned R-6</span>
+              </figcaption>
+              <ul className="mt-4 flex flex-col gap-2 text-sm">
+                {checks.map((f) => (
+                  <li key={f.message} className="flex gap-2">
+                    <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-pass" />
+                    <span>{f.message}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 text-sm text-ink-2">Site plan and Raleigh&apos;s application ready to download</p>
+            </div>
+          </figure>
+      </div>
+
+      <p className="mx-auto max-w-[1200px] px-4 pt-10 text-center text-sm text-ink-2 sm:px-8">Fences and sheds in Raleigh, NC, for now. The rest of Wake County is next</p>
+
       {/* what comes back: the real pages */}
-      <section className="border-t border-rule bg-paper-deep" aria-labelledby="pages-title">
+      <section className="mt-16 border-t border-rule bg-paper-deep" aria-labelledby="pages-title">
         <div className="mx-auto max-w-[1200px] px-4 py-20 sm:px-8 sm:py-24">
           <h2 id="pages-title" className="display max-w-2xl text-[32px] leading-[1.08] text-balance sm:text-[44px]">What you download</h2>
           <p className="mt-3 max-w-xl text-[17px] text-ink-2">Three pages for the sample shed, made by the same code that runs on your jobs</p>

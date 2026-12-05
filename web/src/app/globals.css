@@ -31,6 +31,10 @@
   --paper: #f6f3ec;
   --paper-deep: #ede7db;
   --rule: #d8d0c1;
+  /* The hero photo's sky (sampled from its top row), so the sky can run up behind the headline. */
+  --sky: #338ce6;
+  --sky-ink: #e3eefa;
+  --sky-rule: #9cc4ef;
   --rail-ink: #c3ccd8;
   --rail-hover: #182436;
   --rail-active: #22304a;
@@ -66,6 +70,9 @@
   --color-paper: var(--paper);
   --color-paper-deep: var(--paper-deep);
   --color-rule: var(--rule);
+  --color-sky: var(--sky);
+  --color-sky-ink: var(--sky-ink);
+  --color-sky-rule: var(--sky-rule);
   --color-rail-ink: var(--rail-ink);
   --color-rail-hover: var(--rail-hover);
   --color-rail-active: var(--rail-active);
