@@ -112,10 +112,8 @@ export default function LandingPage() {
           </figure>
       </div>
 
-      <p className="mx-auto max-w-[1200px] px-4 pt-10 text-center text-sm text-ink-2 sm:px-8">Fences and sheds in Raleigh, NC, for now. The rest of Wake County is next</p>
-
       {/* what comes back: the real pages */}
-      <section className="mt-16 border-t border-rule bg-paper-deep" aria-labelledby="pages-title">
+      <section className="mt-24 border-t border-rule bg-paper-deep" aria-labelledby="pages-title">
         <div className="mx-auto max-w-[1200px] px-4 py-20 sm:px-8 sm:py-24">
           <h2 id="pages-title" className="display max-w-2xl text-[32px] leading-[1.08] text-balance sm:text-[44px]">What you download</h2>
           <p className="mt-3 max-w-xl text-[17px] text-ink-2">Three pages for the sample shed, made by the same code that runs on your jobs</p>
