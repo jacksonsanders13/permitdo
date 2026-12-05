@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { done, failed, type ActionState } from "@/lib/action-state";
-import { FIRST_ADDRESS_COOKIE } from "@/lib/first-address";
+import { FIRST_PROMPT_COOKIE } from "@/lib/first-prompt";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/next-path";
@@ -40,8 +40,8 @@ export async function signUp(_: ActionState, formData: FormData): Promise<Action
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return failed("Enter a valid email address.");
   if (password.length < MIN_PASSWORD) return failed(`Use a password of at least ${MIN_PASSWORD} characters.`);
   const next = safeNext(formData.get("next"));
-  const address = String(formData.get("address") ?? "").trim().slice(0, 200);
-  if (address) (await cookies()).set(FIRST_ADDRESS_COOKIE, address, { maxAge: 60 * 60 * 24, httpOnly: true, sameSite: "lax", path: "/" });
+  const prompt = String(formData.get("prompt") ?? "").trim().slice(0, 500);
+  if (prompt) (await cookies()).set(FIRST_PROMPT_COOKIE, encodeURIComponent(prompt), { maxAge: 60 * 60 * 24, httpOnly: true, sameSite: "lax", path: "/" });
 
   if (process.env.REQUIRE_EMAIL_VERIFICATION === "true") {
     const supabase = await supabaseServer();
@@ -81,7 +81,7 @@ export async function updatePassword(_: ActionState, formData: FormData): Promis
   const supabase = await supabaseServer();
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return failed(error.code === "same_password" ? "Choose a password you haven't used here before." : error.code === "weak_password" ? "Choose a stronger password." : "That reset link has expired. Ask for a new one.");
-  return done("Password updated", "/jobs", true);
+  return done("Password updated", "/permits", true);
 }
 
 /**

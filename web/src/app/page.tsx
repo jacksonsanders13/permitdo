@@ -1,151 +1,88 @@
 import Link from "next/link";
 import { Brand } from "@/components/brand";
-import { DrawOnView } from "@/components/landing/draw-on-view";
-import { HouseStory } from "@/components/landing/house-story";
 import { StartForm } from "@/components/landing/start-form";
-import { PlanElevation } from "@/components/landing/plan-elevation";
-import { ProductPreview } from "@/components/landing/product-preview";
-import { VerdictBadge } from "@/components/ui/badge";
+import { SitePlan } from "@/components/site-plan";
 import { buttonVariants } from "@/components/ui/button";
-import type { Outcome } from "@/domain/rules/types";
+import { samplePlan } from "@/components/sample-plan";
 
 /*
  * Landing page. Direction:
- *  Product   PermitDo checks every window and door on a South Florida replacement permit against its NOA.
- *  Character exact, plain-spoken, sturdy, and on this page impressive: the owner wants contractors to
- *            think "wow, this is a cool professional website".
- *  World     night-blue job site and the architect's plan sheet: navy ground, white stucco, ink tags.
- *  Moment    one: a real-time 3D house that builds itself as you scroll, gets checked by a scan beam,
- *            shows W2 failing (−70 psf vs −72) and then fixed (components/landing/house-story.tsx).
- *  Findings sell, features don't: each check is shown with the words PermitDo uses when it fails.
- *  Signature window marks as plan-sheet tags, pinned to the 3D openings.
- * Every claim on this page is something the product does today. No invented stats or testimonials.
+ *  Product   Tell PermitDo the job ("10 by 12 shed at 1518 Fayetteville St"); it pulls the lot, checks the
+ *            town's rules and makes the permit paperwork. Raleigh first, the rest of Wake County next.
+ *  Shape     one box, like a prompt, that starts the work (owner's call, 2026-12-05).
+ *  Moment    a real site plan, placed and checked by the same code the app runs.
+ * Every claim on this page is something the product does today.
  */
 export const metadata = {
-  title: { absolute: "PermitDo: check every window against its NOA before you file" },
-  description: "For licensed contractors replacing impact windows and doors in Miami-Dade and Broward.",
+  title: { absolute: "PermitDo: tell it the job, get the permit" },
+  description: "Say the address and what you're building. PermitDo checks the lot against the town's rules, draws the site plan and fills in the application. Raleigh, NC.",
 };
 
-/** Each check with the exact finding PermitDo shows when it doesn't pass (lib/messages.ts). */
-const checks: { group: string; items: { check: string; outcome: Outcome; finding: string }[] }[] = [
-  {
-    group: "Every window and door",
-    items: [
-      { check: "Matched to a row of its NOA's design pressure table", outcome: "fail", finding: "No product approval row assigned" },
-      { check: "Rated positive pressure meets your wind calc", outcome: "fail", finding: "Positive pressure: rated +50 psf is below required +55 psf" },
-      { check: "Rated negative pressure meets your wind calc", outcome: "fail", finding: "Negative pressure: rated −70 psf is below required −72 psf" },
-      { check: "Each unit fits the approval's maximum size", outcome: "fail", finding: "38×80 in per unit exceeds the approval's 37×74 in" },
-      { check: "Mulled units: the mullion is covered", outcome: "engineer", finding: "Mullion not covered by this approval. Needs a licensed engineer's letter." },
-    ],
-  },
-  {
-    group: "Every product approval",
-    items: [
-      { check: "Not expired on the day you check", outcome: "fail", finding: "Approval expired Sep 30, 2026" },
-      { check: "Approved for the High-Velocity Hurricane Zone", outcome: "fail", finding: "Not approved for the High-Velocity Hurricane Zone" },
-      { check: "Approved under the current Florida Building Code", outcome: "warn", finding: "Approved under the 2020 Florida Building Code (current is 2023)" },
-    ],
-  },
-  {
-    group: "Every permit package",
-    items: [
-      { check: "Your contractor license is active and verified with DBPR", outcome: "fail", finding: "Contractor license expired Mar 1, 2026" },
-      { check: "Liability insurance is current", outcome: "fail", finding: "General liability insurance expired Jan 15, 2026" },
-      { check: "The signed contract is confirmed", outcome: "fail", finding: "No signed contract confirmed for this job" },
-    ],
-  },
-];
-
-const sectionTitle = "display text-[32px] text-balance sm:text-[44px]";
-/** The ink drawing re-coloured for the navy ground. */
-const onNight = { ["--ink" as string]: "#e6ebf2", ["--ink-3" as string]: "#8b97a8", ["--surface" as string]: "#0b1422" };
-
 export default function LandingPage() {
+  const s = samplePlan();
+  const demo = { model: s.model, findings: s.findings.filter((f) => f.level === "pass").slice(0, 4) };
   return (
     <div className="bg-night text-white">
-      <nav className="relative z-20 mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-4 py-5 sm:px-8" aria-label="Main">
+      <nav className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-4 py-5 sm:px-8" aria-label="Main">
         <Link href="/" aria-label="PermitDo home" className="flex min-h-11 items-center"><Brand inverted /></Link>
-        <div className="hidden items-center gap-1 text-[15px] md:flex">
-          <a href="#how-steps" className="flex h-11 items-center rounded-lg px-3 text-rail-ink transition-colors hover:text-white">How it works</a>
-          <a href="#checks" className="flex h-11 items-center rounded-lg px-3 text-rail-ink transition-colors hover:text-white">What it checks</a>
-          <Link href="/pricing" className="flex h-11 items-center rounded-lg px-3 text-rail-ink transition-colors hover:text-white">Pricing</Link>
-        </div>
         <div className="flex items-center gap-1">
-          <Link href="/login" className="flex h-11 items-center rounded-lg px-3 text-[15px] text-rail-ink transition-colors hover:text-white">Sign in</Link>
-          {/* Secondary: the hero's input owns the one primary on this screen. */}
-          <Link href="/signup" className={buttonVariants({ intent: "secondary", size: "sm" })}>Create an account</Link>
+          <Link href="/pricing" className="flex h-11 items-center rounded-lg px-3 text-[15px] text-rail-ink hover:text-white">Pricing</Link>
+          <Link href="/login" className="flex h-11 items-center rounded-lg px-3 text-[15px] text-rail-ink hover:text-white">Sign in</Link>
         </div>
       </nav>
 
-      {/* ---------------------------------------------------------------- the moment: the house builds itself, gets checked, gets fixed */}
-      <HouseStory />
-
-      {/* ---------------------------------------------------------------- the same answer, as the app shows it */}
-      <section className="mx-auto max-w-[1000px] px-4 pt-24 pb-28 sm:px-8" aria-labelledby="answer-title">
-        <h2 id="answer-title" className={`${sectionTitle} text-center`}>The same answer, on your job page</h2>
-        <div className="mt-10">
-          <ProductPreview />
-        </div>
-        <p className="mx-auto mt-8 max-w-2xl text-center text-[17px] leading-relaxed text-pretty text-rail-ink">
-          Every result comes from fixed rules and the numbers you entered, so the same job always gets the same answer. You approve everything before it&apos;s filed.
+      <section className="mx-auto max-w-[1200px] px-4 pt-16 pb-20 text-center sm:px-8 sm:pt-24">
+        <h1 className="display mx-auto max-w-3xl text-[44px] leading-[1.02] text-balance sm:text-[68px]">Tell it the job, get the permit</h1>
+        <p className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-pretty text-rail-ink sm:text-lg">
+          Say the address and what you&apos;re building. PermitDo pulls the lot, checks the town&apos;s rules, draws the site plan and fills in the application.
         </p>
+        <div className="mt-10 text-left">
+          <StartForm />
+        </div>
+        <p className="mt-6 text-sm text-rail-ink">Fences and sheds in Raleigh, NC. The rest of Wake County is next</p>
       </section>
 
-      {/* ---------------------------------------------------------------- the details, on a light band */}
-      <div className="rounded-t-[32px] bg-ground pb-28 text-ink sm:rounded-t-[48px]">
-        <section className="mx-auto max-w-[1200px] px-4 pt-20 sm:px-8 sm:pt-24">
-          <div className="grid gap-8 rounded-3xl bg-rail px-6 py-12 text-white sm:px-12 lg:grid-cols-3">
-            <h2 className={`${sectionTitle} lg:col-span-3`}>You stay the applicant</h2>
-            {[
-              ["You approve every submission", "Only the license holder can approve a permit package. Office staff can prepare everything else."],
-              ["Engineering goes to an engineer", "Anything outside the approval's own tables, like an uncovered mullion, is flagged for a licensed engineer's letter"],
-              ["Your jobs stay yours", "Each company's jobs, documents and results are walled off from every other company's"],
-            ].map(([t, b]) => (
-              <div key={t}>
-                <h3 className="font-semibold">{t}</h3>
-                <p className="mt-2 text-pretty text-rail-ink">{b}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section id="checks" className="mx-auto max-w-[1200px] scroll-mt-8 px-4 pt-28 sm:px-8">
-          <h2 className={sectionTitle}>What it checks</h2>
-          <p className="mt-3 max-w-xl text-pretty text-ink-2">The same things plans reviewers look for, and the words PermitDo uses when one doesn&apos;t pass</p>
-          {/* A ruled schedule, like a plan sheet's, not a card on the light band. */}
-          <div className="mt-10 flex flex-col gap-10">
-            {checks.map((c) => (
-              <div key={c.group}>
-                <h3 className="text-lg font-semibold">{c.group}</h3>
-                <ul className="mt-3 divide-y divide-line-strong border-y border-line-strong">
-                  {c.items.map((item) => (
-                    <li key={item.check} className="grid gap-2 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:gap-8">
-                      <span className="text-[15px] leading-snug">{item.check}</span>
-                      <span className="flex items-start gap-3 text-sm leading-snug text-ink-2">
-                        <span className="mt-px w-[5.5rem] shrink-0"><VerdictBadge outcome={item.outcome} /></span>
-                        {item.finding}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
-
-      {/* ---------------------------------------------------------------- closing: the same house, fixed (bookend to the hero) */}
-      <section className="bg-night">
-        <div className="mx-auto max-w-[1200px] px-4 pt-28 text-center sm:px-8">
-          <h2 className="display mx-auto max-w-2xl text-[36px] text-balance sm:text-[56px]">Fix it on the plans, not after the city sends it back</h2>
-          {/* the hero's one input again, instead of a generic sign-up pair */}
-          <div className="mt-9 text-left">
-            <StartForm id="start-address-end" />
+      {/* the moment: what comes back */}
+      <section className="mx-auto max-w-[1100px] px-4 pb-24 sm:px-8" aria-labelledby="demo-title">
+        <h2 id="demo-title" className="sr-only">An example</h2>
+        <div className="rounded-3xl bg-ground p-4 text-ink sm:p-8">
+          <div className="ml-auto w-fit max-w-[85%] rounded-2xl bg-ink px-4 py-2.5 text-[15px] text-white">10 by 12 shed in the back left corner, 10 feet tall (a sample lot)</div>
+          <p className="mt-5 text-[15px] text-ink">Here&apos;s where it goes. Everything checks out.</p>
+          <div className="mt-3 grid gap-6 rounded-2xl bg-surface p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:p-6">
+            <SitePlan model={demo.model} className="h-auto w-full" />
+            <ul className="flex flex-col gap-2 self-center text-sm">
+              {demo.findings.map((f) => (
+                <li key={f.message} className="flex gap-2">
+                  <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-pass" />
+                  <span>
+                    {f.message}
+                    <span className="block text-xs text-ink-3">{f.cite}</span>
+                  </span>
+                </li>
+              ))}
+              <li className="mt-2 text-ink-2">Then: the site plan to scale and Raleigh&apos;s application filled in, ready to sign and file</li>
+            </ul>
           </div>
         </div>
-        <DrawOnView className="mx-auto mt-14 max-w-[1100px] sm:mt-16 sm:px-8" style={onNight}>
-          <PlanElevation resolved />
-        </DrawOnView>
+      </section>
+
+      <section className="mx-auto grid max-w-[1200px] gap-10 px-4 pb-28 sm:px-8 md:grid-cols-3">
+        {[
+          ["It finds the lot", "Lot lines, owner, zoning and the house come from Wake County and City of Raleigh records, from just the address"],
+          ["It checks the rules", "Setbacks, size limits, fence heights and historic districts, each with the section of the city's code it comes from"],
+          ["You stay in charge", "You see the plan before anything's made, change it by saying so, and sign and file it yourself"],
+        ].map(([t, b]) => (
+          <div key={t}>
+            <h3 className="text-lg font-semibold">{t}</h3>
+            <p className="mt-2 text-pretty text-rail-ink">{b}</p>
+          </div>
+        ))}
+      </section>
+
+      <section className="mx-auto max-w-[1200px] px-4 pb-28 text-center sm:px-8">
+        <h2 className="display text-[32px] text-balance sm:text-[44px]">$39 a permit, or $99 a month for up to 100</h2>
+        <p className="mt-3 text-rail-ink">Free until you download a finished permit</p>
+        <Link href="/pricing" className={`${buttonVariants({ intent: "secondary" })} mt-6`}>See pricing</Link>
       </section>
 
       <footer className="border-t border-rail-active">

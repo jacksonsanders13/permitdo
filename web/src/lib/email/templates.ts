@@ -35,6 +35,6 @@ export function teamInvite(p: { companyName: string; inviterEmail: string; token
   const subject = `${p.companyName} invited you to PermitDo`;
   return {
     subject,
-    ...layout(subject, [`${p.inviterEmail} added you to ${p.companyName}'s PermitDo account, where you can set up and check window and door permit jobs.`, "The link works for 7 days. Sign in or create an account with this email address to accept."], { label: "Accept the invite", href: `${site()}/invite/${p.token}` }),
+    ...layout(subject, [`${p.inviterEmail} added you to ${p.companyName}'s PermitDo account, where you can prepare fence and shed permits.`, "The link works for 7 days. Sign in or create an account with this email address to accept."], { label: "Accept the invite", href: `${site()}/invite/${p.token}` }),
   };
 }

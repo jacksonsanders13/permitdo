@@ -1,39 +1,51 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
+
+const EXAMPLES = ["10 by 12 shed in the back left corner at 1518 Fayetteville St", "6 foot privacy fence around the backyard at 1518 Fayetteville St"];
 
 /**
- * The hero's one input, like a prompt box: the job address. It travels through sign-up and
- * opens the New job sheet with the address filled in.
+ * The landing page's one box, like a prompt: describe the job. It goes to /start, which signs the
+ * contractor up (or straight into the app if they're signed in) and sends it as their first message.
  */
-export function StartForm({ id = "start-address" }: { id?: string }) {
-  const router = useRouter();
-  const [address, setAddress] = useState("");
+export function StartForm({ id = "start-prompt" }: { id?: string }) {
+  const [text, setText] = useState("");
+  const form = useRef<HTMLFormElement>(null);
   return (
-    <div className="mx-auto w-full max-w-xl">
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        const a = address.trim();
-        router.push(a ? `/signup?address=${encodeURIComponent(a)}` : "/signup");
-      }}
-      className="flex w-full flex-col gap-2 rounded-2xl border border-line-strong bg-surface p-2 shadow-[0_8px_24px_rgb(0_0_0_/_0.06)] focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 sm:flex-row"
-    >
-      <label htmlFor={id} className="sr-only">Job address</label>
-      <input
-        id={id}
-        value={address}
-        onChange={(e) => setAddress(e.target.value)}
-        placeholder="Job address, like 1420 SW 12th Ave, Miami"
-        autoComplete="street-address"
-        // flex-1 only in the row layout: in the phone's column it squashed the input to 19px tall
-        className="h-12 min-w-0 rounded-xl sm:flex-1 bg-transparent px-4 text-[15px] text-ink outline-none placeholder:text-ink-3 focus-visible:outline-none"
-      />
-      <button type="submit" className="press h-12 shrink-0 rounded-xl bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-deep">
-        Start this job
-      </button>
-    </form>
+    <div className="mx-auto w-full max-w-2xl">
+      <form ref={form} action="/start" method="get" className="flex w-full items-end gap-2 rounded-2xl bg-surface p-2 shadow-[0_12px_40px_rgb(0_0_0_/_0.25)] focus-within:ring-2 focus-within:ring-brand">
+        <label htmlFor={id} className="sr-only">Describe the job</label>
+        <textarea
+          id={id}
+          name="prompt"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              form.current?.requestSubmit();
+            }
+          }}
+          rows={2}
+          maxLength={500}
+          placeholder="What permit do you need? Like a 10 by 12 shed at 1518 Fayetteville St"
+          className="min-h-14 flex-1 resize-none bg-transparent px-3 py-3 text-[16px] text-ink outline-none placeholder:text-ink-3"
+        />
+        <button type="submit" aria-label="Start" className="press grid size-12 shrink-0 place-items-center rounded-xl bg-brand text-white hover:bg-brand-deep">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </button>
+      </form>
+      <p className="mt-3 text-sm text-rail-ink">
+        Try{" "}
+        {EXAMPLES.map((ex, i) => (
+          <span key={ex}>
+            {i ? " or " : ""}
+            <button type="button" onClick={() => setText(ex)} className="text-left text-white underline decoration-rail-ink underline-offset-4 hover:decoration-white">
+              {ex}
+            </button>
+          </span>
+        ))}
+      </p>
     </div>
   );
 }

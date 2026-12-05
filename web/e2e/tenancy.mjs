@@ -44,9 +44,10 @@ async function makeCompany(tag) {
   const run = must(await admin.from("check_runs").insert({ company_id: company.id, job_id: job.id, rule_set_id: rs.id, jurisdiction_profile_id: jur.id, facts_hash: "x", job_version: 1 }).select("id").single(), "check run");
   const pkg = must(await admin.from("package_versions").insert({ company_id: company.id, job_id: job.id, version_no: 1, check_run_id: run.id, facts_hash: "x", snapshot: {}, content_sha256: "x" }).select("id").single(), "package");
   const engineer = must(await admin.from("engineer_items").insert({ company_id: company.id, job_id: job.id, opening_id: opening.id, rule_id: "MULLION_COVERED" }).select("id").single(), "engineer item");
+  const request = must(await admin.from("permit_requests").insert({ company_id: company.id, created_by: user.id, permit_type: "fence", address: `${tag} Fayetteville St` }).select("id").single(), "permit request");
   const client = createClient(URL_, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } });
   must(await client.auth.signInWithPassword({ email, password: PASSWORD }), `sign in ${tag}`);
-  return { client, user, company: company.id, member: member.id, job: job.id, approval: approval.id, config: config.id, opening: opening.id, doc: doc.id, path, pkg: pkg.id, engineer: engineer.id, email };
+  return { client, user, company: company.id, member: member.id, job: job.id, approval: approval.id, config: config.id, opening: opening.id, doc: doc.id, path, pkg: pkg.id, engineer: engineer.id, request: request.id, email };
 }
 
 try {
@@ -55,7 +56,7 @@ try {
   const a = A.client;
 
   // ---------------------------------------------------------------- reads: A sees nothing of B
-  const byCompany = ["jobs", "documents", "product_approvals", "approval_configs", "openings", "check_runs", "engineer_items", "package_versions", "members", "licenses", "insurance_certs", "extracted_fields", "findings", "permits", "review_rounds", "comment_letters", "comments", "replies", "deadlines", "audit_events", "member_invites", "form_fills", "permit_charges"];
+  const byCompany = ["jobs", "documents", "product_approvals", "approval_configs", "openings", "check_runs", "engineer_items", "package_versions", "members", "licenses", "insurance_certs", "extracted_fields", "findings", "permits", "review_rounds", "comment_letters", "comments", "replies", "deadlines", "audit_events", "member_invites", "form_fills", "permit_charges", "permit_requests"];
   for (const t of byCompany) {
     const { data, error } = await a.from(t).select("*").eq("company_id", B.company);
     expect(!error ? data.length === 0 : true, `read ${t}: A sees none of B's rows`);
@@ -136,6 +137,23 @@ try {
   const { data: planB } = await a.from("companies").update({ plan: "contractor_pro" }).eq("id", A.company).select("id");
   expect((planB ?? []).length === 0, "member can't give itself Contractor Pro");
 
+  // ---------------------------------------------------------------- NC permit chats and onboarding (migration 1800)
+  const { data: ownReq } = await a.from("permit_requests").select("id").eq("company_id", A.company);
+  expect((ownReq ?? []).length === 1, "control: A sees its own permit request");
+  const { error: reqIns } = await a.from("permit_requests").insert({ company_id: A.company, permit_type: "fence" });
+  expect(!!reqIns, "insert permit_requests directly: refused (server writes only)");
+  for (const id of [A.request, B.request]) {
+    const { data } = await a.from("permit_requests").update({ status: "ready" }).eq("id", id).select("id");
+    expect((data ?? []).length === 0, `update permit_requests ${id === A.request ? "own" : "B's"}: refused`);
+  }
+  const { data: reqDel } = await a.from("permit_requests").delete().eq("id", B.request).select("id");
+  expect((reqDel ?? []).length === 0, "delete B's permit request: refused");
+  const { error: crossReq } = await admin.rpc("claim_permit", { p_company: A.company, p_subject_type: "request", p_subject_id: B.request, p_monthly_limit: 100 });
+  expect(crossReq?.message === "NOT_FOUND", `claim_permit for B's request under A: NOT_FOUND (got ${crossReq?.message})`);
+  await rpcRefused("save_company_onboarding", { p_company: B.company, p_trades: ["Fences"], p_counties: ["Wake"] }, "rpc save_company_onboarding on B: refused");
+  const { error: ownOnb } = await a.rpc("save_company_onboarding", { p_company: A.company, p_trades: ["Fences"], p_counties: ["Wake"] });
+  expect(!ownOnb, `control: A's license holder saves onboarding (${ownOnb?.message ?? "ok"})`);
+
   // ---------------------------------------------------------------- text reminders and FBC cache (migration 1400)
   await rpcRefused("set_my_sms", { p_company: B.company, p_phone: "+13055550123", p_opt_in: true }, "rpc set_my_sms in B: refused");
   const { data: bSms } = await a.rpc("my_sms", { p_company: B.company });
@@ -171,6 +189,8 @@ try {
   expect(bCo.qualifier_name === null, "B's company details unchanged");
   const { error: ownCo } = await a.rpc("update_company_profile", { p_company: A.company, ...details, p_qualifier_name: "Ana Ruiz" });
   expect(!ownCo, "control: A's license holder saves A's company details");
+  const { error: stOnb } = await s.rpc("save_company_onboarding", { p_company: A.company, p_trades: ["Sheds"], p_counties: ["Wake"] });
+  expect(stOnb?.message === "NOT_QUALIFIER", `staff save_company_onboarding: NOT_QUALIFIER (got ${stOnb?.message})`);
   const { data: coUpd } = await a.from("companies").update({ name: "renamed" }).eq("id", A.company).select("id");
   expect((coUpd ?? []).length === 0, "direct company update: refused");
   const { data: ownerB } = await a.from("jobs").update({ owner_phone: "1" }).eq("id", B.job).select("id");

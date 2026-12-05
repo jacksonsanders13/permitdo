@@ -9,8 +9,8 @@ export async function companyEntitlements(supabase: SupabaseClient, companyId: s
   return entitlements(data);
 }
 
-/** Start of this calendar month in Florida, as an ISO timestamp. */
-export function floridaMonthStart(now = new Date()) {
+/** Start of this calendar month in Eastern time, as an ISO timestamp. */
+export function easternMonthStart(now = new Date()) {
   const part = (d: Date, type: string, opts: Intl.DateTimeFormatOptions) =>
     Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", ...opts }).formatToParts(d).find((p) => p.type === type)?.value);
   const y = part(now, "year", { year: "numeric" });
@@ -21,14 +21,14 @@ export function floridaMonthStart(now = new Date()) {
   return (hour === 0 ? winter : new Date(Date.UTC(y, m - 1, 1, 4))).toISOString();
 }
 
-/** Contractor Pro permits used this month (Florida time). */
+/** Contractor Pro permits used this month (Eastern time). */
 export async function proPermitsThisMonth(supabase: SupabaseClient, companyId: string) {
   const { count, error } = await supabase
     .from("permit_charges")
     .select("id", { count: "exact", head: true })
     .eq("company_id", companyId)
     .eq("paid_via", "subscription")
-    .gte("created_at", floridaMonthStart());
+    .gte("created_at", easternMonthStart());
   if (error) throw new Error(`Counting permits failed: ${error.message}`);
   return count ?? 0;
 }

@@ -18,7 +18,7 @@ export function planForPrice(priceId: string | null | undefined): PlanId | null 
   return priceId && priceId === process.env.STRIPE_PRICE_CONTRACTOR_PRO ? "contractor_pro" : null;
 }
 
-export type PermitSubject = { type: "fill" | "job"; id: string };
+export type PermitSubject = { type: "fill" | "job" | "request"; id: string };
 
 /** One-time checkout for a single permit. The webhook records the payment; the return URL only shows it. */
 export async function createPermitCheckout(input: { companyId: string; subject: PermitSubject; customerId: string | null; email: string | undefined; returnPath: string }) {

@@ -20,9 +20,7 @@ export async function GET() {
     configured: {
       ai: !!process.env.ANTHROPIC_API_KEY,
       email: !!process.env.RESEND_API_KEY && !!process.env.EMAIL_FROM,
-      sms: !!process.env.TWILIO_ACCOUNT_SID && !!process.env.TWILIO_AUTH_TOKEN,
       billing: !!process.env.STRIPE_SECRET_KEY,
-      cron: !!process.env.CRON_SECRET,
     },
   };
   return NextResponse.json(body, { status: database ? 200 : 503, headers: { "Cache-Control": "no-store" } });

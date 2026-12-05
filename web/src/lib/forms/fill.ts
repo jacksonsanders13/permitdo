@@ -1,8 +1,12 @@
 import "server-only";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { degrees, PDFCheckBox, PDFDocument, PDFDropdown, PDFOptionList, PDFRadioGroup, PDFTextField, rgb, StandardFonts } from "pdf-lib";
-import type { ApplicationData, FormFill, OfficialForm } from "@/domain/forms/application";
+/** What goes where in a fillable PDF: text fields, choices, ticked boxes. */
+export interface FormFill {
+  text: Record<string, string>;
+  select: Record<string, string>;
+  check: string[];
+  byHand: string[];
+}
 
 /** Characters Helvetica (WinAnsi) can't draw are replaced, so a name like "Nguyễn" can't crash the fill. */
 const winAnsi = (s: string) =>
@@ -12,8 +16,6 @@ const winAnsi = (s: string) =>
     .replace(/[“”]/g, '"')
     .normalize("NFC")
     .replace(/[^\x20-\x7e\xa0-\xff]/g, (ch) => ch.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7e]/g, "?"));
-
-export const loadBlankForm = (form: OfficialForm) => readFile(join(process.cwd(), "forms", form.file));
 
 /**
  * Fills a PDF's form fields from a plan. Normally the fields stay editable, so the contractor can
@@ -56,7 +58,7 @@ export async function fillPdf(blank: Uint8Array, plan: FormFill, opts: { preview
       skipped.push(name);
       continue;
     }
-    // Already showing it (Miami-Dade's state lists default to FL): leave the form's own appearance,
+    // Already showing it (some forms' lists default to a value): leave the form's own appearance,
     // since redrawing a one-row list scrolls it back to its first option.
     if (!f.getSelected().includes(value)) f.select(value);
   }
@@ -94,9 +96,4 @@ export async function fillPdf(blank: Uint8Array, plan: FormFill, opts: { preview
     }
   }
   return { bytes: await doc.save(), skipped };
-}
-
-/** Fills one of the departments' own forms from structured application data. */
-export async function fillOfficialForm(form: OfficialForm, data: ApplicationData, opts: { preview?: boolean } = {}) {
-  return fillPdf(await loadBlankForm(form), form.fill(data), opts);
 }

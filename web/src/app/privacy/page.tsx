@@ -9,22 +9,22 @@ export const metadata = { title: "Privacy Policy" };
 export default function PrivacyPage() {
   const email = supportEmail();
   return (
-    <LegalPage title="Privacy Policy" updated="November 29, 2026">
+    <LegalPage title="Privacy Policy" updated="December 5, 2026">
       <p>This policy explains what PermitDo collects, why, and who helps us run the service. It applies to the PermitDo web app and website.</p>
 
       <h2>What we collect</h2>
       <ul>
         <li>Account details: your email address and password (stored only as a secure hash by our authentication provider), or your Google sign-in identity.</li>
-        <li>Company details: company name, the license holder&apos;s contractor license number, type and expiration, and insurance expiration dates.</li>
-        <li>Job information you enter or upload: job addresses, product approvals, openings, wind calculations, contracts, engineer&apos;s letters, city comment letters and your replies.</li>
-        <li>A record of actions on each job (who changed what, and when), kept because the license holder is legally responsible for each submission.</li>
+        <li>Company details: company name, the license holder&apos;s name, office phone and address, contractor license number, what you build and where you work.</li>
+        <li>Permit conversations: the job addresses and descriptions you type or say, your answers, and the plans and checks produced. When you use voice, your browser turns speech into text on your device or with its own speech service; PermitDo receives only the text.</li><li>Property records for the addresses you give (owner name, lot lines, zoning), taken from public Wake County and City of Raleigh sources.</li>
+        <li>A record of actions on your account (who did what, and when).</li>
         <li>Billing details are handled by Stripe. We receive your subscription status, not your card number.</li>
       </ul>
 
       <h2>How we use it</h2>
       <ul>
-        <li>To provide the service: run checks, build packages, read documents you ask us to read, send deadline reminders and team invites.</li>
-        <li>To verify your contractor license against the State of Florida&apos;s public DBPR records.</li>
+        <li>To provide the service: look up properties, check jobs against the rules, make permit packages, and send team invites.</li>
+        <li>To verify your contractor license against the North Carolina Licensing Board for General Contractors&apos; public records.</li>
         <li>To keep the service secure and to fix problems.</li>
       </ul>
       <p>We don&apos;t sell your information or use it for advertising.</p>
@@ -33,8 +33,8 @@ export default function PrivacyPage() {
       <ul>
         <li>Supabase: database, file storage and sign-in.</li>
         <li>Vercel: hosting.</li>
-        <li>Anthropic: when you ask PermitDo to read a document or draft a reply, that document or comment and the job&apos;s facts are sent to Anthropic&apos;s Claude API to produce the result.</li>
-        <li>Resend: sending email (reminders, invites, account emails).</li>
+        <li>Anthropic: when AI reading is on, the words of your message (for example, an address or where something goes) are sent to Anthropic&apos;s Claude API to turn them into structured fields.</li>
+        <li>Resend: sending email (invites and account emails).</li>
         <li>Stripe: payments.</li>
       </ul>
 

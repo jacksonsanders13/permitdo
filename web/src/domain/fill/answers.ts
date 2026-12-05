@@ -75,7 +75,7 @@ export function parseAnswer(kind: AnswerKind, raw: string, optional = false): Pa
     case "state": {
       const up = s.toUpperCase().replace(/[^A-Z ]/g, "").trim();
       const code = STATES.has(up) ? up : STATE_NAMES[s.toLowerCase().replace(/[.]/g, "")];
-      if (!code) return { ok: false, reason: "Say the state, like Florida." };
+      if (!code) return { ok: false, reason: "Say the state, like North Carolina." };
       return { ok: true, value: code, readBack: code };
     }
     case "money": {

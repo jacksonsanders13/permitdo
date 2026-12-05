@@ -4,11 +4,11 @@ import { safeNext } from "./next-path";
 describe("safeNext", () => {
   it("keeps same-site paths with their query", () => {
     expect(safeNext("/invite/abc123")).toBe("/invite/abc123");
-    expect(safeNext("/jobs/1?tab=x")).toBe("/jobs/1?tab=x");
+    expect(safeNext("/permits/1?tab=x")).toBe("/permits/1?tab=x");
   });
   it("refuses anything that leaves the site", () => {
     for (const bad of ["//evil.com", "https://evil.com", "/\\evil.com", "evil.com", "javascript:alert(1)", "", null, undefined]) {
-      expect(safeNext(bad)).toBe("/jobs");
+      expect(safeNext(bad)).toBe("/permits");
     }
   });
   it("keeps an encoded line break encoded (it stays a same-site path, never a header)", () => {

@@ -1,40 +1,40 @@
 # PermitDo
 
-Permit prep for impact window and door replacements in South Florida.
+Fence and shed permits in Raleigh, NC, by just telling it the job.
 
-If you've pulled a window permit in Miami-Dade or Broward, you know how it goes. You match every opening on the plans to a row in a 40-page NOA, check the size against the table, check the design pressure against the wind calc, make sure the approval hasn't expired, and fill in the same address and license number on three different forms. Miss one thing, like a −70 psf window going in where the calc says −72, and the city sends it back two weeks later.
+Small jobs still need a zoning permit, and the paperwork takes longer than the fence. You have to find the lot lines, figure out the setbacks for that zoning, check the height limits, draw a site plan and fill in the city's application. PermitDo does that part.
 
-PermitDo does the checking before you file. You enter the job (or upload the NOAs and wind calc and let it read them), and it goes opening by opening and tells you exactly what passes, what fails and why, and what to change. When everything passes, it builds the permit package and fills in the county's application for you.
+You type or say something like "6 foot privacy fence around the backyard at 1518 Fayetteville St". It finds the lot in Wake County's records, checks the zoning, asks the few things it still needs (how tall, what style, what the job's worth), places the fence or shed, and checks it against Raleigh's rules. When it passes, you get a drawn site plan, a summary of every rule it checked, and the city's application filled in.
 
 ## How it works
 
-1. **Set up the job.** Address, the product approvals you're using, and each opening from the plans: mark, size, and required pressures from the wind calc.
-2. **Run checks.** Every window and door is checked against its approval: size within the table, rated pressure at or above what's required, approval not expired, approved for the High Velocity Hurricane Zone, mullions covered. FL product approvals are looked up on floridabuilding.org to make sure they haven't been revoked.
-3. **Fix what fails.** Each problem comes with the fix. If another row on an approval you already have would work, it's one click.
-4. **Build and approve the package.** A single PDF with the opening schedule, approvals, engineer's letters, an application field sheet and the department's upload checklist. Only the license holder can approve it.
-5. **File it yourself.** For Miami-Dade and Broward you also get their actual permit application PDF, already filled in. You sign it and file it on the department's portal.
-6. **Handle corrections.** Log the comment letter and its due date, draft replies, and get reminders by email or text before the deadline.
+1. **Describe the job.** Type or talk. Say where it goes in plain words: "back left corner", "along the rear line".
+2. **It looks up the lot.** Lot lines, owner, zoning, overlays, the house and other buildings, all from public Wake County and City of Raleigh GIS.
+3. **It asks what's missing.** One question at a time.
+4. **It places and checks it.** Setbacks, height, floor-area caps, distance from other buildings, street-side fence rules. If something breaks a rule it says which one, and you can say "make it 8 feet" or "move it left 3 feet".
+5. **You download and file.** Preview is free. Pay when you download the finished package. You file it yourself in Raleigh's portal.
 
 ## A few rules it sticks to
 
-- **Code makes every call.** Pass/fail is plain, tested code comparing numbers. The AI only reads documents and drafts replies, and a person confirms everything it pulls out before it counts.
-- **The contractor files.** PermitDo never submits anything to a city portal, never signs anything, and never acts as the contractor.
-- **Out of table means engineer.** If an opening is outside what the approval covers, it gets flagged for a licensed engineer's letter. No guessing.
-- **Every approval is frozen.** An approved package is locked with a hash. Change anything on the job and you build a new version.
+- **Code makes every call.** Pass/fail is plain, tested code comparing numbers. AI only helps read loose wording.
+- **The contractor files.** PermitDo never submits anything, never signs anything.
+- **GIS isn't a survey.** The site plan says so and tells you to check it against the property survey.
 
 ## Coverage
 
-| Department | Checks | Filled application |
+| Where | Fences | Sheds |
 |---|---|---|
-| Miami-Dade County (unincorporated) | Yes | Permit Application 123_01-52 |
-| Broward County (unincorporated) | Yes | Uniform Building Permit Application |
-| City of Miami | Yes | Online only (iBuild), so you get the field sheet |
+| City of Raleigh (R-1 through R-10) | Yes (portal only, you get the site plan and values) | Yes, with the Residential Permit Application filled in |
 
-Residential window and door replacements only, for now.
+Unincorporated Wake County and the other towns are next.
+
+## Pricing
+
+$39 per permit, paid when you download it. Or Contractor Pro, $99 a month for up to 100 permits.
 
 ## Built with
 
-Next.js 16, React 19, Tailwind, Supabase (Postgres with row-level security, auth, storage), pdf-lib, Claude for document reading, Stripe, Resend and Twilio. Set up to deploy on Vercel.
+Next.js 16, React 19, Tailwind, Supabase (Postgres with row-level security, auth, storage), pdf-lib, Claude for reading loose wording, Stripe and Resend. Set up to deploy on Vercel.
 
 Company data is separated in the database itself, not just in the app. There's a test that signs in as one company and tries to read, change and delete another company's data every way it can.
 
@@ -49,28 +49,28 @@ npm install
 npm run dev                  # http://localhost:3000
 ```
 
-Apply the migrations in `supabase/migrations` in order. `npm run seed-demo` adds a demo account with a sample job.
+Apply the migrations in `supabase/migrations` in order.
 
-AI reading, email, texts and billing each switch on when their keys are set. Without them, everything else still works and the app says what isn't set up.
+AI, email and billing each switch on when their keys are set. Without them, everything else still works.
 
 ## Tests
 
 ```bash
-npm test               # rules engine, package, forms, plans, reminders
+npm test               # lot geometry, Raleigh rules, placement, the chat, form filling
 npm run test:tenancy   # one company can't touch another's data
-npm run audit          # the whole app in a real browser, sign-up to permit issued
+npm run audit          # the whole app in a real browser against live GIS
 ```
 
 ## Repo layout
 
 ```
 web/                  the Next.js app
-  src/domain/         pure logic: rules engine, package snapshot, form mappings
-  src/lib/            database, AI, email, SMS, Stripe, floridabuilding.org lookup
-  forms/              the departments' blank application PDFs
+  src/domain/nc/      pure logic: lot geometry, Raleigh rules, placement, the chat state machine
+  src/lib/nc/         GIS lookups, the chat engine, the permit package PDF
+  forms/              the city's blank application PDF
   e2e/                browser audit and tenancy test
 supabase/migrations   schema, security policies, database commands
-docs/                 specs, design notes, runbook
+docs/                 design notes, runbook
 ```
 
 ## Status

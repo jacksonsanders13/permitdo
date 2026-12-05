@@ -9,7 +9,7 @@ const instrument = Instrument_Sans({ variable: "--font-instrument", subsets: ["l
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: "PermitDo", template: "%s · PermitDo" },
-  description: "Permit packages for impact window and door replacements in South Florida",
+  description: "Tell it the job, get the permit paperwork. For contractors in Raleigh, NC.",
   applicationName: "PermitDo",
   openGraph: { type: "website", siteName: "PermitDo", locale: "en_US" },
   twitter: { card: "summary_large_image" },

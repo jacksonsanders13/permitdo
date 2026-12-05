@@ -1,0 +1,205 @@
+/**
+ * The permit conversation: what PermitDo asks for each kind of permit and how it reads the answers.
+ * Pure code. Answers already given in the first message ("a 6 foot privacy fence") aren't asked again.
+ */
+import { parseAnswer, spokenNumber } from "../fill/answers";
+import type { FrameRect } from "./geometry";
+import type { FenceLayout, PlacementIntent } from "./placement";
+import type { FenceStyle } from "./raleigh";
+
+export type PermitType = "fence" | "shed";
+
+export interface ChatState {
+  step: "address" | "pick_parcel" | "type" | "ask" | "review" | "done" | "stopped";
+  type?: PermitType;
+  /** The question being asked now. */
+  ask?: string;
+  answers: Answers;
+  candidates?: { pin: string; address: string; city: string }[];
+  /** Where the structure ended up (lot frame, feet). */
+  rect?: FrameRect;
+  layout?: FenceLayout;
+  intent?: PlacementIntent;
+  locationText?: string;
+  /** They said "skip" to the job value: leave it blank on the application. */
+  skippedValue?: boolean;
+}
+
+export interface Answers {
+  width?: number;
+  depth?: number;
+  height?: number;
+  style?: FenceStyle;
+  location?: string;
+  valueCents?: number;
+}
+
+export function detectType(text: string): PermitType | null {
+  const t = text.toLowerCase();
+  if (/\bfenc(e|es|ing)\b/.test(t)) return "fence";
+  if (/\b(shed|storage (building|shed)|accessory (building|structure)|outbuilding|workshop|she-?shed|playhouse)\b/.test(t)) return "shed";
+  return null;
+}
+
+/** "10 by 12", "10x12", "ten by twelve feet". */
+export function readSize(text: string): { width: number; depth: number } | null {
+  const t = text.toLowerCase().replace(/feet|foot|ft|'/g, " ");
+  const m = /([\d.]+|[a-z]+(?:[\s-][a-z]+)?)\s*(?:x|by|×)\s*([\d.]+|[a-z]+(?:[\s-][a-z]+)?)/.exec(t);
+  if (!m) return null;
+  const a = spokenNumber(m[1]);
+  const b = spokenNumber(m[2]);
+  if (!a || !b || a > 200 || b > 200) return null;
+  return { width: a, depth: b };
+}
+
+export function readStyle(text: string): FenceStyle | null {
+  const t = text.toLowerCase();
+  if (/chain[\s-]?link|cyclone/.test(t)) return "chain_link";
+  if (/picket|split[\s-]?rail|rail|open|spaced|aluminum|wrought|ornamental/.test(t)) return "picket";
+  if (/privacy|solid|board|stockade|shadowbox|vinyl privacy|wood/.test(t)) return "privacy";
+  if (/vinyl|other|metal|composite/.test(t)) return "other";
+  return null;
+}
+
+/** A height in feet from "6 foot", "six feet", "6'", "72 inches". */
+export function readHeight(text: string): number | null {
+  const t = text.toLowerCase();
+  const inch = /(\d+(?:\.\d+)?)\s*(?:inches|inch|in\b|")/.exec(t);
+  if (inch) return Math.round((Number(inch[1]) / 12) * 10) / 10;
+  const ft = /(\d+(?:\.\d+)?|[a-z]+(?:[\s-][a-z]+)?)\s*(?:-\s*)?(?:feet|foot|ft|')\s*(?:tall|high)?/.exec(t);
+  if (ft) {
+    const n = spokenNumber(ft[1]);
+    if (n && n > 0 && n < 40) return n;
+  }
+  const bare = spokenNumber(t);
+  return bare && bare > 0 && bare < 40 ? bare : null;
+}
+
+export interface Question {
+  id: string;
+  prompt: string;
+  /** Reads an answer into the answers object, or says what's wrong with it. */
+  read: (text: string, a: Answers) => { ok: true; readBack: string } | { ok: false; reason: string };
+}
+
+const fmtFt = (n: number) => `${Math.round(n * 10) / 10} ft`;
+
+const valueQ: Question = {
+  id: "value",
+  prompt: "What's the job worth, in dollars? It goes on the application.",
+  read: (text, a) => {
+    const r = parseAnswer("money", text, true);
+    if (!r.ok) return { ok: false, reason: r.reason };
+    if ("skipped" in r) {
+      a.valueCents = undefined;
+      return { ok: true, readBack: "left blank" };
+    }
+    a.valueCents = Math.round(Number(r.value.replace(/,/g, "")) * 100);
+    return { ok: true, readBack: r.readBack };
+  },
+};
+
+export const QUESTIONS: Record<PermitType, Question[]> = {
+  shed: [
+    {
+      id: "size",
+      prompt: "How big is the shed? Like 10 by 12.",
+      read: (text, a) => {
+        const s = readSize(text);
+        if (!s) return { ok: false, reason: "Say the size like 10 by 12." };
+        a.width = s.width;
+        a.depth = s.depth;
+        return { ok: true, readBack: `${s.width} by ${s.depth} feet` };
+      },
+    },
+    {
+      id: "height",
+      prompt: "How tall will it be at the peak?",
+      read: (text, a) => {
+        const h = readHeight(text);
+        if (!h) return { ok: false, reason: "Say the height in feet, like 10 feet." };
+        a.height = h;
+        return { ok: true, readBack: fmtFt(h) };
+      },
+    },
+    {
+      id: "location",
+      prompt: "Where on the lot does the customer want it? Like \"back left corner\" or \"in the back near the road\".",
+      read: (text, a) => {
+        if (text.trim().length < 3) return { ok: false, reason: "Tell me where on the lot, like back left corner." };
+        a.location = text.trim().slice(0, 300);
+        return { ok: true, readBack: a.location };
+      },
+    },
+    valueQ,
+  ],
+  fence: [
+    {
+      id: "height",
+      prompt: "How tall is the fence?",
+      read: (text, a) => {
+        const h = readHeight(text);
+        if (!h) return { ok: false, reason: "Say the height in feet, like 6 feet." };
+        a.height = h;
+        return { ok: true, readBack: fmtFt(h) };
+      },
+    },
+    {
+      id: "style",
+      prompt: "What kind of fence: wood privacy, picket, chain link, or something else?",
+      read: (text, a) => {
+        const s = readStyle(text);
+        if (!s) return { ok: false, reason: "Say privacy, picket, chain link, or other." };
+        a.style = s;
+        return { ok: true, readBack: s === "chain_link" ? "chain link" : s };
+      },
+    },
+    {
+      id: "location",
+      prompt: "Where does it go? Like \"around the backyard\" or \"just along the back line\".",
+      read: (text, a) => {
+        if (text.trim().length < 3) return { ok: false, reason: "Tell me where it runs, like around the backyard." };
+        a.location = text.trim().slice(0, 300);
+        return { ok: true, readBack: a.location };
+      },
+    },
+    valueQ,
+  ],
+};
+
+/** Pulls whatever the first message already says (size, height, style, location) so it isn't asked again. */
+export function prefillFrom(text: string, type: PermitType): Answers {
+  const a: Answers = {};
+  const t = text.toLowerCase();
+  if (type === "shed") {
+    const s = readSize(t);
+    if (s) Object.assign(a, { width: s.width, depth: s.depth });
+    const h = /(\d+(?:\.\d+)?)\s*(?:ft|foot|feet|')\s*(?:tall|high)/.exec(t);
+    if (h) a.height = Number(h[1]);
+  } else {
+    const h = /(\d+(?:\.\d+)?|six|four|eight|five|seven|three)\s*(?:-\s*)?(?:ft|foot|feet|')\b/.exec(t);
+    if (h) a.height = spokenNumber(h[1]) ?? undefined;
+    const s = readStyle(t);
+    if (s && /privacy|picket|chain|vinyl|aluminum|wood/.test(t)) a.style = s;
+  }
+  if (/\b(back|rear|backyard|front|left|right|corner|side|around)\b/.test(t) && /\b(in|on|along|around|near|at)\s+the\b/.test(t)) {
+    const m = /\b((?:in|on|along|around|near|at)\s+the\b.*)$/.exec(text.trim());
+    if (m) a.location = m[1].slice(0, 300);
+  }
+  return a;
+}
+
+const has: Record<string, (a: Answers) => boolean> = {
+  size: (a) => !!a.width && !!a.depth,
+  height: (a) => !!a.height,
+  style: (a) => !!a.style,
+  location: (a) => !!a.location,
+  value: (a) => a.valueCents !== undefined,
+};
+
+/** The next question to ask, or null when everything needed is known. `skippedValue` = they said skip. */
+export function nextQuestion(type: PermitType, a: Answers, skippedValue: boolean): Question | null {
+  return QUESTIONS[type].find((q) => !(has[q.id]?.(a) || (q.id === "value" && skippedValue))) ?? null;
+}
+
+export const isYes = (t: string) => /^\s*(y|yes|yeah|yep|looks good|good|correct|that'?s right|perfect|ok(ay)?|sure|do it|go ahead|confirm)\b/i.test(t);

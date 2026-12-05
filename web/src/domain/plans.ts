@@ -33,8 +33,9 @@ export const PLANS: Plan[] = [
     seats: 2,
     features: [
       `$${PERMIT_PRICE} for each permit you download`,
-      "Fill any permit form by voice or by typing",
-      "Every window and door checked against its NOA",
+      "Describe the job by voice or by typing",
+      "Every fence and shed checked against the city's rules",
+      "Site plan drawn to scale on the real lot",
       "Free until you download the finished permit",
       "2 users",
     ],
@@ -50,8 +51,7 @@ export const PLANS: Plan[] = [
     features: [
       `Up to ${PRO_MONTHLY_PERMITS} permits a month`,
       `Costs less than pay as you go from the 3rd permit`,
-      "AI reads NOAs and drafts replies to city comments",
-      "Deadline reminders by email and text",
+      "Everything in pay as you go",
       "5 users: you and your office staff",
       `Extra permits past ${PRO_MONTHLY_PERMITS} are $${PERMIT_PRICE} each`,
     ],

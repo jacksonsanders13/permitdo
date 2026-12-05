@@ -12,7 +12,7 @@ export default function NotFound() {
         <h1 className="display text-[40px]">Page not found</h1>
         <p className="mt-2 max-w-md text-ink-2">That page doesn&apos;t exist, or it belongs to a company you&apos;re not part of.</p>
       </div>
-      <Link href="/jobs" className={buttonVariants({})}>Go to your jobs</Link>
+      <Link href="/permits" className={buttonVariants({})}>Go to your permits</Link>
     </main>
   );
 }

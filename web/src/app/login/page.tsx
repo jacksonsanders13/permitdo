@@ -29,7 +29,7 @@ async function SignInWithParams({ searchParams }: { searchParams: PageProps<"/lo
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <AuthShell title="Sign in to PermitDo" lead="Permit checks for impact window and door replacements in Miami-Dade and Broward">
+    <AuthShell title="Sign in to PermitDo" lead="Tell it the job, get the permit paperwork">
       <div className="flex flex-col gap-6">
         {/* Placeholder is a plain block, not a second form (two forms would duplicate field ids). */}
         <Suspense fallback={<div className="h-[340px]" aria-hidden="true" />}>

@@ -8,5 +8,5 @@ export async function acceptInvite(_: ActionState, f: FormData): Promise<ActionS
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc("accept_invite", { p_token: String(f.get("token") ?? "") });
   if (error) return failed(describeError(errorCode(error)) ?? "Couldn't accept the invite. Ask for a new one.");
-  return done("You're on the team", "/jobs", true);
+  return done("You're on the team", "/permits", true);
 }

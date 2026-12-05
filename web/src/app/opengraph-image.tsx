@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "PermitDo: check every window against its NOA before you file";
+export const alt = "PermitDo: tell it the job, get the permit";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -25,8 +25,8 @@ export default function OpengraphImage() {
         </div>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 48 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 20, maxWidth: 640 }}>
-            <div style={{ fontSize: 60, lineHeight: 1.08, fontWeight: 600, display: "flex" }}>Check every window against its NOA before you file</div>
-            <div style={{ fontSize: 28, color: "#A9B4C4", display: "flex" }}>Impact window and door permits in Miami-Dade and Broward</div>
+            <div style={{ fontSize: 60, lineHeight: 1.08, fontWeight: 600, display: "flex" }}>Tell it the job, get the permit</div>
+            <div style={{ fontSize: 28, color: "#A9B4C4", display: "flex" }}>Fence and shed permits in Raleigh, NC</div>
           </div>
           <div style={{ display: "flex", alignItems: "flex-end", gap: 28 }}>
             {tag("Pass", "#3FBF8A", 110, 170)}

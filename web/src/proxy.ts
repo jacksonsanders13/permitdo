@@ -24,11 +24,11 @@ export async function proxy(request: NextRequest) {
   // /api routes (cron, Stripe webhook) authenticate themselves with their own secrets.
   const isPublic =
     path === "/" ||
-    ["/login", "/signup", "/auth", "/api/", "/terms", "/privacy", "/pricing", "/reset-password"].some((p) => path.startsWith(p));
+    ["/login", "/signup", "/auth", "/api/", "/terms", "/privacy", "/pricing", "/reset-password", "/start"].some((p) => path.startsWith(p));
   // Signed-in contractors skip the landing page and go straight to their jobs.
   if (data?.claims && path === "/") {
     const url = request.nextUrl.clone();
-    url.pathname = "/jobs";
+    url.pathname = "/permits";
     return NextResponse.redirect(url);
   }
   if (!data?.claims && !isPublic) {
@@ -36,7 +36,7 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/login";
     url.search = "";
     // Come back after signing in (e.g. an invite link opened while signed out). Same-site paths only.
-    if (path !== "/jobs") url.searchParams.set("next", path + request.nextUrl.search);
+    if (path !== "/permits") url.searchParams.set("next", path + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
   return response;

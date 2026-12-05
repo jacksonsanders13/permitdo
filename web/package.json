@@ -9,8 +9,6 @@
     "lint": "eslint",
     "test": "vitest run",
     "audit": "node e2e/audit.mjs e2e-shots",
-    "verify-license": "node scripts/verify-license.mjs",
-    "seed-demo": "node scripts/seed-demo.mjs",
     "delete-company": "node scripts/delete-company.mjs",
     "test:tenancy": "node e2e/tenancy.mjs",
     "form-fields": "node scripts/form-fields.mjs"

@@ -48,10 +48,10 @@ export function SignInForm({ next }: { next?: string }) {
   );
 }
 
-export function SignUpForm({ address, next }: { address?: string; next?: string }) {
+export function SignUpForm({ prompt, next }: { prompt?: string; next?: string }) {
   return (
     <ActionForm action={signUp} className="flex flex-col gap-4" showMessage>
-      {address ? <input type="hidden" name="address" value={address} /> : null}
+      {prompt ? <input type="hidden" name="prompt" value={prompt} /> : null}
       {next ? <input type="hidden" name="next" value={next} /> : null}
       <Field label="Email"><Input id="email" name="email" type="email" required autoComplete="email" /></Field>
       <Field label="Password" hint="At least 8 characters"><Input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" /></Field>

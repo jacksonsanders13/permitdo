@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn";
-import type { Outcome } from "@/domain/rules/types";
+type Outcome = "pass" | "fail" | "engineer" | "warn";
 
 /*
  * Results and statuses are words, not pills: a coloured dot and a coloured label sitting in the

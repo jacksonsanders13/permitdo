@@ -1,12 +1,5 @@
 import { Brand } from "./brand";
-import { Elevation } from "./elevation";
-
-const sample = [
-  { mark: "W1", type: "Single hung", widthIn: 37, heightIn: 63, units: 1, outcome: "pass" as const },
-  { mark: "W2", type: "Single hung", widthIn: 37, heightIn: 63, units: 1, outcome: "fail" as const },
-  { mark: "W3", type: "Horizontal roller", widthIn: 72, heightIn: 50, units: 1, outcome: "pass" as const },
-  { mark: "D1", type: "French door", widthIn: 72, heightIn: 80, units: 1, outcome: "pass" as const },
-];
+import { SamplePlan } from "./sample-plan";
 
 /** Split layout for sign-in and setup: the product's own picture on the left, the form on the right. */
 export function AuthShell({ title, lead, children }: { title: string; lead: string; children: React.ReactNode }) {
@@ -14,8 +7,8 @@ export function AuthShell({ title, lead, children }: { title: string; lead: stri
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <aside className="hidden flex-col justify-between bg-rail p-12 lg:flex">
         <Brand inverted />
-        <div className="rounded-2xl bg-white p-6">
-          <Elevation openings={sample} />
+        <div className="mx-auto w-full max-w-md rounded-2xl bg-white p-6">
+          <SamplePlan className="h-auto w-full" />
         </div>
         <span />
       </aside>

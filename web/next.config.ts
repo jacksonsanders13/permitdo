@@ -20,9 +20,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // The blank department forms are read from disk at request time, so ship them with that route.
   outputFileTracingIncludes: {
-    "/jobs/*/package/*/application": ["./forms/**/*.pdf"],
-    "/fill/*/preview": ["./forms/**/*.pdf"],
-    "/fill/*/pdf": ["./forms/**/*.pdf"],
+    "/permits/*/preview": ["./forms/**/*.pdf"],
+    "/permits/*/pdf": ["./forms/**/*.pdf"],
   },
   turbopack: {
     rules: {
