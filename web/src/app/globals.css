@@ -26,7 +26,11 @@
   --fail-ink: #b02f22;
   --eng-ink: #8a5600;
   --rail: #0f1a2a;
-  --night: #0b1422; /* landing page ground (owner: "too much white"); the 3D scene's clear colour */
+  --night: #0b1422;
+  /* Landing page: a plan sheet. Warm drafting paper, ink linework, one ruled hairline. */
+  --paper: #f6f3ec;
+  --paper-deep: #ede7db;
+  --rule: #d8d0c1;
   --rail-ink: #c3ccd8;
   --rail-hover: #182436;
   --rail-active: #22304a;
@@ -59,6 +63,9 @@
   --color-line-input: var(--line-input);
   --color-rail: var(--rail);
   --color-night: var(--night);
+  --color-paper: var(--paper);
+  --color-paper-deep: var(--paper-deep);
+  --color-rule: var(--rule);
   --color-rail-ink: var(--rail-ink);
   --color-rail-hover: var(--rail-hover);
   --color-rail-active: var(--rail-active);

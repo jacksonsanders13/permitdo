@@ -48,6 +48,9 @@ A permit checklist with the last item being checked off: three rounded bars, the
 - **Motion:** one easing curve, `cubic-bezier(0.22, 1, 0.36, 1)`. 140ms for press and hover.
 
 ## Landing page (2026-12-05)
+- **A plan sheet, not a dark SaaS page:** warm drafting paper (`--paper` #f6f3ec, `--paper-deep`, `--rule` hairlines), ink text, an ink Start button. Indigo stays only for the new work in the drawing and in the app.
+- **Hero split:** text and the box on the left, the sample site plan drawn straight on the paper on the right (`SitePlan bare`), with three of its checks under it.
+- **What you download:** the three real pages for the sample shed (site plan, rules checked, Raleigh's filled application), rendered from the sample lot by the package code and saved in `public/landing/`. Regenerate them if the package layout changes.
 - One text box, like Lovable: "Tell it the job, get the permit". Typing a job and pressing Start goes to sign-up with the job carried along (cookie `pd_first_prompt`), and after onboarding it's sent as the first chat message on its own.
 - Below it, the sample site plan (`components/sample-plan.tsx`), three plain points, and the two prices.
 - **No invented claims:** no user counts, testimonials or features that aren't built yet. Coverage is stated plainly: Raleigh fences and sheds.

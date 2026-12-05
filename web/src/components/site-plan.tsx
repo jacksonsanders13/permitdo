@@ -7,14 +7,14 @@ const titleCase = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.to
  * outside them, the house, existing buildings, the new shed or fence, setback distances, and a north
  * arrow at the lot's back corner. The view is fitted to the lot, not to the street search area.
  */
-export function SitePlan({ model, className }: { model: PlanModel; className?: string }) {
+export function SitePlan({ model, className, bare = false }: { model: PlanModel; className?: string; bare?: boolean }) {
   const all = [...model.lot, ...(model.house ?? []), ...model.others.flat(), ...(model.shed?.corners ?? []), ...(model.fence?.segments.flatMap((g) => [g.a, g.b]) ?? [])];
   const minX = Math.min(...all.map((p) => p.x));
   const maxX = Math.max(...all.map((p) => p.x));
   const minY = Math.min(...all.map((p) => p.y));
   const maxY = Math.max(...all.map((p) => p.y));
   const span = Math.max(maxX - minX, maxY - minY);
-  const fs = Math.max(3.2, span / 34);
+  const fs = Math.max(3.2, span / 30);
   const pad = fs * 4;
   const w = maxX - minX + pad * 2;
   const h = maxY - minY + pad * 2 + fs * 1.6; // room under the front line for the street name
@@ -33,8 +33,8 @@ export function SitePlan({ model, className }: { model: PlanModel; className?: s
   const ny = ncy - north.y * fs * 1.1;
   return (
     <svg viewBox={`0 0 ${w.toFixed(1)} ${h.toFixed(1)}`} className={className} role="img" aria-label="Site plan">
-      <rect x="0" y="0" width={w} height={h} fill="#ffffff" />
-      <polygon points={pts(model.lot)} fill="#f3f6f2" stroke="#132033" strokeWidth={0.9} />
+      {bare ? null : <rect x="0" y="0" width={w} height={h} fill="#ffffff" />}
+      <polygon points={pts(model.lot)} fill={bare ? "#fbf9f4" : "#f3f6f2"} stroke="#132033" strokeWidth={0.9} />
       {model.house ? <polygon points={pts(model.house)} fill="#d7dce3" stroke="#4b5769" strokeWidth={0.5} /> : null}
       {model.others.map((o, i) => (
         <polygon key={i} points={pts(o)} fill="#e6e9ee" stroke="#687385" strokeWidth={0.4} strokeDasharray="1.5 1" />
