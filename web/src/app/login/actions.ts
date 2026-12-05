@@ -88,7 +88,10 @@ export async function updatePassword(_: ActionState, formData: FormData): Promis
  * Is this provider switched on in Supabase? (signInWithOAuth builds a URL without checking.)
  * null = couldn't find out (network): say so, rather than sending someone to a raw error page.
  */
-async function providerEnabled(provider: "google"): Promise<boolean | null> {
+type Provider = "google" | "apple";
+const PROVIDER_NAME: Record<Provider, string> = { google: "Google", apple: "Apple" };
+
+async function providerEnabled(provider: Provider): Promise<boolean | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
@@ -106,17 +109,17 @@ async function providerEnabled(provider: "google"): Promise<boolean | null> {
   return null;
 }
 
-/** Google: Supabase hands back Google's sign-in page; the callback finishes the session. */
-export async function signInWithProvider(): Promise<ActionState> {
-  const provider = "google" as const;
+/** Google or Apple: Supabase hands back the provider's sign-in page; the callback finishes the session. */
+export async function signInWithProvider(_: ActionState, formData: FormData): Promise<ActionState> {
+  const provider: Provider = formData.get("provider") === "apple" ? "apple" : "google";
+  const name = PROVIDER_NAME[provider];
   // Without this check, a provider that isn't switched on sends people to a raw JSON error page.
   const enabled = await providerEnabled(provider);
-  if (enabled === null) return failed("Couldn't reach Google sign-in. Check your connection and try again.");
-  if (!enabled) return failed("Google sign-in isn't switched on yet. Use email and password for now.");
+  if (enabled === null) return failed(`Couldn't reach ${name} sign-in. Check your connection and try again.`);
+  if (!enabled) return failed(`${name} sign-in isn't switched on yet. Use email and password for now.`);
   const supabase = await supabaseServer();
   const { data, error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${site()}/auth/callback` } });
   if (error || !data.url) {
-    const name = "Google";
     return failed(/not enabled|unsupported provider/i.test(error?.message ?? "") ? `${name} sign-in isn't switched on yet. Use email and password for now.` : `Couldn't start ${name} sign-in. Try again.`);
   }
   return done(undefined, data.url, true);

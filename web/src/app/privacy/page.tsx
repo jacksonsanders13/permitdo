@@ -14,7 +14,7 @@ export default function PrivacyPage() {
 
       <h2>What we collect</h2>
       <ul>
-        <li>Account details: your email address and password (stored only as a secure hash by our authentication provider), or your Google sign-in identity.</li>
+        <li>Account details: your email address and password (stored only as a secure hash by our authentication provider), or your Google or Apple sign-in identity. If you sign in with Apple and choose to hide your email, we only get Apple&apos;s relay address.</li>
         <li>Company details: company name, the license holder&apos;s name, office phone and address, contractor license number, what you build and where you work.</li>
         <li>Permit conversations: the job addresses and descriptions you type or say, your answers, and the plans and checks produced. When you use voice, your browser turns speech into text on your device or with its own speech service; PermitDo receives only the text.</li><li>Property records for the addresses you give (owner name, lot lines, zoning), taken from public Wake County and City of Raleigh sources.</li>
         <li>A record of actions on your account (who did what, and when).</li>
