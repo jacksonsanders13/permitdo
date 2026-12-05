@@ -78,7 +78,7 @@ export function CompanyForm() {
               className={cn("rounded-2xl bg-surface p-4 text-left", plan === p.id ? "ring-2 ring-brand" : "ring-1 ring-line")}
             >
               <span className="flex items-baseline justify-between gap-3">
-                <span className="font-semibold">{p.name}{p.highlight ? <span className="ml-2 text-sm font-medium text-brand-deep">Most popular</span> : null}</span>
+                <span className="font-semibold">{p.name}</span>
                 <span className="num font-semibold">{p.priceMonthly ? `$${p.priceMonthly}/mo` : `$${PERMIT_PRICE}/permit`}</span>
               </span>
               <span className="mt-1 block text-sm text-ink-2">{p.priceMonthly ? `Up to ${p.permitsIncluded} permits a month. Cheaper from the 3rd permit` : "Nothing to pay until you download a finished permit"}</span>

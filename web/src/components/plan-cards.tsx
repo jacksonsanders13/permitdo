@@ -28,7 +28,6 @@ export function PlanCards({ action, current }: { action: (p: Plan) => React.Reac
           <div>
             <h3 className="text-lg font-semibold">
               {p.name}
-              {p.highlight ? <span className="ml-2 text-sm font-medium text-brand-deep">Most popular</span> : null}
             </h3>
             <p className="text-sm text-ink-2">{p.blurb}</p>
           </div>

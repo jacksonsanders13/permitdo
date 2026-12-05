@@ -31,39 +31,34 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      <section className="mx-auto max-w-[1200px] px-4 pt-16 pb-20 text-center sm:px-8 sm:pt-24">
-        <h1 className="display mx-auto max-w-3xl text-[44px] leading-[1.02] text-balance sm:text-[68px]">Tell it the job, get the permit</h1>
-        <p className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-pretty text-rail-ink sm:text-lg">
-          Say the address and what you&apos;re building. PermitDo pulls the lot, checks the town&apos;s rules, draws the site plan and fills in the application.
-        </p>
-        <div className="mt-10 text-left">
-          <StartForm />
-        </div>
-        <p className="mt-6 text-sm text-rail-ink">Fences and sheds in Raleigh, NC. The rest of Wake County is next</p>
-      </section>
-
-      {/* the moment: what comes back */}
-      <section className="mx-auto max-w-[1100px] px-4 pb-24 sm:px-8" aria-labelledby="demo-title">
-        <h2 id="demo-title" className="sr-only">An example</h2>
-        <div className="rounded-3xl bg-ground p-4 text-ink sm:p-8">
-          <div className="ml-auto w-fit max-w-[85%] rounded-2xl bg-ink px-4 py-2.5 text-[15px] text-white">10 by 12 shed in the back left corner, 10 feet tall (a sample lot)</div>
-          <p className="mt-5 text-[15px] text-ink">Here&apos;s where it goes. Everything checks out.</p>
-          <div className="mt-3 grid gap-6 rounded-2xl bg-surface p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:p-6">
-            <SitePlan model={demo.model} className="h-auto w-full" />
-            <ul className="flex flex-col gap-2 self-center text-sm">
-              {demo.findings.map((f) => (
-                <li key={f.message} className="flex gap-2">
-                  <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-pass" />
-                  <span>
-                    {f.message}
-                    <span className="block text-xs text-ink-3">{f.cite}</span>
-                  </span>
-                </li>
-              ))}
-              <li className="mt-2 text-ink-2">Then: the site plan to scale and Raleigh&apos;s application filled in, ready to sign and file</li>
-            </ul>
+      {/* hero: the box on the left, what comes back on the right */}
+      <section className="mx-auto grid max-w-[1200px] items-center gap-12 px-4 pt-12 pb-24 sm:px-8 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-16">
+        <div>
+          <h1 className="display max-w-xl text-[44px] leading-[1.02] text-balance sm:text-[60px]">Tell it the job, get the permit</h1>
+          <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-pretty text-rail-ink">
+            Say the address and what you&apos;re building. PermitDo pulls the lot, checks the town&apos;s rules, draws the site plan and fills in the application.
+          </p>
+          <div className="mt-8">
+            <StartForm />
           </div>
+          <p className="mt-8 text-sm text-rail-ink">Fences and sheds in Raleigh, NC. The rest of Wake County is next</p>
         </div>
+
+        <figure className="rounded-2xl bg-surface p-5 text-ink sm:p-6" aria-labelledby="demo-title">
+          <figcaption id="demo-title" className="text-sm text-ink-2">Sample lot: 10 by 12 shed in the back left corner, 10 ft tall</figcaption>
+          <SitePlan model={demo.model} className="mx-auto mt-4 h-auto max-h-[440px] w-full" />
+          <ul className="mt-5 flex flex-col gap-3 border-t border-line pt-5 text-sm">
+            {demo.findings.map((f) => (
+              <li key={f.message} className="flex gap-2">
+                <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-pass" />
+                <span>
+                  {f.message}
+                  <span className="block text-xs text-ink-2">{f.cite}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </figure>
       </section>
 
       <section className="mx-auto grid max-w-[1200px] gap-10 px-4 pb-28 sm:px-8 md:grid-cols-3">

@@ -1,23 +1,36 @@
 import type { PlanModel } from "@/domain/nc/drawing";
 
+const titleCase = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+
 /**
- * The site plan drawn as SVG for the chat: street at the bottom, lot lines with lengths, the house,
- * existing buildings, the new shed or fence, setback distances and a north arrow.
+ * The site plan drawn as SVG, like a plat: street at the bottom, lot lines with their lengths set just
+ * outside them, the house, existing buildings, the new shed or fence, setback distances, and a north
+ * arrow at the lot's back corner. The view is fitted to the lot, not to the street search area.
  */
 export function SitePlan({ model, className }: { model: PlanModel; className?: string }) {
-  const pad = 18;
-  const { minX, maxX, minY, maxY } = model.extent;
+  const all = [...model.lot, ...(model.house ?? []), ...model.others.flat(), ...(model.shed?.corners ?? []), ...(model.fence?.segments.flatMap((g) => [g.a, g.b]) ?? [])];
+  const minX = Math.min(...all.map((p) => p.x));
+  const maxX = Math.max(...all.map((p) => p.x));
+  const minY = Math.min(...all.map((p) => p.y));
+  const maxY = Math.max(...all.map((p) => p.y));
+  const span = Math.max(maxX - minX, maxY - minY);
+  const fs = Math.max(3.2, span / 34);
+  const pad = fs * 4;
   const w = maxX - minX + pad * 2;
-  const h = maxY - minY + pad * 2 + 14;
+  const h = maxY - minY + pad * 2 + fs * 1.6; // room under the front line for the street name
   // drawing y grows downward: the back of the lot at the top, the street at the bottom
   const X = (x: number) => x - minX + pad;
   const Y = (y: number) => maxY - y + pad;
   const pts = (ps: { x: number; y: number }[]) => ps.map((p) => `${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(" ");
-  const fs = Math.max(3.2, Math.min(w, h) / 34);
+  const cx = X((minX + maxX) / 2);
+  const cy = Y((minY + maxY) / 2);
   const front = model.sides.find((s) => s.kind === "front");
   const north = { x: model.north.x, y: -model.north.y };
-  const nx = w - pad * 0.9;
-  const ny = pad * 1.1;
+  // north arrow centred just outside the lot's back right corner, drawn either side of that point
+  const ncx = X(maxX) + fs * 2;
+  const ncy = Y(maxY) + fs * 2;
+  const nx = ncx - north.x * fs * 1.1;
+  const ny = ncy - north.y * fs * 1.1;
   return (
     <svg viewBox={`0 0 ${w.toFixed(1)} ${h.toFixed(1)}`} className={className} role="img" aria-label="Site plan">
       <rect x="0" y="0" width={w} height={h} fill="#ffffff" />
@@ -45,19 +58,27 @@ export function SitePlan({ model, className }: { model: PlanModel; className?: s
           </text>
         </g>
       ))}
-      {model.sides.map((s, i) => (
-        <text key={i} x={(X(s.a.x) + X(s.b.x)) / 2} y={(Y(s.a.y) + Y(s.b.y)) / 2 + (s.kind === "front" ? fs * 1.2 : -1)} fontSize={fs * 0.85} textAnchor="middle" fill="#132033">
-          {s.label}
-        </text>
-      ))}
+      {model.sides.map((s, i) => {
+        // lengths sit just outside the line they measure, pushed away from the lot's middle
+        const mx = (X(s.a.x) + X(s.b.x)) / 2;
+        const my = (Y(s.a.y) + Y(s.b.y)) / 2;
+        const len = Math.hypot(mx - cx, my - cy) || 1;
+        const vertical = Math.abs(X(s.b.x) - X(s.a.x)) < Math.abs(Y(s.b.y) - Y(s.a.y));
+        const off = vertical ? fs * 1.6 : fs * 0.9;
+        return (
+          <text key={i} x={mx + ((mx - cx) / len) * off} y={my + ((my - cy) / len) * off + fs * 0.3} fontSize={fs * 0.85} textAnchor="middle" fill="#132033">
+            {s.label}
+          </text>
+        );
+      })}
       {front ? (
-        <text x={(X(front.a.x) + X(front.b.x)) / 2} y={h - 4} fontSize={fs} textAnchor="middle" fill="#132033" fontWeight={600}>
-          {front.street ?? "Street"}
+        <text x={(X(front.a.x) + X(front.b.x)) / 2} y={(Y(front.a.y) + Y(front.b.y)) / 2 + fs * 2.4} fontSize={fs} textAnchor="middle" fill="#132033" fontWeight={600}>
+          {front.street ? titleCase(front.street) : "Street"}
         </text>
       ) : null}
       <g>
-        <line x1={nx} y1={ny} x2={nx + north.x * 9} y2={ny + north.y * 9} stroke="#132033" strokeWidth={0.8} />
-        <text x={nx + north.x * 13} y={ny + north.y * 13 + fs / 3} fontSize={fs} textAnchor="middle" fill="#132033">
+        <line x1={nx} y1={ny} x2={nx + north.x * fs * 2.2} y2={ny + north.y * fs * 2.2} stroke="#132033" strokeWidth={0.8} />
+        <text x={nx + north.x * fs * 3} y={ny + north.y * fs * 3 + fs / 3} fontSize={fs} textAnchor="middle" fill="#132033">
           N
         </text>
       </g>

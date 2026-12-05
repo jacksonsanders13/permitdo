@@ -12,7 +12,7 @@ export function StartForm({ id = "start-prompt" }: { id?: string }) {
   const [text, setText] = useState("");
   const form = useRef<HTMLFormElement>(null);
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="w-full max-w-2xl">
       <form ref={form} action="/start" method="get" className="flex w-full items-end gap-2 rounded-2xl bg-surface p-2 shadow-[0_12px_40px_rgb(0_0_0_/_0.25)] focus-within:ring-2 focus-within:ring-brand">
         <label htmlFor={id} className="sr-only">Describe the job</label>
         <textarea
@@ -35,17 +35,19 @@ export function StartForm({ id = "start-prompt" }: { id?: string }) {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>
       </form>
-      <p className="mt-3 text-sm text-rail-ink">
-        Try{" "}
-        {EXAMPLES.map((ex, i) => (
-          <span key={ex}>
-            {i ? " or " : ""}
-            <button type="button" onClick={() => setText(ex)} className="text-left text-white underline decoration-rail-ink underline-offset-4 hover:decoration-white">
-              {ex}
-            </button>
-          </span>
+      <div className="mt-4 flex flex-col items-start gap-1 text-[15px]">
+        <span className="text-sm text-rail-ink">Or try one</span>
+        {EXAMPLES.map((ex) => (
+          <button
+            key={ex}
+            type="button"
+            onClick={() => setText(ex)}
+            className="min-h-9 text-left text-white underline decoration-rail-ink underline-offset-4 transition-colors hover:decoration-white"
+          >
+            {ex}
+          </button>
         ))}
-      </p>
+      </div>
     </div>
   );
 }
