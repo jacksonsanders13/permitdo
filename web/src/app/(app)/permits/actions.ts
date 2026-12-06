@@ -7,6 +7,7 @@ import { requireCompany } from "@/lib/company";
 import { newRequest, step, type RequestRow } from "@/lib/nc/engine";
 import { loadRequest } from "@/lib/nc/requests";
 import { unlockPermit } from "@/lib/permits";
+import { companyHasPaid, FREE_OPEN_PERMITS } from "@/lib/plan";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; message: string };
@@ -27,6 +28,13 @@ export async function sendPermitMessage(input: { requestId?: string | null; text
     if (!existing) return { ok: false, message: "That permit wasn't found." };
     row = existing;
   } else {
+    // Before a company has paid for anything, only a few permits can be going at once.
+    if (!(await companyHasPaid(supabase, companyId))) {
+      const { count } = await supabase.from("permit_requests").select("id", { count: "exact", head: true }).eq("company_id", companyId).neq("status", "closed");
+      if ((count ?? 0) >= FREE_OPEN_PERMITS) {
+        return { ok: false, message: `You have ${FREE_OPEN_PERMITS} permits going. Download one of them, or switch to Contractor Pro under Billing, to start more.` };
+      }
+    }
     const { data, error } = await admin.from("permit_requests").insert({ ...newRequest(companyId), created_by: userId }).select("*").single<RequestRow>();
     if (error || !data) return { ok: false, message: "Couldn't start a new permit. Try again." };
     row = data;

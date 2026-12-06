@@ -9,6 +9,22 @@ export async function companyEntitlements(supabase: SupabaseClient, companyId: s
   return entitlements(data);
 }
 
+/**
+ * Has the company paid us anything: Contractor Pro that's active, or any permit bought. Companies
+ * that haven't get a smaller free allowance (fewer AI reads a day, fewer permits going at once), so
+ * pay as you go can't be used forever without buying.
+ */
+export async function companyHasPaid(client: SupabaseClient, companyId: string): Promise<boolean> {
+  const [{ data: co }, { count }] = await Promise.all([
+    client.from("companies").select("plan, plan_status").eq("id", companyId).maybeSingle<CompanyPlanState>(),
+    client.from("permit_charges").select("id", { count: "exact", head: true }).eq("company_id", companyId),
+  ]);
+  return (co?.plan === "contractor_pro" && co.plan_status === "active") || (count ?? 0) > 0;
+}
+
+/** Permits a company that hasn't paid can have going at once. */
+export const FREE_OPEN_PERMITS = 3;
+
 /** Start of this calendar month in Eastern time, as an ISO timestamp. */
 export function easternMonthStart(now = new Date()) {
   const part = (d: Date, type: string, opts: Intl.DateTimeFormatOptions) =>
