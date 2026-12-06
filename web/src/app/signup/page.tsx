@@ -19,7 +19,7 @@ async function SignUpWithParams({ searchParams }: { searchParams: PageProps<"/si
   return (
     <>
       {draft ? (
-        <p className="rounded-xl bg-brand-tint px-4 py-3 text-sm text-ink">Last step. Create your account and {draft.name} is set up.</p>
+        <p className="rounded-xl bg-brand-tint px-5 py-4 text-lg leading-snug font-semibold text-ink">Last step. Create your account and {draft.name} is set up.</p>
       ) : a ? (
         <p className="rounded-xl bg-brand-tint px-4 py-3 text-sm text-ink">Your first permit: &quot;{a}&quot;. Create an account and PermitDo picks it up from there.</p>
       ) : null}

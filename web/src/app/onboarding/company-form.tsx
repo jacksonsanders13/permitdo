@@ -44,7 +44,6 @@ export function CompanyForm({ signedIn }: { signedIn: boolean }) {
             <Checkbox key={c} name="county" value={c} defaultChecked={c === "Wake"} label={c === "Wake" ? "Wake County" : `${c} County (coming soon)`} />
           ))}
         </div>
-        <p className="text-sm text-ink-2">PermitDo does Raleigh first. Tick the others and you&apos;ll hear when they&apos;re added</p>
         <div className="flex gap-2"><Button type="button" intent="quiet" onClick={back}>Back</Button><Button type="button" size="lg" className="flex-1" onClick={next}>Next</Button></div>
       </div>
 
