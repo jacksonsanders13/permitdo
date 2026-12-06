@@ -53,6 +53,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             {/* NavLink reads the URL (usePathname), so it needs a Suspense boundary under Cache Components */}
             <Suspense fallback={<span className="h-9" />}>
               <NavLink href="/permits">Permits</NavLink>
+              <NavLink href="/plans">Plans</NavLink>
+              <NavLink href="/usage">Usage</NavLink>
               <NavLink href="/billing">Billing</NavLink>
             </Suspense>
           </nav>

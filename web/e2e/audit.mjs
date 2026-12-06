@@ -145,6 +145,19 @@ try {
   const body = await pdf.body();
   if (pdf.status() !== 200 || !body.subarray(0, 5).toString().startsWith("%PDF")) issues.push(`package after unlock: ${pdf.status()}`);
 
+  // ---------------------------------------------------------------- Plans and Usage
+  await page.goto(`${BASE}/plans`);
+  await page.getByRole("heading", { name: "Plans", level: 1 }).waitFor();
+  if (!(await page.getByText("Fence at 1518 Fayetteville St").count())) issues.push("Plans doesn't show the fence plan");
+  if (!(await page.getByRole("link", { name: "Download the package" }).count())) issues.push("Plans: no download link for the paid permit");
+  await shot("plans");
+  await page.goto(`${BASE}/usage`);
+  await page.getByRole("heading", { name: "Usage", level: 1 }).waitFor();
+  if (!(await page.getByText(/1\s*of 100 used/).count())) issues.push("Usage doesn't show 1 of 100 permits used");
+  if (!(await page.getByText("AI reading today").count())) issues.push("Usage: no AI meter");
+  await shot("usage");
+  await page.goto(requestUrl);
+
   // ---------------------------------------------------------------- an address outside Raleigh, and one that doesn't exist
   await page.getByRole("link", { name: "New permit" }).click();
   await page.getByRole("heading", { name: "What permit do you need?" }).waitFor();

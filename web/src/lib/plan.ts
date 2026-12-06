@@ -25,16 +25,31 @@ export async function companyHasPaid(client: SupabaseClient, companyId: string):
 /** Permits a company that hasn't paid can have going at once. */
 export const FREE_OPEN_PERMITS = 3;
 
+const etPart = (d: Date, type: string, opts: Intl.DateTimeFormatOptions) =>
+  Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", ...opts }).formatToParts(d).find((p) => p.type === type)?.value);
+
+/** Midnight Eastern at the start of y-m-d (month 1-12; overflow rolls over, like Date.UTC). */
+export function easternMidnight(y: number, m: number, d: number) {
+  // Midnight Eastern is 05:00 UTC in winter and 04:00 UTC in summer.
+  const winter = new Date(Date.UTC(y, m - 1, d, 5));
+  return etPart(winter, "hour", { hour: "numeric", hourCycle: "h23" }) === 0 ? winter : new Date(Date.UTC(y, m - 1, d, 4));
+}
+
+/** Today's date in Eastern time. */
+function easternToday(now: Date) {
+  return { y: etPart(now, "year", { year: "numeric" }), m: etPart(now, "month", { month: "numeric" }), d: etPart(now, "day", { day: "numeric" }) };
+}
+
 /** Start of this calendar month in Eastern time, as an ISO timestamp. */
 export function easternMonthStart(now = new Date()) {
-  const part = (d: Date, type: string, opts: Intl.DateTimeFormatOptions) =>
-    Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", ...opts }).formatToParts(d).find((p) => p.type === type)?.value);
-  const y = part(now, "year", { year: "numeric" });
-  const m = part(now, "month", { month: "numeric" });
-  // Midnight Eastern on the 1st is 05:00 UTC in winter and 04:00 UTC in summer.
-  const winter = new Date(Date.UTC(y, m - 1, 1, 5));
-  const hour = part(winter, "hour", { hour: "numeric", hourCycle: "h23" });
-  return (hour === 0 ? winter : new Date(Date.UTC(y, m - 1, 1, 4))).toISOString();
+  const { y, m } = easternToday(now);
+  return easternMidnight(y, m, 1).toISOString();
+}
+
+/** When the daily AI allowance resets (next midnight Eastern) and when the monthly permits do (the 1st). */
+export function usageResets(now = new Date()) {
+  const { y, m, d } = easternToday(now);
+  return { dayStart: easternMidnight(y, m, d), day: easternMidnight(y, m, d + 1), month: easternMidnight(y, m + 1, 1) };
 }
 
 /** Contractor Pro permits used this month (Eastern time). */
