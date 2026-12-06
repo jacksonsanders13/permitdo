@@ -12,7 +12,7 @@ function layout(heading: string, paragraphs: string[], cta: { label: string; hre
 <div style="background:#ffffff;border:1px solid #e2e6eb;border-radius:12px;padding:24px">
 <h1 style="font-size:20px;line-height:1.3;margin:0 0 12px">${esc(heading)}</h1>
 ${paragraphs.map((p) => `<p style="font-size:15px;line-height:1.5;margin:0 0 12px;color:#4b5769">${esc(p)}</p>`).join("")}
-<p style="margin:20px 0 0"><a href="${esc(cta.href)}" style="display:inline-block;background:#5048e5;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 18px;border-radius:8px">${esc(cta.label)}</a></p>
+<p style="margin:20px 0 0"><a href="${esc(cta.href)}" style="display:inline-block;background:#132033;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 18px;border-radius:8px">${esc(cta.label)}</a></p>
 </div>
 <p style="font-size:12px;color:#687385;margin:16px 4px 0">You're getting this because you're on a PermitDo company account.</p>
 </div></body></html>`;

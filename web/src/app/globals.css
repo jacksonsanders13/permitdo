@@ -2,19 +2,21 @@
 
 /* PermitDo tokens: see docs/design.md. Verdict colours are for check results only. */
 :root {
-  --ground: #f5f6f8;
+  /* The app shares the landing's plan-sheet world: a warm off-white ground, ink for text and actions.
+     Indigo (#5048e5) is kept only for the new work drawn on a site plan (components/site-plan.tsx). */
+  --ground: #f5f3ee;
   --surface: #ffffff;
   --ink: #132033;
   --ink-2: #4b5769;
   --ink-3: #687385; /* muted: meta and captions only, ≥4.5:1 on white */
-  --line: #e2e6eb;
-  --line-strong: #c9d0d9;
-  --line-input: #a3adba; /* ≥3:1 non-text contrast for input borders */
-  --brand: #5048e5;
-  --brand-deep: #4038c9;
-  --brand-light: #8b85f0;
-  --brand-tint: #eeedfd;
-  --focus: #5048e5;
+  --line: #e6e1d7;
+  --line-strong: #d3ccbf;
+  --line-input: #958e81; /* ≥3:1 non-text contrast for input borders */
+  --brand: #132033; /* actions are ink */
+  --brand-deep: #2a3a52; /* hover, and ink links */
+  --brand-light: #d8d0c1; /* the mark and the active dot on the dark rail */
+  --brand-tint: #ede7db; /* notices: the landing's deeper paper */
+  --focus: #2f6fd0;
   --pass: #0d8a5a;
   --pass-bg: #e7f4ee;
   --fail: #c93a2b;
@@ -25,7 +27,7 @@
   --pass-ink: #0a6e48;
   --fail-ink: #b02f22;
   --eng-ink: #8a5600;
-  --rail: #0f1a2a;
+  --rail: #132033;
   --night: #0b1422;
   /* Landing page: a plan sheet. Warm drafting paper, ink linework, one ruled hairline. */
   --paper: #f6f3ec;
@@ -36,8 +38,8 @@
   --sky-ink: #e3eefa;
   --sky-rule: #9cc4ef;
   --rail-ink: #c3ccd8;
-  --rail-hover: #182436;
-  --rail-active: #22304a;
+  --rail-hover: #1e2c42;
+  --rail-active: #2a3a52;
   /* One easing curve for everything. */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }

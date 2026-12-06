@@ -212,7 +212,7 @@ export function PermitChat({ requestId, messages, paid, priceLabel, version, fir
       {/* composer */}
       <div className="sticky bottom-0 -mx-4 bg-ground px-4 pt-3 pb-4 sm:-mx-8 sm:px-8">
         <form
-          className="mx-auto flex max-w-[860px] items-end gap-2 rounded-2xl bg-surface p-2 shadow-[0_8px_24px_rgb(19_32_51_/_0.08)]"
+          className="mx-auto flex max-w-[860px] items-end gap-2 rounded-xl border border-line-strong bg-surface p-2 shadow-[0_1px_2px_rgb(0_0_0_/_0.05)] transition-[border-color] focus-within:border-ink"
           onSubmit={(e) => {
             e.preventDefault();
             send(text, "typed");
@@ -230,7 +230,7 @@ export function PermitChat({ requestId, messages, paid, priceLabel, version, fir
             rows={1}
             placeholder="Describe the job, or tap the mic"
             aria-label="Message"
-            className="max-h-40 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-[15px] text-ink outline-none placeholder:text-ink-3"
+            className="max-h-40 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-[15px] text-ink outline-none! placeholder:text-ink-3"
             disabled={pending || listener.listening}
           />
           {canListen ? (
@@ -239,7 +239,7 @@ export function PermitChat({ requestId, messages, paid, priceLabel, version, fir
               onClick={listener.listening ? listener.stop : listener.start}
               disabled={pending}
               aria-label={listener.listening ? "Stop listening" : "Talk"}
-              className={cn("press grid size-11 shrink-0 place-items-center rounded-xl text-white disabled:opacity-60", listener.listening ? "bg-fail" : "bg-ink-2 hover:bg-ink")}
+              className={cn("press grid size-11 shrink-0 place-items-center rounded-lg transition-colors disabled:opacity-60", listener.listening ? "bg-fail text-white" : "text-ink-2 hover:bg-ground hover:text-ink")}
             >
               <Mic on={listener.listening} />
             </button>

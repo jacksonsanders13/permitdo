@@ -3,28 +3,22 @@ import { PERMIT_PRICE, PLANS, type Plan } from "@/domain/plans";
 
 function Check() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 shrink-0 text-brand" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 shrink-0 text-ink-3" aria-hidden="true">
       <path d="M20 6 9 17l-5-5" />
     </svg>
   );
 }
 
 /**
- * Pay as you go next to Contractor Pro (owner's pricing, 2026-12-03). Pro is the one outlined card,
- * and the line under its price does the maths: it's cheaper from the third permit of the month.
+ * Pay as you go next to Contractor Pro (owner's pricing, 2026-12-03). Two plain cards of equal
+ * weight; the line under Pro's price does the maths, and the buttons say which one leads.
  * `action` renders each plan's button: checkout on Billing, sign-up on the public Pricing page.
  */
-export function PlanCards({ action, current }: { action: (p: Plan) => React.ReactNode; current?: Plan["id"] | null }) {
+export function PlanCards({ action, current, className }: { action: (p: Plan) => React.ReactNode; current?: Plan["id"] | null; className?: string }) {
   return (
-    <div className="mx-auto grid max-w-[820px] grid-cols-1 items-stretch gap-4 md:grid-cols-2">
+    <div className={cn("grid max-w-[820px] grid-cols-1 items-stretch gap-4 md:grid-cols-2", className)}>
       {PLANS.map((p) => (
-        <div
-          key={p.id}
-          className={cn(
-            "flex flex-col gap-5 rounded-2xl bg-surface p-6",
-            p.highlight && "shadow-[0_16px_40px_-20px_rgb(80_72_229_/_0.45)] ring-2 ring-brand md:-my-3 md:py-9",
-          )}
-        >
+        <div key={p.id} className="flex flex-col gap-5 rounded-2xl bg-surface p-6">
           <div>
             <h3 className="text-lg font-semibold">
               {p.name}

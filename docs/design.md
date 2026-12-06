@@ -13,17 +13,22 @@ Every new screen follows this file.
 ## Tokens
 | Role | Value | Use |
 |---|---|---|
-| Ground | `#F5F6F8` | page background |
+The app shares the landing page's plan-sheet world (2026-12-05): warm off-white ground, ink for text and actions.
+
+| Role | Value | Use |
+|---|---|---|
+| Ground | `#F5F3EE` | page background (warm off-white) |
 | Surface | `#FFFFFF` | panels, tables, sheets |
-| Ink | `#132033` | text, primary buttons, sidebar |
+| Ink | `#132033` | text, primary buttons, the sidebar, the logo |
 | Ink 2 | `#4B5769` | secondary text |
-| Line | `#E2E6EB` | hairlines; `#C9D0D9` for inputs |
-| Brand (indigo) | `#5048E5`; light `#8B85F0` on dark | logo, primary buttons, focus rings, active nav |
+| Line | `#E6E1D7` | hairlines; `#D3CCBF` for controls, `#958E81` for input borders |
+| Paper deep | `#EDE7DB` | notices (the `brand-tint` token) |
+| Indigo | `#5048E5` | **only** the new fence or shed in a site plan, so the drawing is the one coloured thing |
 | Pass | `#0D8A5A` on `#E7F4EE` | verdicts only |
 | Fail | `#C93A2B` on `#FBEBE8` | verdicts only |
 | Engineer / Check | `#A86A00` on `#FCF2DF` | verdicts only |
 
-Verdict colours appear **only** where a check result is shown. Actions are indigo, never green or red.
+Verdict colours appear **only** where a check result is shown. Actions are ink, never green or red. One primary (ink) button per screen: Send in the chat; New permit is a quiet row.
 
 ## Logo ("Queue")
 A permit checklist with the last item being checked off: three rounded bars, the third short, finished by a check mark. Indigo on light backgrounds; light indigo `#8B85F0` with a white wordmark on dark ones. The wordmark is bold with normal letter spacing. It lives in code as `web/src/components/brand.tsx`, with the browser-tab icon in `web/src/app/icon.svg`.

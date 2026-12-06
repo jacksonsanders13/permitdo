@@ -29,12 +29,12 @@ export default async function TeamPage() {
     <div className="flex max-w-[860px] flex-col gap-6">
       <div>
         <h1 className="display text-[40px]">Team</h1>
-        <p className="mt-2 max-w-xl text-ink-2">Office staff can set up jobs, upload documents and prepare packages. Only the license holder approves a package or a reply to the city.</p>
+        <p className="mt-2 max-w-xl text-ink-2">Office staff can start permits and download them. Only the license holder changes the company details, billing and team.</p>
       </div>
       {!isQualifier ? <Notice>Only the license holder can invite or remove people</Notice> : null}
 
       <Panel>
-        <PanelHeader title={`People (${used} of ${plan.seats} on ${plan.plan.name})`} />
+        <PanelHeader title="People" action={<span className="num text-sm text-ink-2">{used} of {plan.seats} seats on {plan.plan.name}</span>} />
         <ul className="divide-y divide-line">
           {list.map((m) => (
             <li key={m.member_id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
@@ -51,7 +51,7 @@ export default async function TeamPage() {
       {isQualifier ? (
         <Panel>
           <PanelHeader title="Invite office staff" />
-          <div className="border-t border-line p-5">
+          <div className="px-5 pt-1 pb-5">
             {used >= plan.seats ? <Notice className="mb-4">Your plan&apos;s seats are full. Upgrade under Billing to add more people.</Notice> : null}
             <InviteForm />
           </div>

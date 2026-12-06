@@ -1,6 +1,6 @@
 /**
  * PermitDo "Queue" mark: a permit checklist with the last item being checked off.
- * Indigo on light surfaces; the lighter indigo + white wordmark on dark ones.
+ * Ink on light surfaces; the paper colour + white wordmark on dark ones.
  */
 export function BrandMark({ size = 24, color = "var(--brand)" }: { size?: number; color?: string }) {
   return (
@@ -13,13 +13,13 @@ export function BrandMark({ size = 24, color = "var(--brand)" }: { size?: number
   );
 }
 
-/** `onPhoto`: all white, for the landing hero's sky, where the light indigo mark would disappear. */
+/** `onPhoto`: all white, for the landing hero's sky. */
 export function Brand({ inverted = false, onPhoto = false }: { inverted?: boolean; onPhoto?: boolean }) {
   if (onPhoto) inverted = true;
   return (
     <span className="inline-flex items-center gap-2.5">
       <BrandMark color={onPhoto ? "#ffffff" : inverted ? "var(--brand-light)" : "var(--brand)"} />
-      <span className={`text-[20px] leading-none font-bold ${inverted ? "text-white" : "text-[#0b0b0b]"}`}>PermitDo</span>
+      <span className={`text-[20px] leading-none font-bold ${inverted ? "text-white" : "text-ink"}`}>PermitDo</span>
     </span>
   );
 }

@@ -45,7 +45,7 @@ export function LicenseForm({ current }: { current: { number: string; license_ty
       </Field>
       <Field label="License number"><Input id="license_number" name="number" required defaultValue={current?.number} /></Field>
       <Field label="Expires on"><Input id="license_expires" name="expires_on" type="date" required defaultValue={current?.expires_on} /></Field>
-      <SubmitButton size="lg" className="col-span-2 mt-2" pendingText="Saving…">{current ? "Save license" : "Add license"}</SubmitButton>
+      <SubmitButton intent="secondary" className="col-span-2 justify-self-start" pendingText="Saving…">{current ? "Save license" : "Add license"}</SubmitButton>
     </ActionForm>
   );
 }

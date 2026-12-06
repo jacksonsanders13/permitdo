@@ -1,4 +1,4 @@
-import { Notice, Panel, PanelEmpty, PanelHeader } from "@/components/ui/panel";
+import { Notice, Panel, PanelHeader } from "@/components/ui/panel";
 import { requireCompany } from "@/lib/company";
 import { CompanyDetailsForm, LicenseForm, type CompanyDetails } from "./settings-forms";
 
@@ -43,12 +43,12 @@ export default async function SettingsPage() {
         <Panel>
           <PanelHeader title="Contractor license" />
           {license ? (
-            <div className="border-y border-line px-5 py-4">
+            <div className="mx-5 rounded-xl bg-ground px-4 py-3">
               <div className="font-semibold">{license.license_type} {license.number}</div>
               <div className="num text-xs text-ink-2">Expires {fmt(license.expires_on)}</div>
             </div>
           ) : (
-            <PanelEmpty>No license number yet. It goes on the application; leave it off if the job doesn&apos;t need one</PanelEmpty>
+            <p className="px-5 text-sm text-ink-2">Goes on the application. Leave it blank if the job doesn&apos;t need one</p>
           )}
           {isQualifier ? <div className="p-5"><LicenseForm current={license} /></div> : null}
         </Panel>

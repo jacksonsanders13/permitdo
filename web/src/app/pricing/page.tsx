@@ -20,7 +20,7 @@ export default function PricingPage() {
         <h1 className="display text-center text-[40px] sm:text-[52px]">Pricing</h1>
         <p className="mx-auto mt-3 max-w-xl text-center text-ink-2">Fill in and check as many permits as you like for free. You pay when you download a finished one.</p>
         <div className="mt-12">
-          <PlanCards
+          <PlanCards className="mx-auto"
             action={(p) => (
               <Link href="/onboarding" className={buttonVariants({ intent: p.highlight ? "primary" : "secondary" }) + " w-full"}>
                 {p.highlight ? "Start with Contractor Pro" : "Start free"}

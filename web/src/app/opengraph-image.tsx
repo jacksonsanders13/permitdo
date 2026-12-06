@@ -16,7 +16,7 @@ export default function OpengraphImage() {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "64px 72px", background: "#0B1422", color: "#fff", fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <div style={{ width: 56, height: 56, borderRadius: 14, background: "#5048e5", display: "flex", flexDirection: "column", justifyContent: "center", gap: 6, padding: "0 13px" }}>
+          <div style={{ width: 56, height: 56, borderRadius: 14, background: "#132033", display: "flex", flexDirection: "column", justifyContent: "center", gap: 6, padding: "0 13px" }}>
             <div style={{ height: 7, borderRadius: 4, background: "#fff", display: "flex" }} />
             <div style={{ height: 7, borderRadius: 4, background: "#fff", display: "flex" }} />
             <div style={{ height: 7, width: 16, borderRadius: 4, background: "#fff", display: "flex" }} />
