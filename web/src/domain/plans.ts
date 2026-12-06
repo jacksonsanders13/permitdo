@@ -37,7 +37,6 @@ export const PLANS: Plan[] = [
       "Every fence and shed checked against the city's rules",
       "Site plan drawn to scale on the real lot",
       "Free until you download the finished permit",
-      "2 users",
     ],
   },
   {
@@ -52,7 +51,6 @@ export const PLANS: Plan[] = [
       `Up to ${PRO_MONTHLY_PERMITS} permits a month`,
       `Costs less than pay as you go from the 3rd permit`,
       "Everything in pay as you go",
-      "5 users: you and your office staff",
       `Extra permits past ${PRO_MONTHLY_PERMITS} are $${PERMIT_PRICE} each`,
     ],
   },

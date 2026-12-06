@@ -15,7 +15,6 @@ async function SignInWithParams({ searchParams }: { searchParams: PageProps<"/lo
   return (
     <>
       {error ? <Notice tone="error">That link didn&apos;t work. It may have expired or been used already. Try again</Notice> : null}
-      {n?.startsWith("/invite/") ? <Notice>Sign in, or create an account with the email address the invite was sent to</Notice> : null}
       <ProviderButtons next={n} />
       <OrDivider />
       <SignInForm next={n} />

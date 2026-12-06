@@ -62,7 +62,7 @@ export function DeleteAccount({ companyName, isQualifier }: { companyName: strin
     <ActionForm action={deleteMyAccount} className="flex flex-col gap-4">
       <p className="text-[15px] text-ink">
         {isQualifier
-          ? `This deletes ${companyName}, every permit and file in it, and your login. Your office staff lose access, and Contractor Pro is canceled. It can't be undone.`
+          ? `This deletes ${companyName}, every permit and file in it, and your login, and cancels Contractor Pro. It can't be undone.`
           : "This deletes your login. The company and its permits stay with the license holder. It can't be undone."}
       </p>
       <Field label="Type DELETE to confirm"><Input name="confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.currentTarget.value)} /></Field>

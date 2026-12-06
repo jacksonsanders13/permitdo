@@ -59,8 +59,6 @@ export default async function SettingsPage() {
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[15px]">
               <dt className="text-ink-2">Email</dt>
               <dd className="min-w-0 truncate">{user?.email}</dd>
-              <dt className="text-ink-2">Role</dt>
-              <dd>{isQualifier ? "License holder" : "Office staff"}</dd>
               {otherSignIns.length ? (
                 <>
                   <dt className="text-ink-2">Signs in with</dt>

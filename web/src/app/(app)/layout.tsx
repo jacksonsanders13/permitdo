@@ -9,13 +9,8 @@ import { requireCompany } from "@/lib/company";
 export const instant = false;
 
 async function CompanyName() {
-  const { companyName, role } = await requireCompany();
-  return (
-    <div className="min-w-0">
-      <div className="truncate text-sm font-semibold text-white">{companyName}</div>
-      <div className="text-xs text-rail-ink">{role === "qualifier" ? "License holder" : "Office staff"}</div>
-    </div>
-  );
+  const { companyName } = await requireCompany();
+  return <div className="min-w-0 truncate text-sm font-semibold text-white">{companyName}</div>;
 }
 
 /** Only when it matters: a failed Contractor Pro payment. Nothing ever locks a company out. */
@@ -58,7 +53,6 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             {/* NavLink reads the URL (usePathname), so it needs a Suspense boundary under Cache Components */}
             <Suspense fallback={<span className="h-9" />}>
               <NavLink href="/permits">Permits</NavLink>
-              <NavLink href="/team">Team</NavLink>
               <NavLink href="/billing">Billing</NavLink>
             </Suspense>
           </nav>
