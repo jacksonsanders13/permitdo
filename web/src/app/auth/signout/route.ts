@@ -6,7 +6,7 @@ export async function POST(request: NextRequest) {
   // This browser only; "Sign out on all devices" in Settings ends every session.
   await supabase.auth.signOut({ scope: "local" });
   const to = request.nextUrl.clone();
-  to.pathname = "/login";
+  to.pathname = "/"; // the home page
   to.search = "";
   return NextResponse.redirect(to, { status: 303 });
 }

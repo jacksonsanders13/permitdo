@@ -35,16 +35,20 @@ export function PasswordForm() {
   );
 }
 
-export function SignOutButtons() {
+/** Top right of Settings, where people look for it. Goes to the home page. */
+export function SignOutButton() {
   return (
-    <div className="flex flex-wrap gap-3">
-      <form action="/auth/signout" method="post">
-        <Button type="submit" intent="secondary">Sign out</Button>
-      </form>
-      <form action={signOutEverywhere}>
-        <SubmitButton intent="quiet" pendingText="Signing out…">Sign out on all devices</SubmitButton>
-      </form>
-    </div>
+    <form action="/auth/signout" method="post">
+      <Button type="submit" intent="secondary">Sign out</Button>
+    </form>
+  );
+}
+
+export function SignOutEverywhere() {
+  return (
+    <form action={signOutEverywhere} className="-ml-4 self-start">
+      <SubmitButton intent="quiet" pendingText="Signing out…">Sign out on all devices</SubmitButton>
+    </form>
   );
 }
 
