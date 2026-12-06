@@ -34,7 +34,7 @@ export function StartForm({ id = "start-prompt" }: { id?: string }) {
           rows={2}
           maxLength={500}
           placeholder="The job and the address"
-          className="min-h-14 flex-1 resize-none bg-transparent px-3 py-3 text-[16px] text-ink outline-none placeholder:text-ink-3"
+          className="min-h-14 flex-1 resize-none bg-transparent px-3 py-3 text-[16px] text-ink outline-none! placeholder:text-ink-3"
         />
         <button type="submit" className="press h-11 shrink-0 rounded-lg bg-ink px-5 text-[15px] font-semibold text-white transition-colors hover:bg-rail-active">
           Start
