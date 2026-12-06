@@ -4,6 +4,7 @@ import { requireCompany } from "@/lib/company";
 import { loadRequest } from "@/lib/nc/requests";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PermitChat } from "../chat";
+import { ChatLayout } from "../chat-layout";
 import { ChatsBar, PermitList } from "../sidebar";
 
 export const instant = false;
@@ -20,12 +21,9 @@ export default async function PermitPage({ params }: PageProps<"/permits/[id]">)
   const row = await loadRequest(supabase, id);
   if (!row) notFound();
   return (
-    <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-      <aside className="hidden lg:block"><PermitList supabase={supabase} activeId={id} /></aside>
-      <div className="min-w-0">
-        <ChatsBar />
-        <PermitChat requestId={id} messages={row.messages} />
-      </div>
-    </div>
+    <ChatLayout list={<PermitList supabase={supabase} activeId={id} />}>
+      <ChatsBar />
+      <PermitChat requestId={id} messages={row.messages} />
+    </ChatLayout>
   );
 }

@@ -12,13 +12,17 @@ function group(updatedAt: string, now = new Date()) {
   return days <= 0 ? "Today" : days < 7 ? "Previous 7 days" : "Earlier";
 }
 
-/** Recent chats beside the conversation (desktop), grouped by day, with a link to all of them. */
+/**
+ * Recent chats beside the conversation (desktop), grouped by day, with a link to all of them. A column
+ * against the menu rail, full height; nothing at all until there's a first chat.
+ */
 export async function PermitList({ supabase, activeId }: { supabase: SupabaseClient; activeId?: string }) {
   const { data } = await supabase.from("permit_requests").select("id, title, status, updated_at").order("updated_at", { ascending: false }).limit(25);
   const rows = data ?? [];
+  if (!rows.length) return null;
   const groups = ["Today", "Previous 7 days", "Earlier"].map((g) => [g, rows.filter((r) => group(r.updated_at) === g)] as const).filter(([, list]) => list.length);
   return (
-    <nav aria-label="Chat history" className="flex flex-col pt-2">
+    <nav aria-label="Chat history" className="hidden w-[260px] shrink-0 flex-col overflow-y-auto border-r border-line px-3 py-8 lg:sticky lg:top-0 lg:flex lg:h-screen">
       {groups.map(([label, list]) => (
         <div key={label} className="mb-4 flex flex-col gap-1">
           <h2 className="mb-1 px-3 text-sm text-ink-2">{label}</h2>
@@ -30,11 +34,7 @@ export async function PermitList({ supabase, activeId }: { supabase: SupabaseCli
           ))}
         </div>
       ))}
-      {rows.length ? (
-        <Link href="/chats" className="px-3 text-sm font-semibold text-brand-deep underline-offset-2 hover:underline">All chats</Link>
-      ) : (
-        <p className="px-3 text-sm text-ink-2">Your chats show up here</p>
-      )}
+      <Link href="/chats" className="px-3 text-sm font-semibold text-brand-deep underline-offset-2 hover:underline">All chats</Link>
     </nav>
   );
 }

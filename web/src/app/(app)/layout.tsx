@@ -66,7 +66,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <Link href="/settings" className={`${settingsCls} mt-2 -mx-3`}><Gear />Settings</Link>
         </div>
       </aside>
-      <main className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-8 lg:py-10">
+      {/* Chat pages (data-chat) take the full width on desktop: their list sits against the rail. */}
+      <main className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-8 lg:py-10 lg:has-[[data-chat]]:max-w-none lg:has-[[data-chat]]:p-0">
         <Suspense fallback={null}>
           <PlanBanner />
         </Suspense>
