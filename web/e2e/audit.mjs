@@ -104,7 +104,7 @@ try {
   await shot("shed-refused");
 
   // ---------------------------------------------------------------- a fence that fits, start to finish
-  await page.getByRole("link", { name: "New permit" }).click();
+  await page.getByRole("link", { name: "Permits", exact: true }).click();
   await page.getByRole("heading", { name: "What permit do you need?" }).waitFor();
   await say("6 foot wood privacy fence around the backyard at 1518 fayetteville street");
   await page.waitForURL("**/permits/*", { timeout: 60000 });
@@ -182,7 +182,7 @@ try {
   await page.goto(requestUrl);
 
   // ---------------------------------------------------------------- an address outside Raleigh, and one that doesn't exist
-  await page.getByRole("link", { name: "New permit" }).click();
+  await page.getByRole("link", { name: "Permits", exact: true }).click();
   await page.getByRole("heading", { name: "What permit do you need?" }).waitFor();
   await say("fence at 999999 nowhere road");
   await page.waitForURL((u) => /\/permits\/[^/]+$/.test(u.pathname) && !u.pathname.endsWith(requestId), { timeout: 60000 });
