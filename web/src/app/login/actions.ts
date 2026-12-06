@@ -71,16 +71,25 @@ export async function requestPasswordReset(_: ActionState, formData: FormData): 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return failed("Enter a valid email address.");
   const supabase = await supabaseServer();
   await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${site()}/auth/callback?next=${encodeURIComponent("/reset-password/update")}` });
-  return done(`If ${email} has an account, a reset link is on its way. It works for one hour.`);
+  return done(`If ${email} has an account, a reset link is on its way. It works for one hour. If it isn't in your inbox, check your spam folder.`);
 }
 
-/** Set a new password, from the reset link's session. */
+/**
+ * Set a new password. The reset email links to /reset-password/update?token_hash=…, and the token is
+ * checked here, on submit, rather than when the link opens: it works in any browser (not only the one
+ * that asked for the reset), and email scanners that open links can't use it up first.
+ * Without a token it falls back to the session the older /auth/callback link set up.
+ */
 export async function updatePassword(_: ActionState, formData: FormData): Promise<ActionState> {
   const password = String(formData.get("password") ?? "");
   if (password.length < MIN_PASSWORD) return failed(`Use a password of at least ${MIN_PASSWORD} characters.`);
   const supabase = await supabaseServer();
-  const { error } = await supabase.auth.updateUser({ password });
-  if (error) return failed(error.code === "same_password" ? "Choose a password you haven't used here before." : error.code === "weak_password" ? "Choose a stronger password." : "That reset link has expired. Ask for a new one.");
+  const tokenHash = String(formData.get("token_hash") ?? "");
+  if (tokenHash) {
+    const { error: verifyError } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
+    if (verifyError) return failed("That reset link has expired or was already used. Ask for a new one.");
+  }
+  const { error } = await supabase.auth.updateUser({ password });  if (error) return failed(error.code === "same_password" ? "Choose a password you haven't used here before." : error.code === "weak_password" ? "Choose a stronger password." : "That reset link has expired. Ask for a new one.");
   return done("Password updated", "/permits", true);
 }
 
