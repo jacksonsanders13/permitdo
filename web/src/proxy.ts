@@ -24,7 +24,7 @@ export async function proxy(request: NextRequest) {
   // /api routes (cron, Stripe webhook) authenticate themselves with their own secrets.
   const isPublic =
     path === "/" ||
-    ["/login", "/signup", "/auth", "/api/", "/terms", "/privacy", "/pricing", "/reset-password", "/start"].some((p) => path.startsWith(p));
+    ["/login", "/signup", "/auth", "/api/", "/terms", "/privacy", "/pricing", "/reset-password", "/start", "/onboarding"].some((p) => path.startsWith(p));
   // Signed-in contractors skip the landing page and go straight to their jobs.
   if (data?.claims && path === "/") {
     const url = request.nextUrl.clone();

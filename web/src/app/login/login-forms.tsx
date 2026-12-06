@@ -24,10 +24,12 @@ function AppleMark() {
 }
 
 /** Google and Apple sign-in, each styled per its own button guidelines. */
-export function ProviderButtons() {
+export function ProviderButtons({ next }: { next?: string }) {
+  const nextInput = next ? <input type="hidden" name="next" value={next} /> : null;
   return (
     <div className="flex flex-col gap-3">
       <ActionForm action={signInWithProvider} keepOpen>
+        {nextInput}
         <input type="hidden" name="provider" value="google" />
         <SubmitButton intent="secondary" size="lg" className="w-full" pendingText="Opening Google…">
           <GoogleMark />
@@ -35,6 +37,7 @@ export function ProviderButtons() {
         </SubmitButton>
       </ActionForm>
       <ActionForm action={signInWithProvider} keepOpen>
+        {nextInput}
         <input type="hidden" name="provider" value="apple" />
         <SubmitButton size="lg" className="w-full bg-black! text-white hover:bg-[#1f1f1f]!" pendingText="Opening Apple…">
           <AppleMark />

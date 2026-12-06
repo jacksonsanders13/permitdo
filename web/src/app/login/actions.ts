@@ -118,7 +118,8 @@ export async function signInWithProvider(_: ActionState, formData: FormData): Pr
   if (enabled === null) return failed(`Couldn't reach ${name} sign-in. Check your connection and try again.`);
   if (!enabled) return failed(`${name} sign-in isn't switched on yet. Use email and password for now.`);
   const supabase = await supabaseServer();
-  const { data, error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${site()}/auth/callback` } });
+  const next = formData.get("next") ? safeNext(formData.get("next")) : null;
+  const { data, error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${site()}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}` } });
   if (error || !data.url) {
     return failed(/not enabled|unsupported provider/i.test(error?.message ?? "") ? `${name} sign-in isn't switched on yet. Use email and password for now.` : `Couldn't start ${name} sign-in. Try again.`);
   }

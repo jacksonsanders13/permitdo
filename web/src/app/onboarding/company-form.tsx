@@ -14,8 +14,9 @@ const TRADES = ["Fences", "Sheds and outbuildings", "Decks", "Roofing", "Additio
 /**
  * One question per screen, least important first, so it feels quick and the plan comes last.
  * Every answer stays in the form (hidden steps keep their inputs), and it's all saved at the end.
+ * Signed out, the last button goes on to create the account, and the company is made after that.
  */
-export function CompanyForm() {
+export function CompanyForm({ signedIn }: { signedIn: boolean }) {
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [plan, setPlan] = useState("contractor_pro");
@@ -85,7 +86,7 @@ export function CompanyForm() {
             </button>
           ))}
         </div>
-        <div className="flex gap-2"><Button type="button" intent="quiet" onClick={back}>Back</Button><SubmitButton size="lg" className="flex-1" pendingText="Setting up…">{plan === "contractor_pro" ? "Continue to payment" : "Start my first permit"}</SubmitButton></div>
+        <div className="flex gap-2"><Button type="button" intent="quiet" onClick={back}>Back</Button><SubmitButton size="lg" className="flex-1" pendingText={signedIn ? "Setting up…" : "Saving…"}>{!signedIn ? "Create my account" : plan === "contractor_pro" ? "Continue to payment" : "Start my first permit"}</SubmitButton></div>
       </div>
     </ActionForm>
   );

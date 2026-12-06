@@ -52,19 +52,14 @@ const say = async (text) => {
 
 let userId;
 try {
-  // ---------------------------------------------------------------- landing → sign-up with the prompt
+  // ---------------------------------------------------------------- landing → onboarding (signed out) with the prompt
   await page.goto(BASE);
   await page.getByRole("heading", { name: "Tell it the job, get the permit" }).waitFor();
   await shot("landing");
   await page.getByLabel("Describe the job").fill("10 by 12 shed in the back left corner at 1518 Fayetteville St");
   await page.getByRole("button", { name: "Start" }).click();
-  await page.waitForURL("**/signup?prompt=*", { timeout: 20000 });
-  if (!(await page.getByText(/Your first permit/).count())) issues.push("sign-up doesn't show the carried prompt");
-  await shot("signup");
-  await page.fill("#email", email);
-  await page.fill("#password", "Audit-Pass-2026!");
-  await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL("**/onboarding", { timeout: 30000 });
+  await page.waitForURL("**/onboarding", { timeout: 20000 });
+  if (!(await page.getByText(/Your first permit/).count())) issues.push("onboarding doesn't show the carried prompt");
 
   // ---------------------------------------------------------------- onboarding, one question at a time
   await page.getByLabel("Company name").fill("Audit Fence & Shed LLC");
@@ -82,7 +77,15 @@ try {
   await page.getByRole("heading", { name: "How do you want to pay?" }).waitFor();
   await page.getByRole("button", { name: /Pay as you go/ }).click();
   await shot("onboarding-plan");
-  await page.getByRole("button", { name: "Start my first permit" }).click();
+  await page.getByRole("button", { name: "Create my account" }).click();
+
+  // ---------------------------------------------------------------- the account comes last
+  await page.waitForURL(/\/signup\?next=/, { timeout: 20000 });
+  if (!(await page.getByText(/Audit Fence & Shed LLC is set up/).count())) issues.push("sign-up doesn't name the company from onboarding");
+  await shot("signup");
+  await page.fill("#email", email);
+  await page.fill("#password", "Audit-Pass-2026!");
+  await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL("**/permits/*", { timeout: 60000 });
   const { data: users } = await admin.auth.admin.listUsers();
   userId = users.users.find((u) => u.email === email)?.id;
@@ -122,9 +125,14 @@ try {
   await page.getByText("See the preview").click();
   await page.locator('canvas[aria-label^="Preview, page 1"]').waitFor({ timeout: 60000 }).catch(() => issues.push("the preview didn't draw"));
   await shot("fence-ready");
-  // pay as you go, no Stripe on this server: a clear message
+  // pay as you go: Stripe checkout when this server has Stripe keys, otherwise a clear message
   await page.getByRole("button", { name: "Download the permit package" }).click();
-  await page.getByText(/Payments aren't set up/).waitFor({ timeout: 20000 }).catch(() => issues.push("pay as you go without Stripe: no clear message"));
+  const paid = await Promise.race([
+    page.waitForURL(/checkout\.stripe\.com/, { timeout: 30000 }).then(() => "checkout"),
+    page.getByText(/Payments aren't set up/).waitFor({ timeout: 30000 }).then(() => "message"),
+  ]).catch(() => null);
+  if (!paid) issues.push("pay as you go: neither Stripe checkout nor a clear message");
+  if (paid === "checkout") await page.goto(requestUrl);
   // Contractor Pro: uses one of the month's permits, then downloads
   await admin.from("companies").update({ plan: "contractor_pro", plan_status: "active" }).eq("id", mem.company_id);
   await page.reload();

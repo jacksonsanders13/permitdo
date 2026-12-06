@@ -1,23 +1,34 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { AuthShell } from "@/components/auth-shell";
 import { safeNext } from "@/lib/next-path";
+import { decodeDraft, ONBOARDING_COOKIE } from "@/lib/onboarding";
 import { OrDivider, ProviderButtons, SignUpForm } from "../login/login-forms";
 
 export const metadata = { title: "Create an account" };
 
-// Reads the URL (what was typed on the landing page, or an invite to return to), so it renders at request time.
+// Reads the URL and the saved onboarding answers, so it renders at request time.
 async function SignUpWithParams({ searchParams }: { searchParams: PageProps<"/signup">["searchParams"] }) {
   const { prompt, next } = await searchParams;
   const a = typeof prompt === "string" ? prompt.slice(0, 500) : undefined;
   const n = typeof next === "string" ? safeNext(next) : undefined;
+  const draft = decodeDraft((await cookies()).get(ONBOARDING_COOKIE)?.value);
+  // Coming from onboarding: finish setting up the company after the account exists.
+  const after = draft ? "/onboarding/finish" : n;
   return (
     <>
-      {a ? <p className="rounded-xl bg-brand-tint px-4 py-3 text-sm text-ink">Your first permit: &quot;{a}&quot;. Create an account and PermitDo picks it up from there.</p> : null}
-      <SignUpForm prompt={a} next={n} />
+      {draft ? (
+        <p className="rounded-xl bg-brand-tint px-4 py-3 text-sm text-ink">Last step. Create your account and {draft.name} is set up.</p>
+      ) : a ? (
+        <p className="rounded-xl bg-brand-tint px-4 py-3 text-sm text-ink">Your first permit: &quot;{a}&quot;. Create an account and PermitDo picks it up from there.</p>
+      ) : null}
+      <ProviderButtons next={after} />
+      <OrDivider />
+      <SignUpForm prompt={a} next={after} />
       <p className="border-t border-line pt-6 text-center text-sm text-ink-2">
         Already have an account?{" "}
-        <Link href={n ? `/login?next=${encodeURIComponent(n)}` : "/login"} className="font-semibold text-brand-deep underline-offset-2 hover:underline">Sign in</Link>
+        <Link href={after ? `/login?next=${encodeURIComponent(after)}` : "/login"} className="font-semibold text-brand-deep underline-offset-2 hover:underline">Sign in</Link>
       </p>
     </>
   );
@@ -27,9 +38,7 @@ export default function SignUpPage({ searchParams }: PageProps<"/signup">) {
   return (
     <AuthShell title="Create your account" lead="Tell it the job. Get the permit paperwork.">
       <div className="flex flex-col gap-6">
-        <ProviderButtons />
-        <OrDivider />
-        <Suspense fallback={<div className="h-[220px]" aria-hidden="true" />}>
+        <Suspense fallback={<div className="h-[360px]" aria-hidden="true" />}>
           <SignUpWithParams searchParams={searchParams} />
         </Suspense>
         <p className="text-center text-xs text-ink-2">

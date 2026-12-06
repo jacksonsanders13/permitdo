@@ -13,7 +13,7 @@ export default function PricingPage() {
         <Link href="/" aria-label="PermitDo home" className="flex min-h-11 items-center"><Brand /></Link>
         <div className="flex items-center gap-1">
           <Link href="/login" className="flex h-11 items-center rounded-lg px-3 text-[15px] text-ink-2 hover:text-ink">Sign in</Link>
-          <Link href="/signup" className={buttonVariants({ intent: "secondary", size: "sm" })}>Create an account</Link>
+          <Link href="/onboarding" className={buttonVariants({ intent: "secondary", size: "sm" })}>Create an account</Link>
         </div>
       </nav>
       <main className="mx-auto max-w-[1100px] px-4 pt-12 pb-24 sm:px-8">
@@ -22,7 +22,7 @@ export default function PricingPage() {
         <div className="mt-12">
           <PlanCards
             action={(p) => (
-              <Link href="/signup" className={buttonVariants({ intent: p.highlight ? "primary" : "secondary" }) + " w-full"}>
+              <Link href="/onboarding" className={buttonVariants({ intent: p.highlight ? "primary" : "secondary" }) + " w-full"}>
                 {p.highlight ? "Start with Contractor Pro" : "Start free"}
               </Link>
             )}
