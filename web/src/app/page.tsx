@@ -57,7 +57,7 @@ export default function LandingPage() {
       <section className="relative bg-sky text-white">
         {/* scrim: darkens the top of the sky so the white text stays readable */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[linear-gradient(to_bottom,rgb(8_36_72_/_0.42),rgb(8_36_72_/_0))]" />
-        <div className="relative mx-auto max-w-[1200px] px-4 sm:px-8">
+        <div className="relative z-10 mx-auto max-w-[1200px] px-4 sm:px-8">
           <nav className="flex items-center justify-between gap-4 py-5" aria-label="Main">
             <Link href="/" aria-label="PermitDo home" className="flex min-h-11 items-center"><Brand onPhoto /></Link>
             <div className="flex items-center gap-1">
@@ -78,7 +78,7 @@ export default function LandingPage() {
         </div>
 
         {/* the photo; its top fades into the sky */}
-        <div className="relative mt-4 h-[clamp(320px,50vw,620px)] sm:-mt-16">
+        <div className="pointer-events-none relative mt-4 h-[clamp(320px,50vw,620px)] sm:-mt-16">
           <Image
             src="/landing/backyard.webp"
             alt="The back of a house with a fenced backyard, a lawn and a patio"
