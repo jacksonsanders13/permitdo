@@ -7,6 +7,7 @@ import { deleteAccount } from "@/lib/account";
 import { done, failed, type ActionState } from "@/lib/action-state";
 import { requireCompany } from "@/lib/company";
 import { describeError, errorCode } from "@/lib/messages";
+import { allowed, TOO_MANY } from "@/lib/rate-limit";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export async function saveLicense(_: ActionState, formData: FormData): Promise<ActionState> {
@@ -82,6 +83,7 @@ export async function changePassword(_: ActionState, formData: FormData): Promis
   const { data } = await supabase.auth.getUser();
   const email = data.user?.email;
   if (!email) return failed("Sign in again, then try that once more.");
+  if (!(await allowed(`password-check:user:${data.user!.id}`, 600, 5))) return failed(TOO_MANY);
   const { error: wrong } = await supabase.auth.signInWithPassword({ email, password: current });
   if (wrong) return failed(wrong.code === "invalid_credentials" ? "That current password isn't right." : "Couldn't check your password. Try again.");
   const { error } = await supabase.auth.updateUser({ password: next });
@@ -89,14 +91,26 @@ export async function changePassword(_: ActionState, formData: FormData): Promis
   return done("Password changed");
 }
 
-/** Delete the account for good. Typing DELETE is the confirmation. */
+/**
+ * Delete the account for good. Typing DELETE confirms it, and an email-and-password login re-enters
+ * the password, so a left-open laptop can't delete the company. Works without a company too (someone
+ * who signed up but never finished onboarding can still remove their login).
+ */
 export async function deleteMyAccount(_: ActionState, formData: FormData): Promise<ActionState> {
   if (String(formData.get("confirm") ?? "").trim().toUpperCase() !== "DELETE") return failed("Type DELETE to confirm.");
-  const { userId } = await requireCompany();
-  const r = await deleteAccount(userId);
+  const supabase = await supabaseServer();
+  const { data } = await supabase.auth.getUser();
+  const user = data.user;
+  if (!user) return failed("Sign in again, then try that once more.");
+  const providers = (user.app_metadata?.providers as string[] | undefined) ?? [];
+  if ((providers.includes("email") || !providers.length) && user.email) {
+    if (!(await allowed(`password-check:user:${user.id}`, 600, 5))) return failed(TOO_MANY);
+    const { error: wrong } = await supabase.auth.signInWithPassword({ email: user.email, password: String(formData.get("password") ?? "") });
+    if (wrong) return failed(wrong.code === "invalid_credentials" ? "That password isn't right." : "Couldn't check your password. Try again.");
+  }
+  const r = await deleteAccount(user.id);
   if (!r.ok) return failed(r.message);
   // The login is gone; clear this browser's session cookies too.
-  const supabase = await supabaseServer();
   await supabase.auth.signOut({ scope: "local" }).catch(() => {});
   return done(undefined, "/", true);
 }

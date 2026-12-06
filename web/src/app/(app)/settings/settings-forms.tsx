@@ -52,7 +52,7 @@ export function SignOutButtons() {
  * Two steps: "Delete account" opens the confirmation, and only the confirming button is red
  * (design rule: red at the moment of commitment). Typing DELETE is checked on the server too.
  */
-export function DeleteAccount({ companyName, isQualifier }: { companyName: string; isQualifier: boolean }) {
+export function DeleteAccount({ companyName, isQualifier, hasPassword }: { companyName: string; isQualifier: boolean; hasPassword: boolean }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   if (!open) {
@@ -65,6 +65,7 @@ export function DeleteAccount({ companyName, isQualifier }: { companyName: strin
           ? `This deletes ${companyName}, every permit and file in it, and your login, and cancels Contractor Pro. It can't be undone.`
           : "This deletes your login. The company and its permits stay with the license holder. It can't be undone."}
       </p>
+      {hasPassword ? <Field label="Your password"><Input name="password" type="password" required autoComplete="current-password" /></Field> : null}
       <Field label="Type DELETE to confirm"><Input name="confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.currentTarget.value)} /></Field>
       <div className="flex flex-wrap gap-3">
         <SubmitButton intent="danger" disabled={typed.trim().toUpperCase() !== "DELETE"} pendingText="Deleting…">Delete for good</SubmitButton>

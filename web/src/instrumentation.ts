@@ -2,8 +2,8 @@ import type { Instrumentation } from "next";
 
 /**
  * Server errors: one JSON line in the host's logs (Vercel → Logs, filter "server_error"), and,
- * if ALERT_WEBHOOK_URL is set (a Slack or Discord incoming webhook), a short alert there too.
- * No request bodies, cookies or query strings are sent; invite tokens are cut from paths.
+ * if ALERT_WEBHOOK_URL is set (a Slack or Discord incoming webhook), a short alert there too: the
+ * route and digest only, never the message, request bodies, cookies or query strings.
  */
 export const onRequestError: Instrumentation.onRequestError = async (err, request, context) => {
   const message = err instanceof Error ? err.message : String(err);
@@ -14,7 +14,8 @@ export const onRequestError: Instrumentation.onRequestError = async (err, reques
 
   const hook = process.env.ALERT_WEBHOOK_URL;
   if (!hook) return;
-  const text = `PermitDo server error on ${entry.method} ${entry.route ?? path}: ${entry.message.slice(0, 200)}${digest ? ` (digest ${digest})` : ""}`;
+  // Only where and when: the message can hold a customer's email, so it stays in the host's logs.
+  const text = `PermitDo server error on ${entry.method} ${entry.route ?? path}${digest ? ` (digest ${digest}; details in Vercel logs)` : " (details in Vercel logs)"}`;
   try {
     await fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, content: text }), signal: AbortSignal.timeout(3000) });
   } catch {

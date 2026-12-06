@@ -7,6 +7,7 @@ import { chromium } from "playwright-core";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { randomUUID } from "node:crypto";
 
 const out = process.argv[2] ?? "e2e-shots";
 mkdirSync(out, { recursive: true });
@@ -17,6 +18,15 @@ const env = Object.fromEntries(
     .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).trim()]),
 );
 const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
+/** The throwaway user's id, looked up page by page (listUsers returns one page at a time). */
+async function findUser(address) {
+  for (let pageNo = 1; pageNo < 50; pageNo++) {
+    const { data } = await admin.auth.admin.listUsers({ page: pageNo, perPage: 200 });
+    const hit = data?.users.find((u) => u.email === address);
+    if (hit) return hit.id;
+    if (!data || data.users.length < 200) return undefined;
+  }
+}
 const BASE = "http://localhost:3000";
 const email = `audit-${Date.now()}@test.invalid`;
 const issues = [];
@@ -84,11 +94,10 @@ try {
   if (!(await page.getByText(/Audit Fence & Shed LLC is set up/).count())) issues.push("sign-up doesn't name the company from onboarding");
   await shot("signup");
   await page.fill("#email", email);
-  await page.fill("#password", "Audit-Pass-2026!");
+  await page.fill("#password", `Audit-${randomUUID()}`);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL("**/permits/*", { timeout: 60000 });
-  const { data: users } = await admin.auth.admin.listUsers();
-  userId = users.users.find((u) => u.email === email)?.id;
+  userId = await findUser(email);
   const { data: mem } = await admin.from("members").select("company_id").eq("user_id", userId).single();
   const { data: co } = await admin.from("companies").select("name, trades, service_counties, qualifier_name, phone, plan").eq("id", mem.company_id).single();
   if (co.qualifier_name !== "Ana Ruiz" || !co.trades.includes("Fences") || !co.service_counties.includes("Wake") || co.plan !== "payg") issues.push(`onboarding didn't save the profile: ${JSON.stringify(co)}`);
@@ -208,6 +217,7 @@ try {
   await shot("failure").catch(() => {});
 } finally {
   await browser.close();
+  userId ??= await findUser(email).catch(() => undefined); // a run that failed after sign-up still cleans up
   if (userId) {
     const { data: m } = await admin.from("members").select("company_id").eq("user_id", userId).maybeSingle();
     if (m) {

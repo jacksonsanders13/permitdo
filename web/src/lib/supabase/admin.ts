@@ -3,9 +3,11 @@ import { createClient } from "@supabase/supabase-js";
 import { retryingFetch } from "./retry-fetch";
 
 /**
- * Service-role client. Bypasses row-level security, so it is used for exactly one thing:
- * calling record_check_run after the server has run the rules engine on facts it read
- * AS THE USER (which proves the user can see the job). Never import this from client code.
+ * Service-role client. Bypasses row-level security. Used for server-only work: writing permit chats,
+ * the server-only database functions (AI and permit claims, payments, rate limits, purges), the Stripe
+ * webhook, sign-up and account deletion. The rule for every use: the company or user it acts on comes
+ * from the session (requireCompany or getUser), or from Stripe's signed webhook, never from the
+ * request. Never import this from client code.
  */
 export function supabaseAdmin() {
   const key = process.env.SUPABASE_SECRET_KEY;

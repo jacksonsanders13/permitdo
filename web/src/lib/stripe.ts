@@ -20,11 +20,16 @@ export function planForPrice(priceId: string | null | undefined): PlanId | null 
 
 export type PermitSubject = { type: "fill" | "job" | "request"; id: string };
 
-/** One-time checkout for a single permit. The webhook records the payment; the return URL only shows it. */
+/**
+ * One-time checkout for a single permit. The webhook records the payment; the return URL only shows it.
+ * Clicking Download again within the hour returns the same checkout (Stripe idempotency), so two tabs
+ * can't become two charges. A payment that still lands twice is refunded by the webhook.
+ */
 export async function createPermitCheckout(input: { companyId: string; subject: PermitSubject; customerId: string | null; email: string | undefined; returnPath: string }) {
   const back = `${site()}${input.returnPath}`;
   const sep = back.includes("?") ? "&" : "?";
-  const session = await stripe<{ url: string }>("/checkout/sessions", {
+  const hour = Math.floor(Date.now() / 3_600_000);
+  const body = {
     mode: "payment",
     line_items: { 0: { price: process.env.STRIPE_PRICE_PERMIT, quantity: 1 } },
     success_url: `${back}${sep}paid=1`,
@@ -34,8 +39,25 @@ export async function createPermitCheckout(input: { companyId: string; subject: 
     customer_email: input.customerId ? undefined : input.email,
     metadata: { company_id: input.companyId, permit_subject_type: input.subject.type, permit_subject_id: input.subject.id },
     payment_intent_data: { metadata: { company_id: input.companyId, permit_subject_type: input.subject.type, permit_subject_id: input.subject.id } },
-  });
-  return session.url;
+  };
+  try {
+    return (await stripe<{ url: string }>("/checkout/sessions", body, "POST", `permit:${input.subject.type}:${input.subject.id}:${hour}`)).url;
+  } catch (e) {
+    // Same key, different details (say, a new email): make a fresh session instead.
+    if (!/idempoten/i.test(e instanceof Error ? e.message : "")) throw e;
+    return (await stripe<{ url: string }>("/checkout/sessions", body)).url;
+  }
+}
+
+/** Refunds a checkout's payment in full (a permit paid twice, or one deleted mid-checkout). Safe to repeat. */
+export async function refundPayment(paymentIntentId: string, why: "duplicate" | "missing") {
+  await stripe("/refunds", { payment_intent: paymentIntentId, reason: why === "duplicate" ? "duplicate" : "requested_by_customer", metadata: { why } }, "POST", `refund:${paymentIntentId}`);
+}
+
+/** Every subscription this customer still has (for account deletion: cancel them all). */
+export async function openSubscriptions(customerId: string): Promise<string[]> {
+  const list = await stripe<{ data: { id: string; status: string }[] }>(`/subscriptions?customer=${encodeURIComponent(customerId)}&status=all&limit=100`);
+  return list.data.filter((s) => !["canceled", "incomplete_expired"].includes(s.status)).map((s) => s.id);
 }
 
 export function statusFromStripe(s: string): PlanStatus | null {
@@ -56,10 +78,14 @@ function form(obj: Record<string, unknown>, prefix = "", out = new URLSearchPara
   return out;
 }
 
-async function stripe<T>(path: string, body?: Record<string, unknown>, method = body ? "POST" : "GET"): Promise<T> {
+async function stripe<T>(path: string, body?: Record<string, unknown>, method = body ? "POST" : "GET", idempotencyKey?: string): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     method,
-    headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, ...(body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) },
+    headers: {
+      Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`,
+      ...(body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+    },
     body: body ? form(body) : undefined,
     cache: "no-store",
   });

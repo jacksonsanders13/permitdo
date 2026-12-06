@@ -15,7 +15,7 @@ export function StartForm({ id = "start-prompt" }: { id?: string }) {
       <form
         ref={form}
         action="/start"
-        method="get"
+        method="post"
         className="flex w-full items-end gap-2 rounded-xl border border-rule bg-surface p-2 shadow-[0_1px_2px_rgb(0_0_0_/_0.05)] transition-[border-color] focus-within:border-ink"
       >
         <label htmlFor={id} className="sr-only">Describe the job</label>

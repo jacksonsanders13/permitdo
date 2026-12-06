@@ -4,10 +4,12 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { FIRST_PROMPT_COOKIE } from "@/lib/first-prompt";
 import { requireCompany } from "@/lib/company";
-import { newRequest, step, type RequestRow } from "@/lib/nc/engine";
+import { z } from "zod";
+import { step, type RequestRow } from "@/lib/nc/engine";
 import { loadRequest } from "@/lib/nc/requests";
 import { unlockPermit } from "@/lib/permits";
 import { companyHasPaid, FREE_OPEN_PERMITS } from "@/lib/plan";
+import { allowedAll } from "@/lib/rate-limit";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; message: string };
@@ -16,26 +18,44 @@ type Result<T = object> = ({ ok: true } & T) | { ok: false; message: string };
  * One chat message. With no `requestId` it starts a new permit request. The request is read AS THE
  * USER (row-level security proves it's theirs); the server writes the result.
  */
-export async function sendPermitMessage(input: { requestId?: string | null; text: string; via: "said" | "typed" }): Promise<Result<{ id: string }>> {
+// Server action arguments arrive from the network, whatever the TypeScript types say.
+const MessageInput = z.object({
+  requestId: z.string().uuid().nullish(),
+  text: z.string().max(5000),
+  via: z.enum(["said", "typed"]),
+});
+
+/** A long conversation is a sign of a script, not a contractor; one permit never needs this many. */
+const MAX_MESSAGES = 300;
+
+export async function sendPermitMessage(raw: { requestId?: string | null; text: string; via: "said" | "typed" }): Promise<Result<{ id: string }>> {
+  const parsed = MessageInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, message: "That message couldn't be sent. Try again." };
+  const input = parsed.data;
   const text = input.text.trim().slice(0, 1000);
   if (!text) return { ok: false, message: "Type or say something first." };
   const { supabase, companyId, userId } = await requireCompany();
+  // Each message can look up an address in the county's maps and read it with AI: a person types
+  // a few a minute; a script would hammer both.
+  if (!(await allowedAll([[`chat:user:${userId}`, 60, 20], [`chat:company:${companyId}`, 86400, 600]]))) {
+    return { ok: false, message: "That's a lot of messages at once. Wait a minute, then try again." };
+  }
   const admin = supabaseAdmin();
 
   let row: RequestRow;
   if (input.requestId) {
     const existing = await loadRequest(supabase, input.requestId);
     if (!existing) return { ok: false, message: "That permit wasn't found." };
+    if (existing.messages.length >= MAX_MESSAGES) return { ok: false, message: "This chat is full. Start a new permit from Permits in the menu." };
     row = existing;
   } else {
-    // Before a company has paid for anything, only a few permits can be going at once.
-    if (!(await companyHasPaid(supabase, companyId))) {
-      const { count } = await supabase.from("permit_requests").select("id", { count: "exact", head: true }).eq("company_id", companyId).neq("status", "closed");
-      if ((count ?? 0) >= FREE_OPEN_PERMITS) {
-        return { ok: false, message: `You have ${FREE_OPEN_PERMITS} permits going. Download one of them, or switch to Contractor Pro under Billing, to start more.` };
-      }
-    }
-    const { data, error } = await admin.from("permit_requests").insert({ ...newRequest(companyId), created_by: userId }).select("*").single<RequestRow>();
+    // Before a company has paid for anything, only a few permits can be going at once. The database
+    // counts and starts the permit in one step, so simultaneous clicks can't get past the limit.
+    const freeLimit = (await companyHasPaid(supabase, companyId)) ? null : FREE_OPEN_PERMITS;
+    const { data: id, error: startError } = await admin.rpc("start_permit_request", { p_company: companyId, p_user: userId, p_free_limit: freeLimit });
+    if (startError) return { ok: false, message: "Couldn't start a new permit. Try again." };
+    if (!id) return { ok: false, message: `You have ${FREE_OPEN_PERMITS} permits going. Download one of them, or switch to Contractor Pro under Billing, to start more.` };
+    const { data, error } = await admin.from("permit_requests").select("*").eq("id", id).eq("company_id", companyId).single<RequestRow>();
     if (error || !data) return { ok: false, message: "Couldn't start a new permit. Try again." };
     row = data;
     // the landing page's prompt has now been used

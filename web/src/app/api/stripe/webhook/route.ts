@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getSubscription, planForPrice, statusFromStripe, verifyStripeSignature, type StripeSubscription } from "@/lib/stripe";
+import { getSubscription, planForPrice, refundPayment, statusFromStripe, verifyStripeSignature, type StripeSubscription } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 /**
@@ -19,6 +19,12 @@ export async function POST(req: NextRequest) {
     const plan = planForPrice(sub.items.data[0]?.price.id);
     const status = statusFromStripe(sub.status);
     const companyId = sub.metadata?.company_id ?? companyIdHint ?? null;
+    // An old subscription ending doesn't cancel the company's current one.
+    if (status === "canceled") {
+      const q = admin.from("companies").select("stripe_subscription_id");
+      const { data: co } = companyId ? await q.eq("id", companyId).maybeSingle() : await q.eq("stripe_customer_id", sub.customer).maybeSingle();
+      if (co?.stripe_subscription_id && co.stripe_subscription_id !== sub.id) return;
+    }
     const patch: Record<string, unknown> = { stripe_customer_id: sub.customer, stripe_subscription_id: sub.id, plan_updated_at: new Date().toISOString() };
     if (plan) patch.plan = plan;
     if (status) patch.plan_status = status;
@@ -27,25 +33,33 @@ export async function POST(req: NextRequest) {
     if (error) throw new Error(error.message);
   }
 
-  async function recordPermit(sessionId: string, md: Record<string, string> | undefined) {
+  /**
+   * Records a paid permit. If it was already paid (a second tab, or a Pro permit claimed meanwhile)
+   * or the permit or company was deleted mid-checkout, the money goes back automatically.
+   */
+  async function recordPermit(sessionId: string, md: Record<string, string> | undefined, paymentIntent: string | undefined) {
     const type = md?.permit_subject_type;
     if (!md?.company_id || !md.permit_subject_id || (type !== "fill" && type !== "job" && type !== "request")) return;
-    const { error } = await admin.rpc("record_permit_payment", { p_company: md.company_id, p_subject_type: type, p_subject_id: md.permit_subject_id, p_session: sessionId });
+    const { data: outcome, error } = await admin.rpc("record_permit_payment", { p_company: md.company_id, p_subject_type: type, p_subject_id: md.permit_subject_id, p_session: sessionId });
     if (error) throw new Error(error.message);
+    if ((outcome === "duplicate" || outcome === "missing") && paymentIntent) {
+      await refundPayment(paymentIntent, outcome);
+      console.warn("permit payment refunded", { sessionId, outcome });
+    }
   }
 
   try {
     switch (event.type) {
       case "checkout.session.completed": {
-        const s = event.data.object as { id: string; mode?: string; payment_status?: string; subscription?: string; client_reference_id?: string; metadata?: Record<string, string> };
+        const s = event.data.object as { id: string; mode?: string; payment_status?: string; subscription?: string; client_reference_id?: string; metadata?: Record<string, string>; payment_intent?: string };
         if (s.subscription) await apply(await getSubscription(s.subscription), s.client_reference_id);
         // A single permit: record it once the money is in (cards are "paid" at completion).
-        if (s.mode === "payment" && s.payment_status === "paid") await recordPermit(s.id, s.metadata);
+        if (s.mode === "payment" && s.payment_status === "paid") await recordPermit(s.id, s.metadata, s.payment_intent);
         break;
       }
       case "checkout.session.async_payment_succeeded": {
-        const s = event.data.object as { id: string; mode?: string; metadata?: Record<string, string> };
-        if (s.mode === "payment") await recordPermit(s.id, s.metadata);
+        const s = event.data.object as { id: string; mode?: string; metadata?: Record<string, string>; payment_intent?: string };
+        if (s.mode === "payment") await recordPermit(s.id, s.metadata, s.payment_intent);
         break;
       }
       case "customer.subscription.created":

@@ -19,10 +19,19 @@ export const FREE_AI_DAILY_LIMIT = 15;
  * Claims one AI call for the company. False means today's allowance is used up (or the claim failed);
  * the chat then carries on with its own word matching.
  */
+/**
+ * Across every company, the most AI calls a day. A backstop for the bill if many accounts are made
+ * at once; real use is far below it. Override with AI_GLOBAL_DAILY_LIMIT.
+ */
+export const aiGlobalDailyLimit = () => {
+  const v = Number(process.env.AI_GLOBAL_DAILY_LIMIT);
+  return Number.isInteger(v) && v > 0 ? v : 2000;
+};
+
 export async function claimAiCall(companyId: string, kind: "read_document" | "draft_reply"): Promise<boolean> {
   const admin = supabaseAdmin();
   const limit = (await companyHasPaid(admin, companyId)) ? aiDailyLimit() : Math.min(FREE_AI_DAILY_LIMIT, aiDailyLimit());
-  const { data, error } = await admin.rpc("claim_ai_call", { p_company: companyId, p_kind: kind, p_limit: limit });
+  const { data, error } = await admin.rpc("claim_ai_call", { p_company: companyId, p_kind: kind, p_limit: limit, p_global_limit: aiGlobalDailyLimit() });
   if (error) {
     console.error("claim_ai_call failed", { companyId, error: error.message });
     return false;

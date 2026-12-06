@@ -12,6 +12,7 @@ export async function requireCompany() {
     .select("id, role, company_id, companies(name)")
     .eq("user_id", claims.claims.sub)
     .eq("status", "active")
+    .order("created_at")
     .limit(1)
     .maybeSingle<{ id: string; role: "qualifier" | "staff"; company_id: string; companies: { name: string } | null }>();
   if (!data) redirect("/onboarding");

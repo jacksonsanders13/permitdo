@@ -10,7 +10,8 @@ import type { RequestRow } from "./engine";
 /**
  * The permit package for one request: a site plan drawn to scale on the lot from Wake County GIS, a
  * summary with every rule checked (and its UDO section), how to file in Raleigh, and for sheds the
- * city's own Residential Permit Application filled in. `preview` stamps every page and flattens the form.
+ * city's own Residential Permit Application filled in. `preview` stops after the checks (no application
+ * values, no city form) and stamps every page.
  */
 const INK = rgb(0.075, 0.125, 0.2);
 const INK2 = rgb(0.29, 0.34, 0.41);
@@ -106,14 +107,21 @@ function drawPlan(page: PDFPage, p: PlanModel, box: { x: number; y: number; w: n
   return k;
 }
 
+/** "PREVIEW - NOT FOR FILING" across each page: one large diagonal, plus a smaller repeat over the whole sheet. */
 function stamp(doc: PDFDocument, bold: PDFFont) {
+  const red = rgb(0.8, 0.16, 0.12);
+  const label = "PREVIEW  -  NOT FOR FILING";
   for (const page of doc.getPages()) {
     const { width, height } = page.getSize();
-    const label = "PREVIEW  -  NOT FOR FILING";
     const size = Math.min(width, height) / 11;
     const w = bold.widthOfTextAtSize(label, size);
     const angle = Math.atan2(height, width);
-    page.drawText(label, { x: width / 2 - (w / 2) * Math.cos(angle) + (size / 3) * Math.sin(angle), y: height / 2 - (w / 2) * Math.sin(angle) - (size / 3) * Math.cos(angle), size, font: bold, color: rgb(0.8, 0.16, 0.12), opacity: 0.28, rotate: degrees((angle * 180) / Math.PI) });
+    page.drawText(label, { x: width / 2 - (w / 2) * Math.cos(angle) + (size / 3) * Math.sin(angle), y: height / 2 - (w / 2) * Math.sin(angle) - (size / 3) * Math.cos(angle), size, font: bold, color: red, opacity: 0.28, rotate: degrees((angle * 180) / Math.PI) });
+    for (let y = 24; y < height; y += 96) {
+      for (let x = ((y / 96) % 2) * 110 - 60; x < width; x += 260) {
+        page.drawText("PREVIEW", { x, y, size: 14, font: bold, color: red, opacity: 0.12, rotate: degrees(20) });
+      }
+    }
   }
 }
 
@@ -200,6 +208,13 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
         ];
   steps.forEach((s, i) => text(`${i + 1}. ${s}`, { size: 9.5 }));
   y -= 8;
+  if (opts.preview) {
+    // The free preview shows the plan and the checks; the application values and the city's filled
+    // form come with the download.
+    text("The filled application and the values for it come with the download.", { size: 10, f: bold });
+    stamp(doc, bold);
+    return doc.save();
+  }
   text("Values for the application", { size: 12, f: bold, gap: 4 });
   const vals = [
     ["Project address", `${titleCase(parcel.address)}, Raleigh, NC ${parcel.zip ?? ""}`],
@@ -242,12 +257,10 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
       byHand: [],
     }, { preview: false });
     const form = await PDFDocument.load(bytes);
-    if (opts.preview) form.getForm().flatten();
     const pages = await doc.copyPages(form, form.getPageIndices());
     pages.forEach((pg) => doc.addPage(pg));
   }
 
-  if (opts.preview) stamp(doc, bold);
   return doc.save();
 }
 

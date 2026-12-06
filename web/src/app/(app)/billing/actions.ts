@@ -11,9 +11,14 @@ export async function startCheckout(_: ActionState, f: FormData): Promise<Action
   if (role !== "qualifier") return failed(describeError("NOT_QUALIFIER")!);
   if (!stripeConfigured()) return failed("Billing isn't set up yet. Contact PermitDo to start a plan.");
   const [{ data: company }, { data: me }] = await Promise.all([
-    supabase.from("companies").select("stripe_customer_id").eq("id", companyId).single(),
+    supabase.from("companies").select("stripe_customer_id, plan, plan_status").eq("id", companyId).single(),
     supabase.auth.getUser(),
   ]);
+  // Already subscribed (or a renewal is being retried): manage it in the billing portal instead of
+  // starting a second subscription that would bill twice.
+  if (company?.plan === "contractor_pro" && (company.plan_status === "active" || company.plan_status === "past_due")) {
+    return failed("You already have Contractor Pro. Use Manage billing to change or cancel it.");
+  }
   try {
     const url = await createCheckout({ companyId, customerId: company?.stripe_customer_id ?? null, email: me.user?.email });
     return done(undefined, url, true);

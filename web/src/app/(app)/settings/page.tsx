@@ -120,7 +120,7 @@ export default async function SettingsPage() {
 
         <Panel id="delete" className="scroll-mt-6">
           <PanelHeader title="Delete account" />
-          <div className="flex flex-col px-5 pt-1 pb-5"><DeleteAccount companyName={details?.name ?? "the company"} isQualifier={isQualifier} /></div>
+          <div className="flex flex-col px-5 pt-1 pb-5"><DeleteAccount companyName={details?.name ?? "the company"} isQualifier={isQualifier} hasPassword={hasPassword} /></div>
         </Panel>
       </div>
     </div>

@@ -14,7 +14,8 @@ export const aiConfigured = () => !!process.env.ANTHROPIC_API_KEY;
 let client: Anthropic | null = null;
 export function aiClient() {
   if (!aiConfigured()) throw new Error("AI_NOT_CONFIGURED");
-  client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 5 * 60_000 });
+  // The chat's reads are short: one retry, and give up after 30 seconds rather than hold the request.
+  client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 30_000 });
   return client;
 }
 

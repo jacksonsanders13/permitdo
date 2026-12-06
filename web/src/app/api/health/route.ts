@@ -3,7 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 
 /**
  * For an uptime monitor (UptimeRobot, Better Stack, Vercel checks): 200 when the app can reach the
- * database, 503 when it can't. Says which optional services are configured, never their values.
+ * database, 503 when it can't.
  */
 export async function GET() {
   await connection(); // checked on every request, never prerendered at build
@@ -14,14 +14,7 @@ export async function GET() {
   } catch {
     database = false;
   }
-  const body = {
-    ok: database,
-    database,
-    configured: {
-      ai: !!process.env.ANTHROPIC_API_KEY,
-      email: !!process.env.RESEND_API_KEY && !!process.env.EMAIL_FROM,
-      billing: !!process.env.STRIPE_SECRET_KEY,
-    },
-  };
+  // Which services are configured is deliberately not said here: it's public.
+  const body = { ok: database, database };
   return NextResponse.json(body, { status: database ? 200 : 503, headers: { "Cache-Control": "no-store" } });
 }
