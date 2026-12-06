@@ -1,16 +1,22 @@
+import Image from "next/image";
 import { Brand } from "./brand";
-import { SamplePlan } from "./sample-plan";
 
-/** Split layout for sign-in and setup: the product's own picture on the left, the form on the right. */
+/** Split layout for sign-in and setup: the landing page's backyard photo on the left, the form on the right. */
 export function AuthShell({ title, lead, children }: { title: string; lead: string; children: React.ReactNode }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <aside className="hidden flex-col justify-between bg-rail p-12 lg:flex">
-        <Brand inverted />
-        <div className="mx-auto w-full max-w-md rounded-2xl bg-white p-6">
-          <SamplePlan className="h-auto w-full" />
-        </div>
-        <span />
+      <aside className="relative hidden overflow-hidden bg-sky lg:block">
+        <Image
+          src="/landing/backyard.webp"
+          alt="The back of a house with a fenced backyard, a lawn and a patio"
+          fill
+          priority
+          sizes="55vw"
+          className="object-cover object-[50%_60%]"
+        />
+        {/* scrim: darkens the top of the sky so the white logo stays readable */}
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-40 bg-[linear-gradient(to_bottom,rgb(8_36_72_/_0.35),rgb(8_36_72_/_0))]" />
+        <div className="relative p-12"><Brand onPhoto /></div>
       </aside>
       <main className="flex flex-col px-6 py-10 sm:px-12">
         <div className="lg:hidden"><Brand /></div>
