@@ -1,16 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { SitePlan } from "@/components/site-plan";
-import { PreviewViewer } from "@/components/preview-viewer";
 import { speak, useCanListen, useListener } from "@/components/speech";
 import { setVoicePref, useVoicePref } from "@/components/voice-pref";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import type { ChatMessage } from "@/lib/nc/engine";
-import { sendPermitMessage, unlockRequest } from "./actions";
-
+import { sendPermitMessage } from "./actions";
 
 function Mic({ on }: { on: boolean }) {
   return (
@@ -20,41 +19,12 @@ function Mic({ on }: { on: boolean }) {
   );
 }
 
-function Ready({ id, paid, priceLabel, version }: { id: string; paid: boolean; priceLabel: string; version: string }) {
-  const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<string | null>(null);
+/** The finished permit lives in Plans; the chat points there. */
+function Ready({ id }: { id: string }) {
   return (
-    <div className="mt-3 flex flex-col gap-3 rounded-xl bg-ground p-4">
-      <div className="flex flex-wrap items-center gap-3">
-        {paid ? (
-          <a href={`/permits/${id}/pdf`} className="press inline-flex h-11 items-center rounded-lg bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-deep">Download the permit package</a>
-        ) : (
-          <>
-            <Button
-              disabled={pending}
-              onClick={() =>
-                start(async () => {
-                  setMsg(null);
-                  const r = await unlockRequest(id);
-                  if (!r.ok) setMsg(r.message);
-                  else window.location.href = r.url;
-                })
-              }
-            >
-              {pending ? "Opening…" : "Download the permit package"}
-            </Button>
-            <span className="text-sm text-ink-2">{priceLabel}</span>
-          </>
-        )}
-      </div>
-      {msg ? <p role="alert" className="text-sm text-fail-ink">{msg}</p> : null}
-      <details>
-        <summary className="cursor-pointer text-sm font-medium text-brand-deep">See the preview</summary>
-        <div className="mt-3">
-          <PreviewViewer src={`/permits/${id}/preview`} version={version} />
-        </div>
-      </details>
-    </div>
+    <Link href={`/plans/${id}`} className="press mt-3 inline-flex h-11 items-center rounded-lg bg-ink px-5 text-[15px] font-semibold text-white hover:bg-brand-deep">
+      Open it in Plans
+    </Link>
   );
 }
 
@@ -110,7 +80,7 @@ function Bubble({ m, onChoice, ready }: { m: ChatMessage; onChoice: (t: string) 
   );
 }
 
-export function PermitChat({ requestId, messages, paid, priceLabel, version, firstPrompt }: { requestId: string | null; messages: ChatMessage[]; paid: boolean; priceLabel: string; version: string; firstPrompt?: string }) {
+export function PermitChat({ requestId, messages, firstPrompt }: { requestId: string | null; messages: ChatMessage[]; firstPrompt?: string }) {
   const router = useRouter();
   const canListen = useCanListen();
   const voice = useVoicePref();
@@ -180,7 +150,7 @@ export function PermitChat({ requestId, messages, paid, priceLabel, version, fir
         ) : (
           <div className="mx-auto flex max-w-[860px] flex-col gap-5 pb-6">
             {messages.map((m) => (
-              <Bubble key={m.id} m={m} onChoice={(t) => send(t, "typed")} ready={requestId ? <Ready id={requestId} paid={paid} priceLabel={priceLabel} version={version} /> : null} />
+              <Bubble key={m.id} m={m} onChoice={(t) => send(t, "typed")} ready={requestId ? <Ready id={requestId} /> : null} />
             ))}
             {pendingText ? (
               <>

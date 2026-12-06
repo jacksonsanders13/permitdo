@@ -117,11 +117,15 @@ try {
   await say("make it 8 feet tall");
   await reply("8 ft tall; the limit");
   await say("looks good");
-  await reply("The site plan and the filled application are ready");
+  await reply("Your permit is complete");
   const requestUrl = page.url();
   const requestId = requestUrl.split("/").pop();
   const locked = await page.request.get(`${BASE}/permits/${requestId}/pdf`);
   if (locked.status() !== 402) issues.push(`package should be locked before paying, got ${locked.status()}`);
+  // the finished permit lives in Plans
+  await page.getByRole("link", { name: "Open it in Plans" }).click();
+  await page.waitForURL(`**/plans/${requestId}`, { timeout: 30000 });
+  const planUrl = page.url();
   await page.getByText("See the preview").click();
   await page.locator('canvas[aria-label^="Preview, page 1"]').waitFor({ timeout: 60000 }).catch(() => issues.push("the preview didn't draw"));
   await shot("fence-ready");
@@ -132,7 +136,7 @@ try {
     page.getByText(/Payments aren't set up/).waitFor({ timeout: 30000 }).then(() => "message"),
   ]).catch(() => null);
   if (!paid) issues.push("pay as you go: neither Stripe checkout nor a clear message");
-  if (paid === "checkout") await page.goto(requestUrl);
+  if (paid === "checkout") await page.goto(planUrl);
   // Contractor Pro: uses one of the month's permits, then downloads
   await admin.from("companies").update({ plan: "contractor_pro", plan_status: "active" }).eq("id", mem.company_id);
   await page.reload();
@@ -156,6 +160,25 @@ try {
   if (!(await page.getByText(/1\s*of 100 used/).count())) issues.push("Usage doesn't show 1 of 100 permits used");
   if (!(await page.getByText("AI reading today").count())) issues.push("Usage: no AI meter");
   await shot("usage");
+
+  // ---------------------------------------------------------------- chat history: search, delete, bought ones stay
+  await page.goto(`${BASE}/chats`);
+  await page.getByRole("heading", { name: "Chats", level: 1 }).waitFor();
+  if ((await page.locator("main li").count()) < 2) issues.push("Chats doesn't list both chats");
+  await page.getByLabel("Search chats").fill("Fence");
+  await page.getByRole("button", { name: "Search" }).click();
+  await page.waitForURL(/q=Fence/);
+  await page.locator("main li").first().waitFor({ timeout: 20000 }).catch(() => {});
+  await page.waitForLoadState("networkidle");
+  if ((await page.locator("main li").count()) !== 1) issues.push(`search for Fence: ${await page.locator("main li").count()} rows`);
+  if (await page.getByRole("button", { name: /^Delete Fence/ }).count()) issues.push("a bought permit can be deleted");
+  await page.goto(`${BASE}/chats`);
+  await page.getByRole("button", { name: /^Delete Shed/ }).click();
+  await page.getByRole("button", { name: "Delete chat" }).click();
+  await page.getByText("Chat deleted").waitFor({ timeout: 20000 }).catch(() => issues.push("deleting the shed chat: no confirmation"));
+  const { count: left } = await admin.from("permit_requests").select("id", { count: "exact", head: true }).eq("company_id", mem.company_id);
+  if (left !== 1) issues.push(`after deleting a chat, ${left} remain`);
+  await shot("chats");
   await page.goto(requestUrl);
 
   // ---------------------------------------------------------------- an address outside Raleigh, and one that doesn't exist

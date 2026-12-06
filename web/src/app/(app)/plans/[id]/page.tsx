@@ -1,0 +1,82 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { PermitDownload } from "@/components/permit-download";
+import { SitePlan } from "@/components/site-plan";
+import { permitPriceLabel } from "@/domain/plans";
+import { requireCompany } from "@/lib/company";
+import type { ChatMessage } from "@/lib/nc/engine";
+import { loadRequest } from "@/lib/nc/requests";
+import { permitPaid } from "@/lib/permits";
+import { companyEntitlements, proPermitsThisMonth } from "@/lib/plan";
+import { supabaseServer } from "@/lib/supabase/server";
+import { latestPlan } from "../latest-plan";
+
+export const instant = false;
+
+export async function generateMetadata({ params }: PageProps<"/plans/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const { data } = await (await supabaseServer()).from("permit_requests").select("title").eq("id", id).maybeSingle();
+  return { title: data?.title ?? "Plan" };
+}
+
+const when = (d: string) => new Date(d).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+
+/**
+ * One finished permit: the plan, what was checked, and the download. Contractor Pro downloads
+ * straight away (one of the month's permits); pay as you go pays $39 first. The preview is free.
+ */
+export default async function PlanPage({ params, searchParams }: PageProps<"/plans/[id]">) {
+  const { id } = await params;
+  const { paid: justPaid } = await searchParams;
+  const { supabase, companyId } = await requireCompany();
+  const row = await loadRequest(supabase, id);
+  if (!row) notFound();
+  const [paid, plan, used] = await Promise.all([permitPaid(supabase, { type: "request", id }), companyEntitlements(supabase, companyId), proPermitsThisMonth(supabase, companyId)]);
+  const card = latestPlan(row.messages as ChatMessage[]);
+  const ready = row.status === "ready";
+
+  return (
+    <div className="flex max-w-[1100px] flex-col gap-6">
+      <div>
+        <Link href="/plans" className="text-sm text-ink-2 hover:text-ink">Plans</Link>
+        <h1 className="display mt-1 text-[32px] sm:text-[40px]">{row.title}</h1>
+        <p className="mt-1 text-ink-2">{ready ? (paid ? "Complete and bought" : "Complete") : "In progress"}, {when(row.updated_at)}</p>
+      </div>
+
+      {justPaid && !paid ? <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm text-ink">Payment received. The download unlocks here within a minute; refresh if it hasn&apos;t yet.</p> : null}
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        {card ? (
+          <section aria-label="Site plan" className="rounded-2xl bg-surface p-4">
+            <SitePlan model={card.model} className="h-auto w-full" />
+          </section>
+        ) : null}
+        <section aria-label="Download" className="flex flex-col gap-5 rounded-2xl bg-surface p-5">
+          {card ? (
+            <div className="flex flex-col gap-2 text-sm">
+              {card.summary.map((s) => <p key={s} className="text-ink">{s}</p>)}
+              <ul className="flex flex-col gap-1.5">
+                {card.findings.map((f, i) => (
+                  <li key={i} className="flex gap-2">
+                    <span aria-hidden="true" className={`mt-1.5 size-2 shrink-0 rounded-full ${f.level === "pass" ? "bg-pass" : f.level === "fail" ? "bg-fail" : "bg-eng"}`} />
+                    <span>
+                      <span className={f.level === "fail" ? "text-fail-ink" : "text-ink"}>{f.message}</span>
+                      <span className="block text-xs text-ink-3">{f.cite}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {ready ? (
+            <PermitDownload id={id} paid={paid} priceLabel={permitPriceLabel(plan, used)} version={row.updated_at} />
+          ) : (
+            <p className="text-[15px] text-ink-2">Finish the chat to get the permit package.</p>
+          )}
+          <Link href={`/permits/${id}`} className="text-sm font-semibold text-brand-deep underline-offset-2 hover:underline">{ready ? "Open the chat to change something" : "Back to the chat"}</Link>
+        </section>
+      </div>
+    </div>
+  );
+}

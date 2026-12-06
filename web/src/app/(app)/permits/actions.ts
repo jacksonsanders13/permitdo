@@ -71,6 +71,24 @@ export async function sendPermitMessage(input: { requestId?: string | null; text
   return { ok: true, id: row.id };
 }
 
+/**
+ * Delete a chat from history. Bought permits are records of what was filed, so they stay; anything
+ * else can go (which also frees a slot under the free plan's limit on permits going at once).
+ */
+export async function deleteChat(id: string): Promise<Result> {
+  const { supabase, companyId } = await requireCompany();
+  const row = await loadRequest(supabase, id);
+  if (!row) return { ok: false, message: "That chat wasn't found." };
+  const { count } = await supabase.from("permit_charges").select("id", { count: "exact", head: true }).eq("company_id", companyId).eq("subject_type", "request").eq("subject_id", id);
+  if (count) return { ok: false, message: "Bought permits stay, as a record of what was filed." };
+  const { error } = await supabaseAdmin().from("permit_requests").delete().eq("id", id).eq("company_id", companyId);
+  if (error) return { ok: false, message: "Couldn't delete that chat. Try again." };
+  revalidatePath("/chats");
+  revalidatePath("/plans");
+  revalidatePath("/permits");
+  return { ok: true };
+}
+
 /** Unlock the finished package: one of Contractor Pro's permits, or a $39 checkout. */
 export async function unlockRequest(id: string): Promise<Result<{ url: string }>> {
   const { supabase, companyId } = await requireCompany();
@@ -78,8 +96,9 @@ export async function unlockRequest(id: string): Promise<Result<{ url: string }>
   if (!row) return { ok: false, message: "That permit wasn't found." };
   if (row.status !== "ready") return { ok: false, message: "Finish the permit first." };
   const { data: me } = await supabase.auth.getUser();
-  const r = await unlockPermit({ companyId, subject: { type: "request", id }, returnPath: `/permits/${id}`, email: me.user?.email });
+  const r = await unlockPermit({ companyId, subject: { type: "request", id }, returnPath: `/plans/${id}`, email: me.user?.email });
   if (r.kind === "unavailable") return { ok: false, message: r.message };
-  revalidatePath(`/permits/${id}`);
+  revalidatePath(`/plans/${id}`);
+  revalidatePath("/plans");
   return { ok: true, url: r.kind === "checkout" ? r.url : `/permits/${id}/pdf` };
 }

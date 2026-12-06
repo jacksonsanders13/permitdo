@@ -129,11 +129,11 @@ export async function step(row: RequestRow, text: string, via: "said" | "typed")
       if (s.step === "review" && isYes(text)) {
         s.step = "done";
         r.status = "ready";
-        reply(say("Done. The site plan and the filled application are ready. Preview them free, then download.", { kind: "ready" }));
+        reply(say("Your permit is complete. The site plan and the filled application are in Plans, where you can preview them and download.", { kind: "ready" }));
         break;
       }
       const changed = await applyChange(r, text);
-      if (!changed) reply(say(s.step === "done" ? "This permit is ready below. Tell me if anything needs to change, or start a new permit." : "Say \"looks good\" to finish, or tell me what to change, like \"move it left 5 feet\" or \"make it 8 feet tall\"."));
+      if (!changed) reply(say(s.step === "done" ? "This permit is complete and in Plans. Tell me if anything needs to change, or start a new permit." : "Say \"looks good\" to finish, or tell me what to change, like \"move it left 5 feet\" or \"make it 8 feet tall\"."));
       break;
     }
     case "stopped":
