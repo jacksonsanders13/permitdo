@@ -4,6 +4,8 @@ import { Brand } from "@/components/brand";
 import { StartForm } from "@/components/landing/start-form";
 import { SitePlan } from "@/components/site-plan";
 import { samplePlan } from "@/components/sample-plan";
+import { PERMIT_PRICE, PLANS } from "@/domain/plans";
+import { siteUrl } from "@/lib/site";
 
 /*
  * Landing page. Direction:
@@ -17,8 +19,33 @@ import { samplePlan } from "@/components/sample-plan";
  * Every claim on this page is something the product does today.
  */
 export const metadata = {
-  title: { absolute: "PermitDo: tell it the job, get the permit" },
-  description: "Say the address and what you're building. PermitDo checks the lot against the town's rules, draws the site plan and fills in the application. Raleigh, NC.",
+  title: { absolute: "PermitDo: fence and shed permits for Raleigh contractors" },
+  description: "Say the address and what you're building. PermitDo checks the lot against Raleigh's rules, draws the site plan to scale and fills in the permit application. For fence and shed contractors in Raleigh, NC.",
+  alternates: { canonical: "/" },
+  openGraph: { title: "PermitDo: tell it the job, get the permit", url: "/" },
+};
+
+/** Tells search engines what PermitDo is (the name, the site, what it does and what it costs). */
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", "@id": `${siteUrl()}/#org`, name: "PermitDo", url: siteUrl(), logo: `${siteUrl()}/icon.svg` },
+    { "@type": "WebSite", name: "PermitDo", url: siteUrl(), publisher: { "@id": `${siteUrl()}/#org` } },
+    {
+      "@type": "SoftwareApplication",
+      name: "PermitDo",
+      url: siteUrl(),
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      description: "Permit paperwork for fence and shed contractors in Raleigh, North Carolina: the site plan, the rules checked and the city's application filled in.",
+      areaServed: { "@type": "City", name: "Raleigh, North Carolina" },
+      offers: [
+        { "@type": "Offer", name: "Pay as you go", price: String(PERMIT_PRICE), priceCurrency: "USD" },
+        { "@type": "Offer", name: "Contractor Pro", price: String(PLANS.find((p) => p.id === "contractor_pro")?.priceMonthly ?? ""), priceCurrency: "USD" },
+      ],
+      publisher: { "@id": `${siteUrl()}/#org` },
+    },
+  ],
 };
 
 const PAGES = [
@@ -53,6 +80,7 @@ export default function LandingPage() {
   const checks = s.findings.filter((f) => f.level === "pass").slice(1, 4);
   return (
     <div className="bg-paper text-ink">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA).replace(/</g, "\\u003c") }} />
       {/* hero: a fenced backyard; the sky runs up behind the headline, and the result rises off the bottom */}
       <section className="relative bg-sky text-white">
         {/* scrim: darkens the top of the sky so the white text stays readable */}

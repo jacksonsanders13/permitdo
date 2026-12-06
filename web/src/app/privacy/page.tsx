@@ -1,6 +1,6 @@
 import { LegalPage, supportEmail } from "@/components/legal-page";
 
-export const metadata = { title: "Privacy Policy" };
+export const metadata = { title: "Privacy Policy", alternates: { canonical: "/privacy" } };
 
 /*
  * PRIVACY POLICY (2026-12-06). Describes what the code actually collects and which processors it

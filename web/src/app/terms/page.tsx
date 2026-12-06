@@ -1,6 +1,6 @@
 import { LegalPage, supportEmail } from "@/components/legal-page";
 
-export const metadata = { title: "Terms of Service" };
+export const metadata = { title: "Terms of Service", alternates: { canonical: "/terms" } };
 
 /*
  * DRAFT TERMS (2026-12-06). Written from the product's actual limits so they say what PermitDo does
