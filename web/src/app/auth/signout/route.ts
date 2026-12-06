@@ -3,7 +3,8 @@ import { supabaseServer } from "@/lib/supabase/server";
 
 export async function POST(request: NextRequest) {
   const supabase = await supabaseServer();
-  await supabase.auth.signOut();
+  // This browser only; "Sign out on all devices" in Settings ends every session.
+  await supabase.auth.signOut({ scope: "local" });
   const to = request.nextUrl.clone();
   to.pathname = "/login";
   to.search = "";

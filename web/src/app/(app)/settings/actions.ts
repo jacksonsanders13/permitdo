@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { COUNTIES, TRADES } from "@/domain/company-profile";
+import { deleteAccount } from "@/lib/account";
 import { done, failed, type ActionState } from "@/lib/action-state";
 import { requireCompany } from "@/lib/company";
 import { describeError, errorCode } from "@/lib/messages";
@@ -86,6 +87,18 @@ export async function changePassword(_: ActionState, formData: FormData): Promis
   const { error } = await supabase.auth.updateUser({ password: next });
   if (error) return failed(error.code === "same_password" ? "Choose a password you haven't used here before." : error.code === "weak_password" ? "Choose a stronger password." : "Couldn't change the password. Try again.");
   return done("Password changed");
+}
+
+/** Delete the account for good. Typing DELETE is the confirmation. */
+export async function deleteMyAccount(_: ActionState, formData: FormData): Promise<ActionState> {
+  if (String(formData.get("confirm") ?? "").trim().toUpperCase() !== "DELETE") return failed("Type DELETE to confirm.");
+  const { userId } = await requireCompany();
+  const r = await deleteAccount(userId);
+  if (!r.ok) return failed(r.message);
+  // The login is gone; clear this browser's session cookies too.
+  const supabase = await supabaseServer();
+  await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+  return done(undefined, "/", true);
 }
 
 /** Sign out on every phone and computer (for a lost phone, or a shared office computer). */

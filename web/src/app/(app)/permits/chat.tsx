@@ -5,19 +5,12 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { SitePlan } from "@/components/site-plan";
 import { PreviewViewer } from "@/components/preview-viewer";
 import { speak, useCanListen, useListener } from "@/components/speech";
+import { setVoicePref, useVoicePref } from "@/components/voice-pref";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import type { ChatMessage } from "@/lib/nc/engine";
 import { sendPermitMessage, unlockRequest } from "./actions";
 
-const VOICE_KEY = "permitdo:voice";
-const voicePref = () => {
-  try {
-    return localStorage.getItem(VOICE_KEY) === "on";
-  } catch {
-    return false;
-  }
-};
 
 function Mic({ on }: { on: boolean }) {
   return (
@@ -120,7 +113,7 @@ function Bubble({ m, onChoice, ready }: { m: ChatMessage; onChoice: (t: string) 
 export function PermitChat({ requestId, messages, paid, priceLabel, version, firstPrompt }: { requestId: string | null; messages: ChatMessage[]; paid: boolean; priceLabel: string; version: string; firstPrompt?: string }) {
   const router = useRouter();
   const canListen = useCanListen();
-  const [voice, setVoice] = useState(voicePref);
+  const voice = useVoicePref();
   const [text, setText] = useState("");
   const [pendingText, setPendingText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -173,16 +166,7 @@ export function PermitChat({ requestId, messages, paid, priceLabel, version, fir
     end.current?.scrollIntoView({ block: "end" });
   }, [messages.length, pendingText]);
 
-  function toggleVoice() {
-    const next = !voice;
-    setVoice(next);
-    if (!next) window.speechSynthesis?.cancel();
-    try {
-      localStorage.setItem(VOICE_KEY, next ? "on" : "off");
-    } catch {
-      // private mode: works for this visit
-    }
-  }
+  const toggleVoice = () => setVoicePref(!voice);
 
   const empty = !messages.length && !pendingText;
   return (
@@ -228,7 +212,7 @@ export function PermitChat({ requestId, messages, paid, priceLabel, version, fir
               }
             }}
             rows={1}
-            placeholder="Describe the job, or tap the mic"
+            placeholder="Describe the job"
             aria-label="Message"
             className="max-h-40 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-[15px] text-ink outline-none! placeholder:text-ink-3"
             disabled={pending || listener.listening}

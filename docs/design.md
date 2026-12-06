@@ -78,8 +78,8 @@ Email + password (no email verification, by the owner's choice) plus Google. App
 - Sentence case everywhere. No all-caps labels, no eyebrows, no middle-dot meta strings.
 
 ## Layout
-- A dark ink sidebar (Permits, Team, Billing, Settings, sign out), with content on the ground colour, left-aligned.
-- **Settings** is one page of panels with a short index on the left (desktop): Account (email, role, change password, sign out on all devices), Company (name and the details printed on applications), Contractor license, Your work (trades and counties from onboarding), Preferences (read replies aloud, stored per browser).
+- A dark ink sidebar (Permits, Team, Billing), with Settings (gear) where sign-out used to be: top right on phones, under the company name on desktop. Content on the ground colour, left-aligned.
+- **Settings** is one page of panels with a short index on the left (desktop): Account (email, role, change password, Sign out for this browser, Sign out on all devices), Company (name and the details printed on applications), Contractor license, Your work (trades and counties from onboarding), Preferences (read replies aloud, stored per browser), and Delete account (two steps, type DELETE; only the confirming button is red). A license holder's deletion cancels Contractor Pro first, then removes the company, its files and the login (`lib/account.ts`); office staff remove only their login.
 - Adding things happens in a **side sheet**, not in inline forms, so the page stays readable.
 - At phone width everything stacks.
 

@@ -32,8 +32,18 @@ async function PlanBanner() {
   );
 }
 
-// One sign-out style for phone and desktop: the same rail control as the nav links.
-const signOutCls = "press flex h-9 pointer-coarse:h-11 items-center rounded-lg px-3 text-[15px] text-rail-ink hover:bg-rail-hover hover:text-white";
+// Settings sits where sign-out used to (phone: top right; desktop: under the company name). Sign out
+// itself lives in Settings. Same rail control style as the nav links.
+const settingsCls = "press flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-lg px-3 text-[15px] text-rail-ink transition-colors hover:bg-rail-hover hover:text-white";
+
+function Gear() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+    </svg>
+  );
+}
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
@@ -42,9 +52,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         {/* Phone: brand + sign out on one row, nav tabs on the next. Desktop: a vertical rail. */}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-3 pb-2 lg:block lg:px-5 lg:py-6">
           <Link href="/permits" aria-label="PermitDo permits"><Brand inverted /></Link>
-          <form action="/auth/signout" method="post" className="lg:hidden">
-            <button className={signOutCls}>Sign out</button>
-          </form>
+          <Link href="/settings" className={`${settingsCls} lg:hidden`}><Gear />Settings</Link>
           {/* Phone: one row that scrolls sideways if it has to; desktop: a column. */}
           <nav className="-mx-1 flex w-full items-center gap-1 overflow-x-auto whitespace-nowrap lg:mx-0 lg:mt-8 lg:flex-col lg:items-stretch lg:overflow-visible" aria-label="Main">
             {/* NavLink reads the URL (usePathname), so it needs a Suspense boundary under Cache Components */}
@@ -52,7 +60,6 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
               <NavLink href="/permits">Permits</NavLink>
               <NavLink href="/team">Team</NavLink>
               <NavLink href="/billing">Billing</NavLink>
-              <NavLink href="/settings">Settings</NavLink>
             </Suspense>
           </nav>
         </div>
@@ -60,9 +67,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={<div className="h-9" />}>
             <CompanyName />
           </Suspense>
-          <form action="/auth/signout" method="post" className="mt-2 -mx-3">
-            <button className={signOutCls}>Sign out</button>
-          </form>
+          <Link href="/settings" className={`${settingsCls} mt-2 -mx-3`}><Gear />Settings</Link>
         </div>
       </aside>
       <main className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-8 lg:py-10">

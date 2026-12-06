@@ -98,6 +98,17 @@ export interface StripeSubscription {
 }
 export const getSubscription = (id: string) => stripe<StripeSubscription>(`/subscriptions/${id}`);
 
+/** Ends a subscription now (account deletion). Already-canceled ones are fine. */
+export async function cancelSubscriptionNow(id: string) {
+  try {
+    await stripe(`/subscriptions/${id}`, undefined, "DELETE");
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (/No such subscription|canceled/i.test(msg)) return;
+    throw e;
+  }
+}
+
 /**
  * Verifies a webhook's Stripe-Signature (t=…, v1=…): HMAC-SHA256 of "t.payload" with the endpoint
  * secret, compared in constant time, and no more than 5 minutes old (replay protection).

@@ -1,7 +1,7 @@
 import { Notice, Panel, PanelHeader } from "@/components/ui/panel";
 import { countyLabel, tradeLabel } from "@/domain/company-profile";
 import { requireCompany } from "@/lib/company";
-import { CompanyDetailsForm, LicenseForm, PasswordForm, SignOutEverywhere, VoicePreference, WorkForm, type CompanyDetails } from "./settings-forms";
+import { CompanyDetailsForm, DeleteAccount, LicenseForm, PasswordForm, SignOutButtons, VoicePreference, WorkForm, type CompanyDetails } from "./settings-forms";
 
 export const metadata = { title: "Settings" };
 // Per-user page (session required), so not an instant navigation.
@@ -15,6 +15,7 @@ const SECTIONS = [
   ["license", "License"],
   ["work", "Your work"],
   ["preferences", "Preferences"],
+  ["delete", "Delete account"],
 ] as const;
 
 const PROVIDER: Record<string, string> = { google: "Google", apple: "Apple" };
@@ -73,10 +74,7 @@ export default async function SettingsPage() {
                 <PasswordForm />
               </div>
             ) : null}
-            <div className="flex flex-col gap-3">
-              <h3 className="text-[15px] font-semibold">Signed in somewhere else?</h3>
-              <SignOutEverywhere />
-            </div>
+            <SignOutButtons />
           </div>
         </Panel>
 
@@ -120,6 +118,11 @@ export default async function SettingsPage() {
         <Panel id="preferences" className="scroll-mt-6">
           <PanelHeader title="Preferences" />
           <div className="px-5 pt-1 pb-5"><VoicePreference /></div>
+        </Panel>
+
+        <Panel id="delete" className="scroll-mt-6">
+          <PanelHeader title="Delete account" />
+          <div className="flex flex-col px-5 pt-1 pb-5"><DeleteAccount companyName={details?.name ?? "the company"} isQualifier={isQualifier} /></div>
         </Panel>
       </div>
     </div>

@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { ActionForm } from "@/components/action-form";
+import { setVoicePref, useVoicePref } from "@/components/voice-pref";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Select, SubmitButton } from "@/components/ui/form";
 import { COUNTIES, countyLabel, TRADES, tradeLabel } from "@/domain/company-profile";
-import { changePassword, saveCompanyDetails, saveLicense, saveWork, signOutEverywhere } from "./actions";
+import { changePassword, deleteMyAccount, saveCompanyDetails, saveLicense, saveWork, signOutEverywhere } from "./actions";
 
 /** What the company builds and where it works. */
 export function WorkForm({ trades, counties }: { trades: string[]; counties: string[] }) {
@@ -34,32 +35,48 @@ export function PasswordForm() {
   );
 }
 
-export function SignOutEverywhere() {
+export function SignOutButtons() {
   return (
-    <form action={signOutEverywhere}>
-      <SubmitButton intent="secondary" pendingText="Signing out…">Sign out on all devices</SubmitButton>
-    </form>
+    <div className="flex flex-wrap gap-3">
+      <form action="/auth/signout" method="post">
+        <Button type="submit" intent="secondary">Sign out</Button>
+      </form>
+      <form action={signOutEverywhere}>
+        <SubmitButton intent="quiet" pendingText="Signing out…">Sign out on all devices</SubmitButton>
+      </form>
+    </div>
+  );
+}
+
+/**
+ * Two steps: "Delete account" opens the confirmation, and only the confirming button is red
+ * (design rule: red at the moment of commitment). Typing DELETE is checked on the server too.
+ */
+export function DeleteAccount({ companyName, isQualifier }: { companyName: string; isQualifier: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  if (!open) {
+    return <Button intent="secondary" className="self-start" onClick={() => setOpen(true)}>Delete account</Button>;
+  }
+  return (
+    <ActionForm action={deleteMyAccount} className="flex flex-col gap-4">
+      <p className="text-[15px] text-ink">
+        {isQualifier
+          ? `This deletes ${companyName}, every permit and file in it, and your login. Your office staff lose access, and Contractor Pro is canceled. It can't be undone.`
+          : "This deletes your login. The company and its permits stay with the license holder. It can't be undone."}
+      </p>
+      <Field label="Type DELETE to confirm"><Input name="confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.currentTarget.value)} /></Field>
+      <div className="flex flex-wrap gap-3">
+        <SubmitButton intent="danger" disabled={typed.trim().toUpperCase() !== "DELETE"} pendingText="Deleting…">Delete for good</SubmitButton>
+        <Button intent="quiet" onClick={() => { setOpen(false); setTyped(""); }}>Cancel</Button>
+      </div>
+    </ActionForm>
   );
 }
 
 /** Same switch as under the chat box; it lives in this browser. */
-const VOICE_KEY = "permitdo:voice";
-const readVoice = () => {
-  try {
-    return localStorage.getItem(VOICE_KEY) === "on";
-  } catch {
-    return false;
-  }
-};
-const onStorage = (cb: () => void) => {
-  window.addEventListener("storage", cb);
-  return () => window.removeEventListener("storage", cb);
-};
 export function VoicePreference() {
-  // Read from this browser after hydration (the server can't know), and re-read after each change.
-  const stored = useSyncExternalStore(onStorage, readVoice, () => false);
-  const [override, setOn] = useState<boolean | null>(null);
-  const on = override ?? stored;
+  const on = useVoicePref();
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div>
@@ -69,16 +86,7 @@ export function VoicePreference() {
       <Button
         intent="secondary"
         aria-pressed={on}
-        onClick={() => {
-          const next = !on;
-          setOn(next);
-          if (!next) window.speechSynthesis?.cancel();
-          try {
-            localStorage.setItem(VOICE_KEY, next ? "on" : "off");
-          } catch {
-            // private mode: nothing to keep
-          }
-        }}
+        onClick={() => setVoicePref(!on)}
       >
         {on ? "Turn off" : "Turn on"}
       </Button>
