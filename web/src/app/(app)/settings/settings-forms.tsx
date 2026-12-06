@@ -19,7 +19,7 @@ export function CompanyDetailsForm({ current }: { current: CompanyDetails | null
   const c = current;
   return (
     <ActionForm action={saveCompanyDetails} keepOpen className="grid grid-cols-2 gap-4">
-      <Field label="License holder's full name" hint="As on the state license" className="col-span-2"><Input name="qualifier_name" maxLength={200} autoComplete="name" defaultValue={c?.qualifier_name ?? ""} /></Field>
+      <Field label="License holder's full name" className="col-span-2"><Input name="qualifier_name" maxLength={200} autoComplete="name" defaultValue={c?.qualifier_name ?? ""} /></Field>
       <Field label="Company address" className="col-span-2"><Input name="address_line" maxLength={200} autoComplete="street-address" defaultValue={c?.address_line ?? ""} /></Field>
       <div className="col-span-2 grid grid-cols-[minmax(0,1fr)_4.5rem_7.5rem] gap-3">
         <Field label="City"><Input name="city" maxLength={100} autoComplete="address-level2" defaultValue={c?.city ?? ""} /></Field>

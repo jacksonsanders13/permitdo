@@ -247,7 +247,7 @@ export function PermitChat({ requestId, messages, paid, priceLabel, version, fir
           <Button type="submit" disabled={pending || !text.trim()} className="h-11 shrink-0">Send</Button>
         </form>
         <div className="mx-auto mt-2 flex max-w-[860px] items-center justify-between text-xs text-ink-2">
-          <span>{error ?? listener.error ?? "Raleigh fences and sheds for now. More towns soon"}</span>
+          <span className={error || listener.error ? "text-fail-ink" : undefined}>{error ?? listener.error ?? ""}</span>
           <button type="button" onClick={toggleVoice} aria-pressed={voice} className="underline underline-offset-2">{voice ? "Reading replies aloud" : "Read replies aloud"}</button>
         </div>
       </div>

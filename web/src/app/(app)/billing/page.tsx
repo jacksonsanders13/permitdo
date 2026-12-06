@@ -52,7 +52,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
           <div className="mt-5 h-2 overflow-hidden rounded-sm bg-ground" role="progressbar" aria-valuemin={0} aria-valuemax={PRO_MONTHLY_PERMITS} aria-valuenow={used} aria-label="Permits used this month">
             <div className="h-full bg-ink" style={{ width: `${Math.min(100, (used / PRO_MONTHLY_PERMITS) * 100)}%` }} />
           </div>
-          <p className="mt-3 text-sm text-ink-2">Starts again on the 1st{summary ? `. ${summary}` : ""}</p>
+          {summary ? <p className="mt-3 text-sm text-ink-2">{summary}</p> : null}
         </section>
       ) : summary ? (
         <p className="-mt-3 max-w-2xl text-ink-2">{summary}</p>

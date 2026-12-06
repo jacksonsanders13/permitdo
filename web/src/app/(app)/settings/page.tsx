@@ -16,7 +16,6 @@ export default async function SettingsPage() {
   ]);
   if (licenses.error) throw new Error(licenses.error.message);
   const details = company.data ?? null;
-  const detailsSet = !!details?.qualifier_name && !!details.address_line && !!details.phone;
   const isQualifier = role === "qualifier";
   const license = licenses.data[0] ?? null;
 
@@ -28,11 +27,8 @@ export default async function SettingsPage() {
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <Panel>
           <PanelHeader title="Company details" />
-          <p className="px-5 text-sm text-ink-2">
-            {detailsSet ? "Printed on the permit applications PermitDo fills in for you" : "Permit applications ask for these. Add them so PermitDo can fill them in"}
-          </p>
           {isQualifier ? (
-            <div className="p-5"><CompanyDetailsForm current={details} /></div>
+            <div className="px-5 pt-1 pb-5"><CompanyDetailsForm current={details} /></div>
           ) : (
             <p className="px-5 py-4 text-sm text-ink">
               {[details?.qualifier_name, details?.address_line, [details?.city, details?.state, details?.zip].filter(Boolean).join(" "), details?.phone].filter(Boolean).join(", ") || "Not entered yet"}
@@ -47,10 +43,8 @@ export default async function SettingsPage() {
               <div className="font-semibold">{license.license_type} {license.number}</div>
               <div className="num text-xs text-ink-2">Expires {fmt(license.expires_on)}</div>
             </div>
-          ) : (
-            <p className="px-5 text-sm text-ink-2">Goes on the application. Leave it blank if the job doesn&apos;t need one</p>
-          )}
-          {isQualifier ? <div className="p-5"><LicenseForm current={license} /></div> : null}
+          ) : null}
+          {isQualifier ? <div className={license ? "p-5" : "px-5 pt-1 pb-5"}><LicenseForm current={license} /></div> : null}
         </Panel>
       </div>
     </div>
