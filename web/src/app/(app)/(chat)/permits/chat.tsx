@@ -35,7 +35,7 @@ function Bubble({ m, onChoice, ready }: { m: ChatMessage; onChoice: (t: string) 
   const c = m.card;
   return (
     <div className="max-w-full">
-      <p className="text-[15px] leading-relaxed text-ink">{m.text}</p>
+      <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink">{m.text}</p>
       {c?.kind === "lot" ? (
         <div className="mt-3 rounded-xl bg-surface p-4">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">

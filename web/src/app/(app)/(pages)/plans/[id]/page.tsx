@@ -6,7 +6,7 @@ import { SitePlan } from "@/components/site-plan";
 import { permitPriceLabel } from "@/domain/plans";
 import { requireCompany } from "@/lib/company";
 import type { ChatMessage } from "@/lib/nc/engine";
-import { companyGaps } from "@/lib/nc/package";
+import { companyGaps, fillByHand } from "@/lib/nc/package";
 import { loadCompanyInfo, loadRequest } from "@/lib/nc/requests";
 import { permitPaid } from "@/lib/permits";
 import { companyEntitlements, proPermitsThisMonth } from "@/lib/plan";
@@ -81,6 +81,14 @@ export default async function PlanPage({ params, searchParams }: PageProps<"/pla
               The application is missing your {gaps.join(", ")}.{" "}
               <Link href="/settings#company" className="font-semibold text-brand-deep underline underline-offset-2">Add them in Settings</Link>, then download, and they&apos;re filled in.
             </p>
+          ) : null}
+          {ready && (row.permit_type === "shed" || row.permit_type === "fence") ? (
+            <div className="text-sm">
+              <h2 className="font-semibold text-ink">Before you file, you add</h2>
+              <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-5 text-ink-2">
+                {fillByHand(row.permit_type).map((s) => <li key={s}>{s}</li>)}
+              </ul>
+            </div>
           ) : null}
           {ready ? (
             <PermitDownload id={id} paid={paid} priceLabel={permitPriceLabel(plan, used)} version={row.updated_at} />

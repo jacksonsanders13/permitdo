@@ -7,7 +7,7 @@ import { FIRST_PROMPT_COOKIE } from "@/lib/first-prompt";
 import { requireCompany } from "@/lib/company";
 import { z } from "zod";
 import { step, type RequestRow } from "@/lib/nc/engine";
-import { companyGaps } from "@/lib/nc/package";
+import { companyGaps, fillByHand } from "@/lib/nc/package";
 import { loadCompanyInfo, loadRequest } from "@/lib/nc/requests";
 import { unlockPermit } from "@/lib/permits";
 import { companyHasPaid, FREE_OPEN_PERMITS } from "@/lib/plan";
@@ -74,21 +74,19 @@ export async function sendPermitMessage(raw: { requestId?: string | null; text: 
     console.error("permit chat step failed", e instanceof Error ? e.message : e);
     return { ok: false, message: "Something went wrong reading that. Try saying it another way." };
   }
-  // Just finished: if Settings is missing something the application prints, say so now, while
-  // there's time to add it. The PDF is built at download, so it fills in once Settings has it.
-  if (next.status === "ready" && row.status !== "ready") {
+  // Just finished: say what's left for the contractor, so nothing about the paperwork is a surprise.
+  // Anything missing from Settings first (the PDF is built at download, so it fills in once added),
+  // then what only they can add.
+  if (next.status === "ready" && row.status !== "ready" && (next.permit_type === "shed" || next.permit_type === "fence")) {
     const gaps = companyGaps(await loadCompanyInfo(supabase, companyId));
-    if (gaps.length) {
-      next.messages = [
-        ...next.messages,
-        {
-          id: randomUUID(),
-          role: "assistant",
-          at: new Date().toISOString(),
-          text: `One thing before you file: the application needs your ${listWords(gaps)}. Add ${gaps.length > 1 ? "them" : "it"} in Settings (Company and Contractor license), then download, and the application fills ${gaps.length > 1 ? "them" : "it"} in.`,
-        },
-      ];
-    }
+    const settings = gaps.length
+      ? `The application needs your ${listWords(gaps)}. Add ${gaps.length > 1 ? "them" : "it"} in Settings (Company and Contractor license) before you download, and ${gaps.length > 1 ? "they're" : "it's"} filled in.\n\n`
+      : "";
+    const steps = fillByHand(next.permit_type).map((s) => `- ${s}`).join("\n");
+    next.messages = [
+      ...next.messages,
+      { id: randomUUID(), role: "assistant", at: new Date().toISOString(), text: `${settings}Before you file, you'll add a few things PermitDo can't know:\n${steps}` },
+    ];
   }
   const { error } = await admin
     .from("permit_requests")

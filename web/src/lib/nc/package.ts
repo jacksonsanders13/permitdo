@@ -41,7 +41,24 @@ export function companyGaps(c: PackageInput["company"]): string[] {
   ].filter((x): x is string => !!x);
 }
 
-export const RALEIGH_FORM_FILE ="raleigh-residential-permit-application-rev-2025-08-20.pdf";
+/**
+ * What the contractor adds before filing: the things PermitDo can't know. Said in the chat when a permit
+ * finishes, shown next to Download, and printed in the package, so it's never a surprise.
+ */
+export function fillByHand(type: "fence" | "shed"): string[] {
+  return type === "shed"
+    ? [
+        "Existing and proposed total impervious surface (sq ft), from the survey or a site visit",
+        "The property owner's email and phone, if you have them",
+        "Your signature and the date on page 2 of the application",
+      ]
+    : [
+        "Type the values from the package into Raleigh's Permit and Development Portal (fences are applied for online)",
+        "Attach the property survey with the fence drawn on it, and a picture of the fence style",
+      ];
+}
+
+export const RALEIGH_FORM_FILE = "raleigh-residential-permit-application-rev-2025-08-20.pdf";
 
 export interface PackageInput {
   row: RequestRow;
@@ -284,15 +301,16 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
   for (const [k, v] of vals) text(`${k}: ${v}`, { size: 9.5 });
   y -= 6;
   // What PermitDo can't know: the contractor fills these in (and anything missing from Settings).
-  text("Before you file, fill in by hand", { size: 12, f: bold, gap: 4 });
+  // Fences file online, and "How to file" above already says what to do there.
   const byHand = [
     ...(gaps.length ? [`From your company settings (add them in PermitDo Settings and download again to have them filled): ${gaps.join(", ")}`] : []),
-    ...(spec.type === "shed" ? ["Existing and proposed total impervious surface (sq ft), from the survey or a site visit"] : []),
-    "The property owner's email and phone, if you have them",
-    "Your signature and the date",
+    ...(spec.type === "shed" ? fillByHand("shed") : []),
   ];
-  for (const s of byHand) text(`- ${s}`, { size: 9.5, color: s.startsWith("From your company") ? FAIL : INK });
-  y -= 6;
+  if (byHand.length) {
+    text("Before you file, fill in by hand", { size: 12, f: bold, gap: 4 });
+    for (const s of byHand) text(`- ${s}`, { size: 9.5, color: s.startsWith("From your company") ? FAIL : INK });
+    y -= 6;
+  }
   text(`Rules as published in ${"the City of Raleigh UDO"}, checked ${date}. PermitDo prepares the paperwork; the contractor reviews, signs and files it, and is responsible for the work.`, { size: 8, color: INK2 });
 
   // ---------------------------------------------------------------- the city's own application (sheds)
