@@ -78,7 +78,8 @@ Email + password (no email verification, by the owner's choice) plus Google. App
 - Sentence case everywhere. No all-caps labels, no eyebrows, no middle-dot meta strings.
 
 ## Layout
-- A dark ink sidebar (Permits, Company, Team, Billing, sign out), with content on the ground colour, left-aligned.
+- A dark ink sidebar (Permits, Team, Billing, Settings, sign out), with content on the ground colour, left-aligned.
+- **Settings** is one page of panels with a short index on the left (desktop): Account (email, role, change password, sign out on all devices), Company (name and the details printed on applications), Contractor license, Your work (trades and counties from onboarding), Preferences (read replies aloud, stored per browser).
 - Adding things happens in a **side sheet**, not in inline forms, so the page stays readable.
 - At phone width everything stacks.
 

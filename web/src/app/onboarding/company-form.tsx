@@ -5,11 +5,10 @@ import { ActionForm } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, SubmitButton } from "@/components/ui/form";
 import { cn } from "@/lib/cn";
+import { COUNTIES, countyLabel, TRADES, tradeLabel } from "@/domain/company-profile";
 import { PERMIT_PRICE, PLANS } from "@/domain/plans";
 import { completeOnboarding } from "./actions";
 
-const COUNTIES = ["Wake", "Durham", "Johnston", "Chatham", "Harnett", "Franklin"];
-const TRADES = ["Fences", "Sheds and outbuildings", "Decks", "Roofing", "Additions", "Other"];
 
 /**
  * One question per screen, least important first, so it feels quick and the plan comes last.
@@ -41,7 +40,7 @@ export function CompanyForm({ signedIn }: { signedIn: boolean }) {
         <h2 className="display text-[26px]">Where do you work?</h2>
         <div className="flex flex-col gap-3">
           {COUNTIES.map((c) => (
-            <Checkbox key={c} name="county" value={c} defaultChecked={c === "Wake"} label={c === "Wake" ? "Wake County" : `${c} County (coming soon)`} />
+            <Checkbox key={c} name="county" value={c} defaultChecked={c === "Wake"} label={countyLabel(c)} />
           ))}
         </div>
         <div className="flex gap-2"><Button type="button" intent="quiet" onClick={back}>Back</Button><Button type="button" size="lg" className="flex-1" onClick={next}>Next</Button></div>
@@ -51,7 +50,7 @@ export function CompanyForm({ signedIn }: { signedIn: boolean }) {
         <h2 className="display text-[26px]">What do you build?</h2>
         <div className="flex flex-col gap-3">
           {TRADES.map((t) => (
-            <Checkbox key={t} name="trade" value={t} label={t === "Fences" || t === "Sheds and outbuildings" ? t : `${t} (coming soon)`} />
+            <Checkbox key={t} name="trade" value={t} label={tradeLabel(t)} />
           ))}
         </div>
         <div className="flex gap-2"><Button type="button" intent="quiet" onClick={back}>Back</Button><Button type="button" size="lg" className="flex-1" onClick={next}>Next</Button></div>

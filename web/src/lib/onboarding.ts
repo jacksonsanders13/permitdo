@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { COUNTIES, TRADES } from "@/domain/company-profile";
 import { createCheckout, stripeConfigured } from "./stripe";
 
 /*
@@ -10,8 +11,6 @@ import { createCheckout, stripeConfigured } from "./stripe";
 export const ONBOARDING_COOKIE = "pd_onboarding";
 export const ONBOARDING_COOKIE_OPTIONS = { maxAge: 60 * 60 * 24, httpOnly: true, sameSite: "lax" as const, path: "/" };
 
-export const COUNTIES = ["Wake", "Durham", "Johnston", "Chatham", "Harnett", "Franklin"] as const;
-export const TRADES = ["Fences", "Sheds and outbuildings", "Decks", "Roofing", "Additions", "Other"] as const;
 
 export interface OnboardingDraft {
   name: string;

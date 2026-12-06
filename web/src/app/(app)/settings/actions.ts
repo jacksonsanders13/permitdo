@@ -1,9 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { COUNTIES, TRADES } from "@/domain/company-profile";
 import { done, failed, type ActionState } from "@/lib/action-state";
 import { requireCompany } from "@/lib/company";
 import { describeError, errorCode } from "@/lib/messages";
+import { supabaseServer } from "@/lib/supabase/server";
 
 export async function saveLicense(_: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, companyId, memberId, role } = await requireCompany();
@@ -28,9 +31,11 @@ export async function saveLicense(_: ActionState, formData: FormData): Promise<A
 
 /** The contracting company's details, printed on permit applications. License holder only (checked in the database too). */
 export async function saveCompanyDetails(_: ActionState, formData: FormData): Promise<ActionState> {
-  const { supabase, companyId, role } = await requireCompany();
+  const { supabase, companyId, role, companyName } = await requireCompany();
   if (role !== "qualifier") return failed(describeError("NOT_QUALIFIER")!);
   const get = (k: string) => String(formData.get(k) ?? "").trim();
+  const name = get("name").slice(0, 200);
+  if (!name) return failed("Enter the company's name.");
   const state = get("state").toUpperCase();
   if (state && !/^[A-Z]{2}$/.test(state)) return failed("Enter the state as two letters, like NC.");
   if (get("zip") && !/^\d{5}(-\d{4})?$/.test(get("zip"))) return failed("Enter a 5-digit ZIP code.");
@@ -46,7 +51,47 @@ export async function saveCompanyDetails(_: ActionState, formData: FormData): Pr
     p_qualifier_name: get("qualifier_name").slice(0, 200),
   });
   if (error) return failed(describeError(errorCode(error)) ?? "Couldn't save the company details.");
-  revalidatePath("/settings");
+  if (name !== companyName) {
+    const { error: renameError } = await supabase.rpc("rename_company", { p_company: companyId, p_name: name });
+    if (renameError) return failed(describeError(errorCode(renameError)) ?? "Couldn't change the company name.");
+  }
+  revalidatePath("/", "layout");
   return done("Company details saved. They go on the next permit you finish.");
+}
+
+/** What the company builds and where it works (asked in onboarding). License holder only. */
+export async function saveWork(_: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase, companyId, role } = await requireCompany();
+  if (role !== "qualifier") return failed(describeError("NOT_QUALIFIER")!);
+  const trades = formData.getAll("trade").map(String).filter((t) => (TRADES as readonly string[]).includes(t));
+  const counties = formData.getAll("county").map(String).filter((c) => (COUNTIES as readonly string[]).includes(c));
+  if (!counties.length) return failed("Pick at least one county.");
+  const { error } = await supabase.rpc("save_company_onboarding", { p_company: companyId, p_trades: trades, p_counties: counties });
+  if (error) return failed(describeError(errorCode(error)) ?? "Couldn't save that.");
+  revalidatePath("/settings");
+  return done("Saved");
+}
+
+/** Change the password: the current one is checked first, so a left-open laptop can't change it. */
+export async function changePassword(_: ActionState, formData: FormData): Promise<ActionState> {
+  const current = String(formData.get("current") ?? "");
+  const next = String(formData.get("password") ?? "");
+  if (next.length < 8) return failed("Use a new password of at least 8 characters.");
+  const supabase = await supabaseServer();
+  const { data } = await supabase.auth.getUser();
+  const email = data.user?.email;
+  if (!email) return failed("Sign in again, then try that once more.");
+  const { error: wrong } = await supabase.auth.signInWithPassword({ email, password: current });
+  if (wrong) return failed(wrong.code === "invalid_credentials" ? "That current password isn't right." : "Couldn't check your password. Try again.");
+  const { error } = await supabase.auth.updateUser({ password: next });
+  if (error) return failed(error.code === "same_password" ? "Choose a password you haven't used here before." : error.code === "weak_password" ? "Choose a stronger password." : "Couldn't change the password. Try again.");
+  return done("Password changed");
+}
+
+/** Sign out on every phone and computer (for a lost phone, or a shared office computer). */
+export async function signOutEverywhere(): Promise<void> {
+  const supabase = await supabaseServer();
+  await supabase.auth.signOut({ scope: "global" });
+  redirect("/login");
 }
 
