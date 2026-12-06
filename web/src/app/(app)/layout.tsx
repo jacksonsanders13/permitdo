@@ -13,20 +13,6 @@ async function CompanyName() {
   return <div className="min-w-0 truncate text-sm font-semibold text-white">{companyName}</div>;
 }
 
-/** Only when it matters: a failed Contractor Pro payment. Nothing ever locks a company out. */
-async function PlanBanner() {
-  const { supabase, companyId } = await requireCompany();
-  const { data: c } = await supabase.from("companies").select("plan, plan_status").eq("id", companyId).single();
-  const text = c?.plan === "contractor_pro" && c.plan_status === "past_due" ? "Your last Contractor Pro payment didn't go through. Update your card to keep your plan." : null;
-  if (!text) return null;
-  return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-tint px-4 py-3 text-sm text-ink">
-      <span>{text}</span>
-      <Link href="/billing" className="font-semibold text-brand-deep underline underline-offset-2">Go to billing</Link>
-    </div>
-  );
-}
-
 // Settings sits where sign-out used to (phone: top right; desktop: under the company name). Sign out
 // itself lives in Settings. Same rail control style as the nav links.
 const settingsCls = "press flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-lg px-3 text-[15px] text-rail-ink transition-colors hover:bg-rail-hover hover:text-white";
@@ -66,13 +52,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <Link href="/settings" className={`${settingsCls} mt-2 -mx-3`}><Gear />Settings</Link>
         </div>
       </aside>
-      {/* Chat pages (data-chat) take the full width on desktop: their list sits against the rail. */}
-      <main className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-8 lg:py-10 lg:has-[[data-chat]]:max-w-none lg:has-[[data-chat]]:p-0">
-        <Suspense fallback={null}>
-          <PlanBanner />
-        </Suspense>
-        {children}
-      </main>
+      {/* Each group lays out its own <main>: (pages) a centered column, (chat) the full width. */}
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { deleteChat } from "@/app/(app)/permits/actions";
+import { deleteChat } from "@/app/(app)/(chat)/permits/actions";
 import { Button } from "@/components/ui/button";
 
 /** Two clicks: Delete, then the red "Delete chat" (red only at the moment of commitment). */

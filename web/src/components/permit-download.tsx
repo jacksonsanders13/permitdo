@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { unlockRequest } from "@/app/(app)/permits/actions";
+import { unlockRequest } from "@/app/(app)/(chat)/permits/actions";
 import { PreviewViewer } from "@/components/preview-viewer";
 import { Button } from "@/components/ui/button";
 

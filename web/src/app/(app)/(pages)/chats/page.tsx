@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireCompany } from "@/lib/company";
 import type { ChatMessage } from "@/lib/nc/engine";
-import { statusLabel } from "../permits/sidebar";
+import { statusLabel } from "@/app/(app)/(chat)/permits/sidebar";
 import { DeleteChat } from "./delete-chat";
 
 export const metadata = { title: "Chats" };
