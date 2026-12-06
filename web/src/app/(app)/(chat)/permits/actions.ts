@@ -1,16 +1,21 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { FIRST_PROMPT_COOKIE } from "@/lib/first-prompt";
 import { requireCompany } from "@/lib/company";
 import { z } from "zod";
 import { step, type RequestRow } from "@/lib/nc/engine";
-import { loadRequest } from "@/lib/nc/requests";
+import { companyGaps } from "@/lib/nc/package";
+import { loadCompanyInfo, loadRequest } from "@/lib/nc/requests";
 import { unlockPermit } from "@/lib/permits";
 import { companyHasPaid, FREE_OPEN_PERMITS } from "@/lib/plan";
 import { allowedAll } from "@/lib/rate-limit";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+
+/** "a, b and c" */
+const listWords = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; message: string };
 
@@ -68,6 +73,22 @@ export async function sendPermitMessage(raw: { requestId?: string | null; text: 
   } catch (e) {
     console.error("permit chat step failed", e instanceof Error ? e.message : e);
     return { ok: false, message: "Something went wrong reading that. Try saying it another way." };
+  }
+  // Just finished: if Settings is missing something the application prints, say so now, while
+  // there's time to add it. The PDF is built at download, so it fills in once Settings has it.
+  if (next.status === "ready" && row.status !== "ready") {
+    const gaps = companyGaps(await loadCompanyInfo(supabase, companyId));
+    if (gaps.length) {
+      next.messages = [
+        ...next.messages,
+        {
+          id: randomUUID(),
+          role: "assistant",
+          at: new Date().toISOString(),
+          text: `One thing before you file: the application needs your ${listWords(gaps)}. Add ${gaps.length > 1 ? "them" : "it"} in Settings (Company and Contractor license), then download, and the application fills ${gaps.length > 1 ? "them" : "it"} in.`,
+        },
+      ];
+    }
   }
   const { error } = await admin
     .from("permit_requests")

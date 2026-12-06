@@ -6,7 +6,8 @@ import { SitePlan } from "@/components/site-plan";
 import { permitPriceLabel } from "@/domain/plans";
 import { requireCompany } from "@/lib/company";
 import type { ChatMessage } from "@/lib/nc/engine";
-import { loadRequest } from "@/lib/nc/requests";
+import { companyGaps } from "@/lib/nc/package";
+import { loadCompanyInfo, loadRequest } from "@/lib/nc/requests";
 import { permitPaid } from "@/lib/permits";
 import { companyEntitlements, proPermitsThisMonth } from "@/lib/plan";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -32,7 +33,13 @@ export default async function PlanPage({ params, searchParams }: PageProps<"/pla
   const { supabase, companyId } = await requireCompany();
   const row = await loadRequest(supabase, id);
   if (!row) notFound();
-  const [paid, plan, used] = await Promise.all([permitPaid(supabase, { type: "request", id }), companyEntitlements(supabase, companyId), proPermitsThisMonth(supabase, companyId)]);
+  const [paid, plan, used, company] = await Promise.all([
+    permitPaid(supabase, { type: "request", id }),
+    companyEntitlements(supabase, companyId),
+    proPermitsThisMonth(supabase, companyId),
+    loadCompanyInfo(supabase, companyId),
+  ]);
+  const gaps = companyGaps(company);
   const card = latestPlan(row.messages as ChatMessage[]);
   const ready = row.status === "ready";
 
@@ -68,6 +75,12 @@ export default async function PlanPage({ params, searchParams }: PageProps<"/pla
                 ))}
               </ul>
             </div>
+          ) : null}
+          {ready && gaps.length ? (
+            <p className="rounded-xl bg-brand-tint px-4 py-3 text-sm text-ink">
+              The application is missing your {gaps.join(", ")}.{" "}
+              <Link href="/settings#company" className="font-semibold text-brand-deep underline underline-offset-2">Add them in Settings</Link>, then download, and they&apos;re filled in.
+            </p>
           ) : null}
           {ready ? (
             <PermitDownload id={id} paid={paid} priceLabel={permitPriceLabel(plan, used)} version={row.updated_at} />

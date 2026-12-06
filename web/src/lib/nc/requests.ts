@@ -12,17 +12,14 @@ export async function loadRequest(supabase: SupabaseClient, id: string) {
   return data;
 }
 
-/** Everything the package PDF needs, recomputed from the saved lot and answers (code, not stored output). */
-export async function packageInput(supabase: SupabaseClient, row: RequestRow): Promise<PackageInput | null> {
-  if (row.status !== "ready" || !row.lot || !row.parcel) return null;
+/** The company details printed on applications, from Settings (Company and Contractor license). */
+export async function loadCompanyInfo(supabase: SupabaseClient, companyId: string): Promise<PackageInput["company"]> {
   const [company, license] = await Promise.all([
-    supabase.from("companies").select("name, address_line, city, state, zip, phone, email, qualifier_name").eq("id", row.company_id).single(),
-    supabase.from("licenses").select("number").eq("company_id", row.company_id).order("expires_on", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("companies").select("name, address_line, city, state, zip, phone, email, qualifier_name").eq("id", companyId).single(),
+    supabase.from("licenses").select("number").eq("company_id", companyId).order("expires_on", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const c = company.data!;
-  const lot = analyzeLot(row.lot);
-  const a = row.state.answers;
-  const companyInfo = {
+  return {
     name: c.name,
     address: [c.address_line, [c.city, c.state, c.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ") || null,
     phone: c.phone,
@@ -30,6 +27,14 @@ export async function packageInput(supabase: SupabaseClient, row: RequestRow): P
     qualifierName: c.qualifier_name,
     license: license.data?.number ?? null,
   };
+}
+
+/** Everything the package PDF needs, recomputed from the saved lot and answers (code, not stored output). */
+export async function packageInput(supabase: SupabaseClient, row: RequestRow): Promise<PackageInput | null> {
+  if (row.status !== "ready" || !row.lot || !row.parcel) return null;
+  const companyInfo = await loadCompanyInfo(supabase, row.company_id);
+  const lot = analyzeLot(row.lot);
+  const a = row.state.answers;
   if (row.permit_type === "shed" && row.state.rect) {
     const spec = { width: a.width!, depth: a.depth!, height: a.height! };
     const findings = checkShed(lot, row.state.rect, spec, row.parcel.heatedArea);

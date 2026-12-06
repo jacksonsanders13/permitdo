@@ -20,10 +20,28 @@ const BRAND = rgb(0.31, 0.28, 0.9);
 const FAIL = rgb(0.69, 0.18, 0.13);
 const PASS = rgb(0.04, 0.43, 0.28);
 const WARN = rgb(0.54, 0.34, 0);
-const safe = (s: string) => s.replace(/[−–—]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x20-\x7e\xa0-\xff]/g, "");
+const safe = (s: string) => s.replace(/[âˆ’â€“â€”]/g, "-").replace(/[â€˜â€™]/g, "'").replace(/[â€œâ€]/g, '"').replace(/[^\x20-\x7e\xa0-\xff]/g, "");
 const titleCase = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
-export const RALEIGH_FORM_FILE = "raleigh-residential-permit-application-rev-2025-08-20.pdf";
+/** (919) 961-3903 from whatever was typed; anything that isn't a US number is left as it was. */
+export function formatPhone(raw: string | null): string {
+  if (!raw) return "";
+  const d = raw.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : raw;
+}
+
+/** What the application needs from the company's settings and doesn't have yet. */
+export function companyGaps(c: PackageInput["company"]): string[] {
+  return [
+    !c.qualifierName && "license holder's name",
+    !c.email && "company email",
+    (!c.address || !/\d/.test(c.address)) && "company address",
+    !c.phone && "office phone",
+    !c.license && "NC contractor license number",
+  ].filter((x): x is string => !!x);
+}
+
+export const RALEIGH_FORM_FILE ="raleigh-residential-permit-application-rev-2025-08-20.pdf";
 
 export interface PackageInput {
   row: RequestRow;
@@ -51,7 +69,9 @@ function wrap(font: PDFFont, s: string, size: number, width: number): string[] {
 /** Draws the plan in a box (x, y = bottom-left, w, h in points), street at the bottom. Returns the scale in pt/ft. */
 function drawPlan(page: PDFPage, p: PlanModel, box: { x: number; y: number; w: number; h: number }, font: PDFFont, bold: PDFFont) {
   const { minX, maxX, minY, maxY } = p.extent;
-  const k = Math.min(box.w / (maxX - minX), (box.h - 30) / (maxY - minY));
+  // 22pt at the bottom for the street name, 34pt at the top for the scale bar and north arrow, so
+  // neither ever sits on the drawing.
+  const k = Math.min(box.w / (maxX - minX), (box.h - 56) / (maxY - minY));
   const ox = box.x + (box.w - (maxX - minX) * k) / 2;
   const oy = box.y + 22;
   const X = (x: number) => ox + (x - minX) * k;
@@ -60,50 +80,84 @@ function drawPlan(page: PDFPage, p: PlanModel, box: { x: number; y: number; w: n
     const path = pts.map((q, i) => `${i ? "L" : "M"} ${(X(q.x) - box.x).toFixed(2)} ${(box.y + box.h - Y(q.y)).toFixed(2)}`).join(" ") + " Z";
     page.drawSvgPath(path, { x: box.x, y: box.y + box.h, color: opts.fill, opacity: opts.opacity, borderColor: opts.stroke, borderWidth: opts.width, borderDashArray: opts.dash });
   };
+  /** Text on a white backing, so a line running under it never cuts through the words. */
+  type Box = { x: number; y: number; w: number; h: number };
+  const placed: Box[] = [];
+  const boxOf = (s: string, x: number, y: number, size: number, f: PDFFont): Box => ({ x: x - 1.5, y: y - 1.8, w: f.widthOfTextAtSize(safe(s), size) + 3, h: size + 2.6 });
+  const hits = (b: Box) => placed.some((o) => b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h);
+  const tag = (s: string, x: number, y: number, size: number, f: PDFFont, color: ReturnType<typeof rgb>) => {
+    const b = boxOf(s, x, y, size, f);
+    placed.push(b);
+    page.drawRectangle({ x: b.x, y: b.y, width: b.w, height: b.h, color: rgb(1, 1, 1), opacity: 0.9 });
+    page.drawText(safe(s), { x, y, size, font: f, color });
+  };
   poly(p.lot, { fill: rgb(0.95, 0.97, 0.95), stroke: INK, width: 1.4 });
   if (p.house) poly(p.house, { fill: rgb(0.84, 0.86, 0.89), stroke: INK2, width: 0.6 });
   for (const o of p.others) poly(o, { fill: rgb(0.9, 0.91, 0.93), stroke: INK2, width: 0.5, dash: [2, 1.5] });
   if (p.house) {
     const c = { x: p.house.reduce((s, q) => s + q.x, 0) / p.house.length, y: p.house.reduce((s, q) => s + q.y, 0) / p.house.length };
-    page.drawText("Existing house", { x: X(c.x) - font.widthOfTextAtSize("Existing house", 7) / 2, y: Y(c.y), size: 7, font, color: INK2 });
+    tag("Existing house", X(c.x) - font.widthOfTextAtSize("Existing house", 7) / 2, Y(c.y), 7, font, INK2);
   }
+  // Lot middle on the page, used to put labels on the open side of what they name.
+  const cx = X((minX + maxX) / 2);
+  const cy = Y((minY + maxY) / 2);
   if (p.shed) {
     poly(p.shed.corners, { fill: BRAND, opacity: 0.25, stroke: BRAND, width: 1.2 });
-    const c = p.shed.corners;
-    page.drawText(safe(p.shed.label), { x: X(c[0].x), y: Y(Math.max(...c.map((q) => q.y))) + 3, size: 7, font: bold, color: BRAND });
+    const xs = p.shed.corners.map((q) => X(q.x));
+    const ys = p.shed.corners.map((q) => Y(q.y));
+    const w = bold.widthOfTextAtSize(safe(p.shed.label), 7);
+    const sx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const sy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    // Toward the middle of the lot, away from the lot line the shed sits against.
+    const lx = sx > cx ? Math.max(...xs) - w : Math.min(...xs);
+    const ly = sy > cy ? Math.min(...ys) - 11 : Math.max(...ys) + 4;
+    tag(p.shed.label, lx, ly, 7, bold, BRAND);
   }
   if (p.fence) {
     p.fence.segments.forEach((g, i) => page.drawLine({ start: { x: X(g.a.x), y: Y(g.a.y) }, end: { x: X(g.b.x), y: Y(g.b.y) }, thickness: 2, color: p.fence!.streetSegments.includes(i) ? WARN : BRAND, dashArray: [5, 2.5] }));
   }
   for (const d of p.dims) {
     page.drawLine({ start: { x: X(d.a.x), y: Y(d.a.y) }, end: { x: X(d.b.x), y: Y(d.b.y) }, thickness: 0.6, color: FAIL, dashArray: [2, 1.5] });
-    page.drawText(d.label, { x: (X(d.a.x) + X(d.b.x)) / 2 + 2, y: (Y(d.a.y) + Y(d.b.y)) / 2 + 2, size: 7, font: bold, color: FAIL });
+    tag(d.label, (X(d.a.x) + X(d.b.x)) / 2 + 2, (Y(d.a.y) + Y(d.b.y)) / 2 + 2, 7, bold, FAIL);
   }
   // Side lengths sit just outside the lot line they measure, pushed away from the lot's middle.
-  const cx = X((minX + maxX) / 2);
-  const cy = Y((minY + maxY) / 2);
   for (const s of p.sides) {
     const mx = (X(s.a.x) + X(s.b.x)) / 2;
     const my = (Y(s.a.y) + Y(s.b.y)) / 2;
     const len = Math.hypot(mx - cx, my - cy) || 1;
     const w = font.widthOfTextAtSize(s.label, 7);
-    const lx = mx + ((mx - cx) / len) * (w / 2 + 6) - w / 2;
-    const ly = my + ((my - cy) / len) * 9 - 2.5;
-    page.drawText(s.label, { x: lx, y: s.kind === "front" ? my - 10 : ly, size: 7, font, color: INK });
+    // Outward from the lot's middle; if that spot is taken (the shed's label), slide along the side.
+    const along = { x: (X(s.b.x) - X(s.a.x)) / (Math.hypot(X(s.b.x) - X(s.a.x), Y(s.b.y) - Y(s.a.y)) || 1), y: (Y(s.b.y) - Y(s.a.y)) / (Math.hypot(X(s.b.x) - X(s.a.x), Y(s.b.y) - Y(s.a.y)) || 1) };
+    let lx = mx + ((mx - cx) / len) * (w / 2 + 6) - w / 2;
+    let ly = s.kind === "front" ? my - 10 : my + ((my - cy) / len) * 9 - 2.5;
+    for (const shift of [0, 30, -30, 60, -60, 90, -90]) {
+      const tx = lx + along.x * shift;
+      const ty = ly + along.y * shift;
+      if (!hits(boxOf(s.label, tx, ty, 7, font))) {
+        lx = tx;
+        ly = ty;
+        break;
+      }
+    }
+    tag(s.label, lx, ly, 7, font, INK);
   }
   const front = p.sides.find((s) => s.kind === "front");
   if (front?.street) {
     const label = titleCase(front.street);
     page.drawText(safe(label), { x: (X(front.a.x) + X(front.b.x)) / 2 - bold.widthOfTextAtSize(label, 9) / 2, y: box.y + 4, size: 9, font: bold, color: INK });
   }
-  // north arrow and scale bar
-  const nx = box.x + box.w - 24;
-  const ny = box.y + box.h - 30;
-  page.drawLine({ start: { x: nx, y: ny }, end: { x: nx + p.north.x * 18, y: ny + p.north.y * 18 }, thickness: 1.2, color: INK });
-  page.drawText("N", { x: nx + p.north.x * 24 - 3, y: ny + p.north.y * 24 - 3, size: 9, font: bold, color: INK });
+  // Scale bar (left) and north arrow (right) in the strip above the drawing.
+  const top = box.y + box.h - 12;
   const bar = Math.max(10, Math.round(80 / k / 10) * 10);
-  page.drawLine({ start: { x: box.x, y: box.y + box.h - 10 }, end: { x: box.x + bar * k, y: box.y + box.h - 10 }, thickness: 2, color: INK });
-  page.drawText(`${bar} ft`, { x: box.x + bar * k + 4, y: box.y + box.h - 13, size: 7, font, color: INK2 });
+  page.drawLine({ start: { x: box.x, y: top }, end: { x: box.x + bar * k, y: top }, thickness: 2, color: INK });
+  page.drawText(`${bar} ft`, { x: box.x + bar * k + 4, y: top - 3, size: 7, font, color: INK2 });
+  const nx = box.x + box.w - 30;
+  const ny = top - 4;
+  const len = Math.hypot(p.north.x, p.north.y) || 1;
+  const ux = p.north.x / len;
+  const uy = p.north.y / len;
+  page.drawLine({ start: { x: nx - ux * 7, y: ny - uy * 7 }, end: { x: nx + ux * 7, y: ny + uy * 7 }, thickness: 1.2, color: INK });
+  page.drawText("N", { x: nx + ux * 12 - 3, y: ny + uy * 12 - 3, size: 9, font: bold, color: INK });
   return k;
 }
 
@@ -133,13 +187,20 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const what = spec.type === "shed" ? `Shed, ${spec.width}' x ${spec.depth}', ${spec.height}' tall` : `Fence, ${spec.height}' ${spec.style ?? ""} (about ${spec.length}')`;
   const date = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+  // County records sometimes leave the city blank; every address here is in Raleigh's jurisdiction.
+  const city = titleCase(parcel.city || "Raleigh");
+  const where = `${titleCase(parcel.address)}, ${city}, NC ${parcel.zip ?? ""}`.trim();
+  const phone = formatPhone(company.phone);
+  const gaps = companyGaps(company);
+  // An address without a street (just "NC" from onboarding) is left blank rather than printed.
+  const companyAddress = company.address && /\d/.test(company.address) ? company.address : "";
   doc.setTitle(`Site plan, ${titleCase(parcel.address)}`);
   doc.setProducer("PermitDo");
 
   // ---------------------------------------------------------------- page 1: site plan (landscape letter)
   const p1 = doc.addPage([792, 612]);
   p1.drawText("Site plan", { x: 36, y: 576, size: 18, font: bold, color: INK });
-  p1.drawText(safe(`${titleCase(parcel.address)}, ${titleCase(parcel.city)}, NC ${parcel.zip ?? ""}`), { x: 36, y: 556, size: 11, font, color: INK });
+  p1.drawText(safe(where), { x: 36, y: 556, size: 11, font, color: INK });
   drawPlan(p1, plan, { x: 36, y: 40, w: 500, h: 500 }, font, bold);
   // title block
   const tb = [
@@ -179,7 +240,7 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
     y -= o.gap ?? 2;
   };
   text("Permit summary", { size: 16, f: bold, gap: 6 });
-  text(`${what} at ${titleCase(parcel.address)}, ${titleCase(parcel.city)}`, { gap: 8 });
+  text(`${what} at ${titleCase(parcel.address)}, ${city}`, { gap: 8 });
   for (const s of summary) text(`- ${s}`, { size: 9.5 });
   y -= 8;
   text("Rules checked (City of Raleigh UDO)", { size: 12, f: bold, gap: 4 });
@@ -217,8 +278,20 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
     ["Project description", projectDescription(input)],
     ["Construction cost", spec.valueCents != null ? `$${(spec.valueCents / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}` : "Not given"],
     ["Contractor", `${company.name}${company.license ? `, NC license ${company.license}` : ""}`],
+    ...(parcel.overlays.length ? [["Overlay district", parcel.overlays.map((o) => o.name).join("; ")]] : []),
+    ...(spec.type === "shed" && spec.width && spec.depth ? [["New square feet", String(spec.width * spec.depth)]] : []),
   ];
   for (const [k, v] of vals) text(`${k}: ${v}`, { size: 9.5 });
+  y -= 6;
+  // What PermitDo can't know: the contractor fills these in (and anything missing from Settings).
+  text("Before you file, fill in by hand", { size: 12, f: bold, gap: 4 });
+  const byHand = [
+    ...(gaps.length ? [`From your company settings (add them in PermitDo Settings and download again to have them filled): ${gaps.join(", ")}`] : []),
+    ...(spec.type === "shed" ? ["Existing and proposed total impervious surface (sq ft), from the survey or a site visit"] : []),
+    "The property owner's email and phone, if you have them",
+    "Your signature and the date",
+  ];
+  for (const s of byHand) text(`- ${s}`, { size: 9.5, color: s.startsWith("From your company") ? FAIL : INK });
   y -= 6;
   text(`Rules as published in ${"the City of Raleigh UDO"}, checked ${date}. PermitDo prepares the paperwork; the contractor reviews, signs and files it, and is responsible for the work.`, { size: 8, color: INK2 });
 
@@ -232,21 +305,36 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
           "Project Contact": company.qualifierName ?? company.name,
           "Application Date": new Date().toLocaleDateString("en-US", { timeZone: "America/New_York" }),
           Email: company.email ?? "",
-          Phone: company.phone ?? "",
+          Phone: phone,
           "Property Owner": titleCase(parcel.owner),
           "Project Address": `${titleCase(parcel.address)}, Raleigh, NC ${parcel.zip ?? ""}`,
           ...(small ? {} : { Other: "Accessory structure (shed)" }),
           "Provide a detailed project description": projectDescription(input),
+          "Overlay District": parcel.overlays.map((o) => o.name).join("; "),
+          "New Square Feet": spec.width && spec.depth ? String(spec.width * spec.depth) : "",
+          "Total Disturbed Area sqft": spec.width && spec.depth ? String(spec.width * spec.depth) : "",
           "Total Construction Cost": spec.valueCents != null ? (spec.valueCents / 100).toFixed(2) : "",
+          // The contractor in both columns: Building (the starred, required one) and Site/Zoning.
+          Contractor: company.name,
+          Email_3: company.email ?? "",
+          Address: companyAddress,
+          "NC License": company.license ?? "",
+          Phone_3: phone,
           Contractor_2: company.name,
           Email_4: company.email ?? "",
-          Address_2: company.address ?? "",
+          Address_2: companyAddress,
           "NC License_2": company.license ?? "",
-          Phone_4: company.phone ?? "",
+          Phone_4: phone,
+          // The applicant (page 2); the signature and date stay for them to sign.
+          "Applicant Name": company.qualifierName ?? company.name,
+          Email_12: company.email ?? "",
+          Phone_12: phone,
         }).filter(([, v]) => v),
       ),
-      select: { "Will impervious surface change": "Yes" },
-      check: [small ? "Accessory Structure less than 12 ft in any dimension" : "undefined"],
+      // A shed adds a roof, so impervious surface changes; it isn't a transit development option.
+      select: { "Will impervious surface change": "Yes", option: "No_2" },
+      // "undefined_3" is the No box for "Need new water service?"
+      check: [small ? "Accessory Structure less than 12 ft in any dimension" : "undefined", "undefined_3"],
       byHand: [],
     }, { preview: false });
     const form = await PDFDocument.load(bytes);
