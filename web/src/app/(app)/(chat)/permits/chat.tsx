@@ -28,7 +28,7 @@ function Ready({ id }: { id: string }) {
   );
 }
 
-function Bubble({ m, onChoice, ready }: { m: ChatMessage; onChoice: (t: string) => void; ready: React.ReactNode }) {
+function Bubble({ m, onChoice, ready, last }: { m: ChatMessage; onChoice: (t: string) => void; ready: React.ReactNode; last: boolean }) {
   if (m.role === "user") {
     return <div className="ml-auto max-w-[85%] rounded-2xl bg-ink px-4 py-2.5 text-[15px] text-white">{m.text}</div>;
   }
@@ -66,6 +66,11 @@ function Bubble({ m, onChoice, ready }: { m: ChatMessage; onChoice: (t: string) 
               ))}
             </ul>
           </div>
+        </div>
+      ) : null}
+      {c?.kind === "plan" && c.confirm && last ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" onClick={() => onChoice("Looks good")}>Looks good</Button>
         </div>
       ) : null}
       {c?.kind === "choices" ? (
@@ -139,8 +144,24 @@ export function PermitChat({ requestId, messages, firstPrompt }: { requestId: st
     }
   }, [voice, lastId, lastText]);
 
+  // Keep the newest thing in view: while waiting, the "checking" line; once the reply is in, the top
+  // of the reply (so a long plan reads from its start, not its end).
+  const thread = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
+    if (pendingText) {
+      end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+      return;
+    }
+    const items = thread.current?.querySelectorAll<HTMLElement>("[data-msg]");
+    if (!items?.length) return;
+    let reply: HTMLElement | undefined;
+    for (let i = items.length - 1; i >= 0; i--) {
+      if (items[i].dataset.msg === "user") {
+        reply = items[i + 1];
+        break;
+      }
+    }
+    (reply ?? items[items.length - 1]).scrollIntoView({ block: "start", behavior: "smooth" });
   }, [messages.length, pendingText]);
 
   const toggleVoice = () => setVoicePref(!voice);
@@ -162,9 +183,11 @@ export function PermitChat({ requestId, messages, firstPrompt }: { requestId: st
             <p className="max-w-md text-ink-2">Say the address and the job, like &quot;10 by 12 shed at 1518 Fayetteville St&quot; or &quot;6 foot privacy fence around the backyard at 2205 Oak St&quot;</p>
           </div>
         ) : (
-          <div className="mx-auto flex max-w-[860px] flex-col gap-5 pb-6">
-            {messages.map((m) => (
-              <Bubble key={m.id} m={m} onChoice={(t) => send(t, "typed")} ready={requestId ? <Ready id={requestId} /> : null} />
+          <div ref={thread} className="mx-auto flex max-w-[860px] flex-col gap-5 pb-6">
+            {messages.map((m, i) => (
+              <div key={m.id} data-msg={m.role} className="flex scroll-mt-24 flex-col">
+                <Bubble m={m} onChoice={(t) => send(t, "typed")} ready={requestId ? <Ready id={requestId} /> : null} last={i === messages.length - 1 && !pendingText} />
+              </div>
             ))}
             {pendingText ? (
               <>
@@ -172,7 +195,7 @@ export function PermitChat({ requestId, messages, firstPrompt }: { requestId: st
                 <p className="text-sm text-ink-2">Checking the lot and the rules…</p>
               </>
             ) : null}
-            <div ref={end} />
+            <div ref={end} className="scroll-mb-40" />
           </div>
         )}
       </div>

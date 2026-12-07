@@ -16,7 +16,8 @@ import { buildingsNear, findParcels, JURISDICTIONS, overlaysAt, parseAddress, st
  */
 export type Card =
   | { kind: "lot"; facts: { label: string; value: string }[]; notes: string[] }
-  | { kind: "plan"; model: PlanModel; findings: Finding[]; summary: string[] }
+  /** confirm: everything passes, so show a "Looks good" button to finish. */
+  | { kind: "plan"; model: PlanModel; findings: Finding[]; summary: string[]; confirm?: boolean }
   | { kind: "choices"; options: string[] }
   | { kind: "ready" };
 
@@ -59,6 +60,8 @@ const say = (text: string, card?: Card): ChatMessage => ({ id: randomUUID(), rol
 const styleLabel = (s?: FenceStyle) => (s === "chain_link" ? "chain-link" : s === "picket" ? "picket" : s === "privacy" ? "privacy" : "");
 const titleCase = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 const RESIDENTIAL = /^R-(1|2|4|6|10)\b/;
+const ASK_OK = "Does this look good, or should I change anything?";
+const SHED_EXAMPLES = `You can say things like "move it left 5 feet" or "make it 8 by 10".`;
 
 /** One turn of the conversation. Returns the updated request (not yet saved). */
 export async function step(row: RequestRow, text: string, via: "said" | "typed"): Promise<RequestRow> {
@@ -277,10 +280,19 @@ async function showPlan(r: RequestRow, opts: { keepRect?: boolean } = {}) {
         shedPermit(spec).message,
         ...(pl.movedBy > 1 ? [`Moved about ${pl.movedBy} ft from where you described so it meets every rule`] : []),
       ];
-      r.messages.push(say("Here's where it goes. Everything checks out.", { kind: "plan", model: planModel(lot, { shed: { rect: pl.rect, ...spec } }), findings: pl.findings, summary }));
+      r.messages.push(say(`Here's where it goes, and everything checks out. ${ASK_OK} ${SHED_EXAMPLES}`, { kind: "plan", model: planModel(lot, { shed: { rect: pl.rect, ...spec } }), findings: pl.findings, summary, confirm: true }));
     } else {
       const findings = checkShed(lot, s.rect, spec, r.parcel?.heatedArea ?? null);
-      r.messages.push(say(findings.some((f) => f.level === "fail") ? "That spot breaks a rule; see below." : "Moved. Everything still checks out.", { kind: "plan", model: planModel(lot, { shed: { rect: s.rect, ...spec } }), findings, summary: [shedPermit(spec).message] }));
+      const fails = findings.some((f) => f.level === "fail");
+      r.messages.push(
+        say(fails ? `That spot breaks a rule; see below. Tell me where to move it instead, like "move it right 3 feet".` : `Moved, and everything still checks out. ${ASK_OK}`, {
+          kind: "plan",
+          model: planModel(lot, { shed: { rect: s.rect, ...spec } }),
+          findings,
+          summary: [shedPermit(spec).message],
+          confirm: !fails,
+        }),
+      );
     }
   } else {
     const layout = s.layout ?? readFenceLayout(a.location ?? "");
@@ -289,11 +301,12 @@ async function showPlan(r: RequestRow, opts: { keepRect?: boolean } = {}) {
     const fails = f.findings.filter((x) => x.level === "fail");
     const summary = [`About ${f.length} ft of fence, measured along the lot lines`, "Raleigh needs a zoning permit for a new fence", ...(f.streetSegments.length ? ["The orange part is near a street, where lower limits apply"] : [])];
     r.messages.push(
-      say(fails.length ? `About ${f.length} ft of fence, but it breaks a rule: ${fails[0].message}. Tell me what to change, like "make it 4 feet".` : `About ${f.length} ft of fence. Everything checks out. Does that length match what you're building?`, {
+      say(fails.length ? `About ${f.length} ft of fence, but it breaks a rule: ${fails[0].message}. Tell me what to change, like "make it 4 feet".` : `About ${f.length} ft of fence, and everything checks out. Does the length and layout look right, or should I change anything? You can say things like "just the back and sides" or "make it 4 feet tall".`, {
         kind: "plan",
         model: planModel(lot, { fence: { segments: f.segments, height: a.height!, styleLabel: styleLabel(a.style), length: f.length, streetSegments: f.streetSegments } }),
         findings: f.findings,
         summary,
+        confirm: !fails.length,
       }),
     );
   }
