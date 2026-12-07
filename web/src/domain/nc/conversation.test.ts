@@ -1,5 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { detectType, isYes, nextQuestion, prefillFrom, readHeight, readSize, readStyle } from "./conversation";
+import { detectSwitch, detectType, isYes, nextQuestion, prefillFrom, readHeight, readSize, readStyle } from "./conversation";
+
+describe("changing the job mid-chat", () => {
+  it("switches when they say so", () => {
+    for (const t of ["actually it's a shed", "Actually I want a shed instead", "make it a shed", "shed", "A shed.", "a 10x12 shed", "shed permit", "no, I need a shed", "switch to a shed", "I meant a shed not a fence", "scratch that, shed"]) {
+      expect(detectSwitch(t, "fence"), t).toBe("shed");
+    }
+    for (const t of ["actually it's a fence", "I want a fence instead", "fence", "a fence permit", "never mind, I'm doing a fence"]) {
+      expect(detectSwitch(t, "shed"), t).toBe("fence");
+    }
+  });
+  it("doesn't switch on a landmark or an answer", () => {
+    for (const t of ["along the back, behind the shed", "next to the old shed", "6 feet", "privacy", "around the backyard up to the shed", "the whole back line", "fence goes from the house to the shed"]) {
+      expect(detectSwitch(t, "fence"), t).toBeNull();
+    }
+    for (const t of ["back corner by the fence", "behind the house near the fence", "10 by 12", "8 feet tall", "against the fence in the back left"]) {
+      expect(detectSwitch(t, "shed"), t).toBeNull();
+    }
+  });
+});
 
 describe("reading the job", () => {
   it("tells fence from shed", () => {

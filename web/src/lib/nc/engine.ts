@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { detectType, isYes, nextQuestion, prefillFrom, QUESTIONS, readHeight, readSize, readStyle, type ChatState, type PermitType } from "@/domain/nc/conversation";
+import { detectSwitch, detectType, isYes, nextQuestion, prefillFrom, QUESTIONS, readHeight, readSize, readStyle, type ChatState, type PermitType } from "@/domain/nc/conversation";
 import { planModel, type PlanModel } from "@/domain/nc/drawing";
 import { centroid } from "@/domain/nc/geometry";
 import { analyzeLot, type Lot, type LotInput } from "@/domain/nc/lot";
@@ -65,6 +65,21 @@ export async function step(row: RequestRow, text: string, via: "said" | "typed")
   const r: RequestRow = { ...row, state: { ...row.state, answers: { ...row.state.answers } }, messages: [...row.messages, { id: randomUUID(), role: "user", text, at: new Date().toISOString(), via }] };
   const reply = (m: ChatMessage) => r.messages.push(m);
   const s = r.state;
+
+  // Changed their mind about the job ("actually it's a shed"): keep the address, start the questions over.
+  const switched = s.type && (s.step === "address" || s.step === "ask" || s.step === "review" || s.step === "done") ? detectSwitch(text, s.type) : null;
+  if (switched && s.step === "done") {
+    reply(say(`This ${s.type} permit is finished. For the ${switched}, start a new permit from Permits in the menu.`));
+    return r;
+  }
+  if (switched && s.step !== "address") {
+    r.state = { step: "ask", type: switched, answers: prefillFrom(text, switched) };
+    r.permit_type = switched;
+    r.title = `${switched === "fence" ? "Fence" : "Shed"} at ${titleCase(r.parcel?.address ?? r.address ?? "")}`;
+    await askNext(r, `Switched to a ${switched} permit.`);
+    return r;
+  }
+  if (switched) s.type = switched;
 
   switch (s.step) {
     case "address": {

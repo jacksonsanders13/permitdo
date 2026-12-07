@@ -41,6 +41,27 @@ export function detectType(text: string): PermitType | null {
   return null;
 }
 
+/**
+ * A change of mind mid-chat: "actually it's a shed", "make it a fence instead", or just "a shed" while
+ * a fence is under way. Not a mention of the other kind as a landmark ("fence behind the shed").
+ */
+export function detectSwitch(text: string, current: PermitType): PermitType | null {
+  const t = text.toLowerCase().trim();
+  const other: PermitType = current === "fence" ? "shed" : "fence";
+  const word = other === "fence" ? "fenc(?:e|es|ing)" : "(?:she-?shed|shed|storage building|accessory building|accessory structure|outbuilding|workshop|playhouse)";
+  if (!new RegExp(`\\b${word}\\b`).test(t)) return null;
+  // "I want a shed", "make it a shed", "it's a shed instead": clearly the new job
+  const wants = new RegExp(`\\b(want|need|building|build|putting|put up|it'?s|its|it is|make it|do|doing|switch(?: it)? to|change(?: it)? to|go with)\\s+(a|an)?\\s*(\\d+\\s*(?:x|by)\\s*\\d+\\s*)?${word}`).test(t);
+  const changed = /\b(actually|instead|switch|change it|rather|wrong|i meant|scratch that|never ?mind|not a)\b/.test(t);
+  // "behind the shed", "next to the fence": a landmark, not a new job
+  const landmark = new RegExp(`\\b(behind|beside|next to|near|by|around|past|from|between|along|to|of|off|against|inside)\\s+(the|my|our|their|his|her|an?)?\\s*(old|existing|new)?\\s*${word}\\b`).test(t);
+  if (wants) return other;
+  if (landmark) return null;
+  if (changed) return other;
+  // just the other kind on its own: "shed", "a shed", "a 10x12 shed", "shed permit"
+  return new RegExp(`^(a|an)?\\s*(\\d+\\s*(?:x|by)\\s*\\d+\\s*)?${word}( permit)?[.!]?$`).test(t) ? other : null;
+}
+
 /** "10 by 12", "10x12", "ten by twelve feet". */
 export function readSize(text: string): { width: number; depth: number } | null {
   const t = text.toLowerCase().replace(/feet|foot|ft|'/g, " ");
