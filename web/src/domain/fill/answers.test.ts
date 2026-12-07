@@ -23,7 +23,7 @@ describe("understanding answers", () => {
     ["yesno", "yeah it is", "yes"],
     ["yesno", "nope", "no"],
     ["email", "maria at example dot com", "maria@example.com"],
-  ] as const)("%s: %s â†’ %s", (kind, raw, want) => {
+  ] as const)("%s: %s -> %s", (kind, raw, want) => {
     const r = parseAnswer(kind, raw);
     expect(r.ok && "value" in r ? r.value : null).toBe(want);
   });

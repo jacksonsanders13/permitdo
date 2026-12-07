@@ -77,7 +77,8 @@ export async function findParcels(a: ParsedAddress): Promise<ParcelMatch[]> {
     .map((f) => ({
       pin: String(f.attributes.PIN_NUM ?? ""),
       address: String(f.attributes.SITE_ADDRESS ?? ""),
-      city: String(f.attributes.CITY_DECODE ?? ""),
+      // Some county records leave the city blank; the planning jurisdiction says whose rules apply.
+      city: String(f.attributes.CITY_DECODE ?? "").trim() || (JURISDICTIONS[String(f.attributes.PLANNING_JURISDICTION ?? "")] ?? "").toUpperCase(),
       jurisdiction: String(f.attributes.PLANNING_JURISDICTION ?? ""),
       owner: String(f.attributes.OWNER ?? ""),
       acres: Number(f.attributes.CALC_AREA ?? 0),

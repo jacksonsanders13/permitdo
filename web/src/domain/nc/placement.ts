@@ -85,28 +85,38 @@ export interface ShedPlacement {
  * the lot (both orientations); a spot counts only if every Raleigh rule passes.
  */
 export function placeShed(lot: Lot, s: ShedSpec, intent: PlacementIntent, heatedArea: number | null): ShedPlacement {
-  const step = 1;
-  const candidates: { r: FrameRect; sc: number; rotated: boolean }[] = [];
-  for (const rotated of s.width === s.depth ? [false] : [false, true]) {
-    const w = rotated ? s.depth : s.width;
-    const d = rotated ? s.width : s.depth;
-    for (let u = lot.minU; u + w <= lot.maxU; u += step) {
-      for (let v = 0; v + d <= lot.maxV; v += step) {
-        const r = { u0: u, u1: u + w, v0: v, v1: v + d };
-        if (!rectCorners(r).every((c) => insideLot(lot, c))) continue;
-        candidates.push({ r, sc: score(lot, r, intent) + (rotated ? 0.5 : 0), rotated });
+  type Cand = { r: FrameRect; sc: number; rotated: boolean };
+  // Big lots are searched on a coarser grid first, then refined to the foot around the winner, so a
+  // two-acre lot answers as fast as a small one.
+  const span = Math.max(lot.maxU - lot.minU, lot.maxV);
+  const coarse = span > 300 ? 4 : span > 150 ? 2 : 1;
+  const grid = (step: number, only?: { rotated: boolean; u: [number, number]; v: [number, number] }) => {
+    const out: Cand[] = [];
+    for (const rotated of only ? [only.rotated] : s.width === s.depth ? [false] : [false, true]) {
+      const w = rotated ? s.depth : s.width;
+      const d = rotated ? s.width : s.depth;
+      const [uLo, uHi] = only?.u ?? [lot.minU, lot.maxU];
+      const [vLo, vHi] = only?.v ?? [0, lot.maxV];
+      for (let u = Math.max(lot.minU, uLo); u + w <= Math.min(lot.maxU, uHi + w); u += step) {
+        for (let v = Math.max(0, vLo); v + d <= Math.min(lot.maxV, vHi + d); v += step) {
+          const r = { u0: u, u1: u + w, v0: v, v1: v + d };
+          if (!rectCorners(r).every((c) => insideLot(lot, c))) continue;
+          out.push({ r, sc: score(lot, r, intent) + (rotated ? 0.5 : 0), rotated });
+        }
       }
     }
-  }
-  // best match first; the first one that passes every rule wins
-  candidates.sort((a, b) => a.sc - b.sc);
+    // best match first
+    return out.sort((a, b) => a.sc - b.sc);
+  };
+  const legal = (c: Cand) => checkShed(lot, c.r, s, heatedArea).every((f) => f.level !== "fail");
+  const candidates = grid(coarse);
   const bestAny = candidates[0] ?? null;
-  let bestLegal: { r: FrameRect; sc: number; rotated: boolean } | null = null;
-  for (const c of candidates) {
-    if (checkShed(lot, c.r, s, heatedArea).every((f) => f.level !== "fail")) {
-      bestLegal = c;
-      break;
-    }
+  // the first one that passes every rule wins
+  let bestLegal: Cand | null = candidates.find(legal) ?? null;
+  if (bestLegal && coarse > 1) {
+    const b: Cand = bestLegal;
+    const near = grid(1, { rotated: b.rotated, u: [b.r.u0 - coarse, b.r.u0 + coarse], v: [b.r.v0 - coarse, b.r.v0 + coarse] });
+    bestLegal = near.find((c) => c.sc <= b.sc && legal(c)) ?? b;
   }
   if (!bestLegal) {
     const fallback = bestAny?.r ?? null;

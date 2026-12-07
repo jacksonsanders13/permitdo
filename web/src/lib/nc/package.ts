@@ -20,7 +20,8 @@ const BRAND = rgb(0.31, 0.28, 0.9);
 const FAIL = rgb(0.69, 0.18, 0.13);
 const PASS = rgb(0.04, 0.43, 0.28);
 const WARN = rgb(0.54, 0.34, 0);
-const safe = (s: string) => s.replace(/[âˆ’â€“â€”]/g, "-").replace(/[â€˜â€™]/g, "'").replace(/[â€œâ€]/g, '"').replace(/[^\x20-\x7e\xa0-\xff]/g, "");
+// minus and dashes to "-", curly quotes to straight ones, then drop anything the PDF font can't draw
+const safe = (s: string) => s.replace(/[\u2212\u2013\u2014]/g, "-").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[^\x20-\x7e\xa0-\xff]/g, "");
 const titleCase = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
 /** (919) 961-3903 from whatever was typed; anything that isn't a US number is left as it was. */
@@ -83,7 +84,10 @@ function wrap(font: PDFFont, s: string, size: number, width: number): string[] {
   return out;
 }
 
-/** Draws the plan in a box (x, y = bottom-left, w, h in points), street at the bottom. Returns the scale in pt/ft. */
+/**
+ * Draws the plan in a box (x, y = bottom-left, w, h in points), street at the bottom. Returns where
+ * every label went, with the lot lines and the shed's outline, so a test can check nothing collides.
+ */
 function drawPlan(page: PDFPage, p: PlanModel, box: { x: number; y: number; w: number; h: number }, font: PDFFont, bold: PDFFont) {
   const { minX, maxX, minY, maxY } = p.extent;
   // 22pt at the bottom for the street name, 34pt at the top for the scale bar and north arrow, so
@@ -100,68 +104,178 @@ function drawPlan(page: PDFPage, p: PlanModel, box: { x: number; y: number; w: n
   /** Text on a white backing, so a line running under it never cuts through the words. */
   type Box = { x: number; y: number; w: number; h: number };
   const placed: Box[] = [];
+  const labels: { text: string; box: Box }[] = [];
   const boxOf = (s: string, x: number, y: number, size: number, f: PDFFont): Box => ({ x: x - 1.5, y: y - 1.8, w: f.widthOfTextAtSize(safe(s), size) + 3, h: size + 2.6 });
-  const hits = (b: Box) => placed.some((o) => b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h);
+  const overlap = (b: Box, o: Box) => b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h;
+  const hits = (b: Box) => placed.some((o) => overlap(b, o));
+  // Shapes a label must not cover (the new shed, the dimension lines), on top of the other labels.
+  const obstacles: Box[] = [];
+  // The new shed's outline (it can sit at an angle, so its real shape, not the box around it).
+  let shedPts: { x: number; y: number }[] | null = null;
+  const clear = (b: Box, skip?: Box) => !hits(b) && !obstacles.some((o) => o !== skip && overlap(b, o)) && !(shedPts && boxOnPolygon(b, shedPts, 1.5));
+  // The lot lines, so the shed's name and the distances don't sit across one.
+  type Seg = { a: { x: number; y: number }; b: { x: number; y: number } };
+  const lotLines: Seg[] = p.lot.map((q, i) => ({ a: { x: X(q.x), y: Y(q.y) }, b: { x: X(p.lot[(i + 1) % p.lot.length].x), y: Y(p.lot[(i + 1) % p.lot.length].y) } }));
+  const crosses = (bx: Box, s: Seg) => {
+    // segment against rectangle: an end inside, or the segment crossing one of the four edges
+    const inside = (q: { x: number; y: number }) => q.x >= bx.x && q.x <= bx.x + bx.w && q.y >= bx.y && q.y <= bx.y + bx.h;
+    if (inside(s.a) || inside(s.b)) return true;
+    const cross = (p1: { x: number; y: number }, p2: { x: number; y: number }, p3: { x: number; y: number }, p4: { x: number; y: number }) => {
+      const d = (p2.x - p1.x) * (p4.y - p3.y) - (p2.y - p1.y) * (p4.x - p3.x);
+      if (!d) return false;
+      const t = ((p3.x - p1.x) * (p4.y - p3.y) - (p3.y - p1.y) * (p4.x - p3.x)) / d;
+      const u = ((p3.x - p1.x) * (p2.y - p1.y) - (p3.y - p1.y) * (p2.x - p1.x)) / d;
+      return t >= 0 && t <= 1 && u >= 0 && u <= 1;
+    };
+    const c = [{ x: bx.x, y: bx.y }, { x: bx.x + bx.w, y: bx.y }, { x: bx.x + bx.w, y: bx.y + bx.h }, { x: bx.x, y: bx.y + bx.h }];
+    return c.some((q, i) => cross(s.a, s.b, q, c[(i + 1) % 4]));
+  };
+  const inDrawing = (b: Box) => b.x >= box.x && b.x + b.w <= box.x + box.w && b.y >= box.y && b.y + b.h <= box.y + box.h;
+  /**
+   * Draw a label at the first candidate spot (centers) that covers nothing and crosses no lot line.
+   * Failing that, `optional` labels are left off; others take the best spot that at least covers no
+   * other label.
+   */
+  const place = (s: string, size: number, f: PDFFont, color: ReturnType<typeof rgb>, centers: { x: number; y: number }[], opts: { skip?: Box; optional?: boolean } = {}) => {
+    const w = f.widthOfTextAtSize(safe(s), size);
+    const spots = centers.map((c) => ({ x: c.x - w / 2, y: c.y - size * 0.35 }));
+    const ok = (q: { x: number; y: number }, lines: boolean) => {
+      const b = boxOf(s, q.x, q.y, size, f);
+      return inDrawing(b) && clear(b, opts.skip) && (!lines || !lotLines.some((l) => crosses(b, l)));
+    };
+    const best = spots.find((q) => ok(q, true));
+    if (!best && opts.optional) return;
+    const pick = best ?? spots.find((q) => ok(q, false)) ?? spots[0];
+    tag(s, pick.x, pick.y, size, f, color);
+  };
+  const bounds = (pts: { x: number; y: number }[], pad: number): Box => {
+    const xs = pts.map((q) => q.x);
+    const ys = pts.map((q) => q.y);
+    return { x: Math.min(...xs) - pad, y: Math.min(...ys) - pad, w: Math.max(...xs) - Math.min(...xs) + pad * 2, h: Math.max(...ys) - Math.min(...ys) + pad * 2 };
+  };
   const tag = (s: string, x: number, y: number, size: number, f: PDFFont, color: ReturnType<typeof rgb>) => {
     const b = boxOf(s, x, y, size, f);
     placed.push(b);
+    labels.push({ text: s, box: b });
     page.drawRectangle({ x: b.x, y: b.y, width: b.w, height: b.h, color: rgb(1, 1, 1), opacity: 0.9 });
     page.drawText(safe(s), { x, y, size, font: f, color });
   };
   poly(p.lot, { fill: rgb(0.95, 0.97, 0.95), stroke: INK, width: 1.4 });
   if (p.house) poly(p.house, { fill: rgb(0.84, 0.86, 0.89), stroke: INK2, width: 0.6 });
   for (const o of p.others) poly(o, { fill: rgb(0.9, 0.91, 0.93), stroke: INK2, width: 0.5, dash: [2, 1.5] });
-  if (p.house) {
-    const c = { x: p.house.reduce((s, q) => s + q.x, 0) / p.house.length, y: p.house.reduce((s, q) => s + q.y, 0) / p.house.length };
-    tag("Existing house", X(c.x) - font.widthOfTextAtSize("Existing house", 7) / 2, Y(c.y), 7, font, INK2);
-  }
   // Lot middle on the page, used to put labels on the open side of what they name.
   const cx = X((minX + maxX) / 2);
   const cy = Y((minY + maxY) / 2);
+  let shedBox: Box | null = null;
   if (p.shed) {
+    shedPts = p.shed.corners.map((q) => ({ x: X(q.x), y: Y(q.y) }));
     poly(p.shed.corners, { fill: BRAND, opacity: 0.25, stroke: BRAND, width: 1.2 });
-    const xs = p.shed.corners.map((q) => X(q.x));
-    const ys = p.shed.corners.map((q) => Y(q.y));
-    const w = bold.widthOfTextAtSize(safe(p.shed.label), 7);
-    const sx = (Math.min(...xs) + Math.max(...xs)) / 2;
-    const sy = (Math.min(...ys) + Math.max(...ys)) / 2;
-    // Toward the middle of the lot, away from the lot line the shed sits against.
-    const lx = sx > cx ? Math.max(...xs) - w : Math.min(...xs);
-    const ly = sy > cy ? Math.min(...ys) - 11 : Math.max(...ys) + 4;
-    tag(p.shed.label, lx, ly, 7, bold, BRAND);
+    shedBox = bounds(shedPts, 1.5);
   }
   if (p.fence) {
     p.fence.segments.forEach((g, i) => page.drawLine({ start: { x: X(g.a.x), y: Y(g.a.y) }, end: { x: X(g.b.x), y: Y(g.b.y) }, thickness: 2, color: p.fence!.streetSegments.includes(i) ? WARN : BRAND, dashArray: [5, 2.5] }));
   }
-  for (const d of p.dims) {
-    page.drawLine({ start: { x: X(d.a.x), y: Y(d.a.y) }, end: { x: X(d.b.x), y: Y(d.b.y) }, thickness: 0.6, color: FAIL, dashArray: [2, 1.5] });
-    tag(d.label, (X(d.a.x) + X(d.b.x)) / 2 + 2, (Y(d.a.y) + Y(d.b.y)) / 2 + 2, 7, bold, FAIL);
+  // Setback distances: each line first, then its number beside it, clear of the shed and other labels.
+  const dimLines = p.dims.map((d) => {
+    const a = { x: X(d.a.x), y: Y(d.a.y) };
+    const b = { x: X(d.b.x), y: Y(d.b.y) };
+    page.drawLine({ start: a, end: b, thickness: 0.6, color: FAIL, dashArray: [2, 1.5] });
+    const line = bounds([a, b], 1);
+    obstacles.push(line);
+    return { d, a, b, line };
+  });
+  for (const { d, a, b, line } of dimLines) {
+    const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const u = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+    const n = { x: -u.y, y: u.x };
+    const half = bold.widthOfTextAtSize(safe(d.label), 7) / 2;
+    // beside the middle (either side), then past either end, then further out
+    const off = Math.abs(n.y) > 0.7 ? 7 : half + 4;
+    const centers = [
+      { x: m.x + n.x * off, y: m.y + n.y * off },
+      { x: m.x - n.x * off, y: m.y - n.y * off },
+      { x: b.x + u.x * (half + 5), y: b.y + u.y * 6 },
+      { x: a.x - u.x * (half + 5), y: a.y - u.y * 6 },
+      { x: m.x + n.x * off * 2.2, y: m.y + n.y * off * 2.2 },
+      { x: m.x - n.x * off * 2.2, y: m.y - n.y * off * 2.2 },
+      { x: b.x + u.x * (half + 5) + n.x * 8, y: b.y + u.y * 6 + n.y * 8 },
+      { x: b.x + u.x * (half + 5) - n.x * 8, y: b.y + u.y * 6 - n.y * 8 },
+      { x: m.x + n.x * off * 3.5, y: m.y + n.y * off * 3.5 },
+      { x: m.x - n.x * off * 3.5, y: m.y - n.y * off * 3.5 },
+      // then anywhere in a widening ring around the line's middle
+      ...[12, 18, 26, 36].flatMap((r) => Array.from({ length: 12 }, (_, i) => ({ x: m.x + Math.cos((i * Math.PI) / 6) * (r + half), y: m.y + Math.sin((i * Math.PI) / 6) * r }))),
+    ];
+    place(d.label, 7, bold, FAIL, centers, { skip: line });
   }
-  // Side lengths sit just outside the lot line they measure, pushed away from the lot's middle.
+  // The shed's name: next to it, toward the middle of the lot first, stepping further out if needed.
+  if (p.shed && shedBox) {
+    const s = shedBox;
+    const half = bold.widthOfTextAtSize(safe(p.shed.label), 7) / 2;
+    const above = s.y + s.h + 6;
+    const below = s.y - 8;
+    const mid = s.x + s.w / 2;
+    const midY = s.y + s.h / 2;
+    const centers: { x: number; y: number }[] = [];
+    for (const step of [0, 10, 20, 32, 46, 62]) {
+      const vertical = [
+        { x: mid, y: above + step },
+        { x: s.x + half, y: above + step },
+        { x: s.x + s.w - half, y: above + step },
+        { x: mid, y: below - step },
+        { x: s.x + half, y: below - step },
+        { x: s.x + s.w - half, y: below - step },
+      ];
+      // toward the lot's middle first
+      if (midY > cy) vertical.push(...vertical.splice(0, 3));
+      const sideways = [
+        { x: s.x + s.w + half + 4 + step, y: midY },
+        { x: s.x - half - 4 - step, y: midY },
+      ];
+      if (mid > cx) sideways.reverse();
+      centers.push(...vertical, ...sideways);
+    }
+    place(p.shed.label, 7, bold, BRAND, centers);
+  }
+  // The house's name at its middle, nudged if the shed or a label is there.
+  if (p.house) {
+    const hc = { x: X(p.house.reduce((s, q) => s + q.x, 0) / p.house.length), y: Y(p.house.reduce((s, q) => s + q.y, 0) / p.house.length) };
+    // a U- or L-shaped house can have its middle in the notch, so try spots across the house itself
+    const outline = p.house.map((q) => ({ x: X(q.x), y: Y(q.y) }));
+    const onHouse = (c: { x: number; y: number }) => boxOnPolygon({ x: c.x, y: c.y, w: 0, h: 0 }, outline) && boxOnPolygon({ x: c.x - 0.5, y: c.y - 0.5, w: 1, h: 1 }, outline);
+    const spots = [0, 8, -8, 16, -16, 24, -24, 34, -34, 46, -46].flatMap((dy) => [0, 20, -20, 40, -40].map((dx) => ({ x: hc.x + dx, y: hc.y + dy })));
+    place("Existing house", 7, font, INK2, [...spots.filter(onHouse), ...spots]);
+  }
+  // The street's name in the strip under the drawing, below the front lot line.
+  const front = p.sides.find((s) => s.kind === "front");
+  const street = front?.street?.trim();
+  if (front && street) {
+    const label = titleCase(street);
+    const fx = (X(front.a.x) + X(front.b.x)) / 2;
+    place(label, 9, bold, INK, [0, 40, -40, 80, -80, 120, -120].map((dx) => ({ x: fx + dx, y: box.y + 7 })));
+  }
+  // Side lengths sit just outside the lot line they measure (inside if there's no room outside),
+  // sliding along it to stay clear of everything else. A very short side with no room is left
+  // unlabeled rather than crowding its neighbors.
   for (const s of p.sides) {
-    const mx = (X(s.a.x) + X(s.b.x)) / 2;
-    const my = (Y(s.a.y) + Y(s.b.y)) / 2;
-    const len = Math.hypot(mx - cx, my - cy) || 1;
-    const w = font.widthOfTextAtSize(s.label, 7);
-    // Outward from the lot's middle; if that spot is taken (the shed's label), slide along the side.
-    const along = { x: (X(s.b.x) - X(s.a.x)) / (Math.hypot(X(s.b.x) - X(s.a.x), Y(s.b.y) - Y(s.a.y)) || 1), y: (Y(s.b.y) - Y(s.a.y)) / (Math.hypot(X(s.b.x) - X(s.a.x), Y(s.b.y) - Y(s.a.y)) || 1) };
-    let lx = mx + ((mx - cx) / len) * (w / 2 + 6) - w / 2;
-    let ly = s.kind === "front" ? my - 10 : my + ((my - cy) / len) * 9 - 2.5;
-    for (const shift of [0, 30, -30, 60, -60, 90, -90]) {
-      const tx = lx + along.x * shift;
-      const ty = ly + along.y * shift;
-      if (!hits(boxOf(s.label, tx, ty, 7, font))) {
-        lx = tx;
-        ly = ty;
-        break;
+    const a = { x: X(s.a.x), y: Y(s.a.y) };
+    const b = { x: X(s.b.x), y: Y(s.b.y) };
+    const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const segLen = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const u = { x: (b.x - a.x) / segLen, y: (b.y - a.y) / segLen };
+    let n = { x: -u.y, y: u.x };
+    if (n.x * (m.x - cx) + n.y * (m.y - cy) < 0) n = { x: -n.x, y: -n.y }; // point away from the lot's middle
+    const half = font.widthOfTextAtSize(safe(s.label), 7) / 2;
+    const off = Math.abs(n.y) > 0.7 ? 7 : half + 5;
+    const centers: { x: number; y: number }[] = [];
+    for (const side of [1, -1]) {
+      for (const extra of [0, 7]) {
+        for (const f of [0, 0.2, -0.2, 0.35, -0.35]) {
+          centers.push({ x: m.x + u.x * segLen * f + n.x * (off + extra) * side, y: m.y + u.y * segLen * f + n.y * (off + extra) * side });
+        }
       }
     }
-    tag(s.label, lx, ly, 7, font, INK);
-  }
-  const front = p.sides.find((s) => s.kind === "front");
-  if (front?.street) {
-    const label = titleCase(front.street);
-    page.drawText(safe(label), { x: (X(front.a.x) + X(front.b.x)) / 2 - bold.widthOfTextAtSize(label, 9) / 2, y: box.y + 4, size: 9, font: bold, color: INK });
+    place(s.label, 7, font, INK, centers, { optional: segLen < 30 });
   }
   // Scale bar (left) and north arrow (right) in the strip above the drawing.
   const top = box.y + box.h - 12;
@@ -175,8 +289,43 @@ function drawPlan(page: PDFPage, p: PlanModel, box: { x: number; y: number; w: n
   const uy = p.north.y / len;
   page.drawLine({ start: { x: nx - ux * 7, y: ny - uy * 7 }, end: { x: nx + ux * 7, y: ny + uy * 7 }, thickness: 1.2, color: INK });
   page.drawText("N", { x: nx + ux * 12 - 3, y: ny + uy * 12 - 3, size: 9, font: bold, color: INK });
-  return k;
+  return { k, labels, lotLines, shed: shedPts, box };
 }
+
+/** Whether a box touches a polygon (grown by `pad` points): a corner inside, or an edge crossing. */
+export function boxOnPolygon(b: { x: number; y: number; w: number; h: number }, poly: { x: number; y: number }[], pad = 0): boolean {
+  const g = { x: b.x - pad, y: b.y - pad, w: b.w + pad * 2, h: b.h + pad * 2 };
+  const corners = [{ x: g.x, y: g.y }, { x: g.x + g.w, y: g.y }, { x: g.x + g.w, y: g.y + g.h }, { x: g.x, y: g.y + g.h }];
+  const inPoly = (q: { x: number; y: number }) => {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i];
+      const c = poly[j];
+      if (a.y > q.y !== c.y > q.y && q.x < ((c.x - a.x) * (q.y - a.y)) / (c.y - a.y) + a.x) inside = !inside;
+    }
+    return inside;
+  };
+  if (corners.some(inPoly)) return true;
+  if (poly.some((q) => q.x >= g.x && q.x <= g.x + g.w && q.y >= g.y && q.y <= g.y + g.h)) return true;
+  const cross = (p1: { x: number; y: number }, p2: { x: number; y: number }, p3: { x: number; y: number }, p4: { x: number; y: number }) => {
+    const d = (p2.x - p1.x) * (p4.y - p3.y) - (p2.y - p1.y) * (p4.x - p3.x);
+    if (!d) return false;
+    const t = ((p3.x - p1.x) * (p4.y - p3.y) - (p3.y - p1.y) * (p4.x - p3.x)) / d;
+    const u = ((p3.x - p1.x) * (p2.y - p1.y) - (p3.y - p1.y) * (p2.x - p1.x)) / d;
+    return t >= 0 && t <= 1 && u >= 0 && u <= 1;
+  };
+  return poly.some((q, i) => corners.some((c, k) => cross(q, poly[(i + 1) % poly.length], c, corners[(k + 1) % 4])));
+}
+
+/** The site plan's layout, for tests: where each label landed, the lot lines and the shed outline. */
+export async function sitePlanLayout(plan: PlanModel) {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([792, 612]);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  return drawPlan(page, plan, PLAN_BOX, font, bold);
+}
+const PLAN_BOX = { x: 36, y: 40, w: 500, h: 500 };
 
 /** "PREVIEW - NOT FOR FILING" across each page: one large diagonal, plus a smaller repeat over the whole sheet. */
 function stamp(doc: PDFDocument, bold: PDFFont) {
@@ -218,7 +367,7 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
   const p1 = doc.addPage([792, 612]);
   p1.drawText("Site plan", { x: 36, y: 576, size: 18, font: bold, color: INK });
   p1.drawText(safe(where), { x: 36, y: 556, size: 11, font, color: INK });
-  drawPlan(p1, plan, { x: 36, y: 40, w: 500, h: 500 }, font, bold);
+  drawPlan(p1, plan, PLAN_BOX, font, bold);
   // title block
   const tb = [
     ["Proposed work", what],
