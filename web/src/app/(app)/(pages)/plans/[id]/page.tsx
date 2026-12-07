@@ -46,7 +46,12 @@ export default async function PlanPage({ params, searchParams }: PageProps<"/pla
   return (
     <div className="flex max-w-[1100px] flex-col gap-6">
       <div>
-        <Link href="/plans" className="text-sm text-ink-2 hover:text-ink">Plans</Link>
+        <Link href="/plans" className="press -ml-2 inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-ink-2 hover:bg-surface hover:text-ink">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+          Back to Plans
+        </Link>
         <h1 className="display mt-1 text-[32px] sm:text-[40px]">{row.title}</h1>
         <p className="mt-1 text-ink-2">{ready ? (paid ? "Complete and bought" : "Complete") : "In progress"}, {when(row.updated_at)}</p>
       </div>
