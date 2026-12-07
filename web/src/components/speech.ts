@@ -31,10 +31,13 @@ const noop = () => () => {};
 /** Whether this browser can listen, read without a setState-in-effect (it never changes at runtime). */
 export const useCanListen = () => useSyncExternalStore(noop, () => !!ctor(), () => false);
 
-/** Push to talk: start() listens until the speaker pauses, then onFinal gets the words. */
+const join = (a: string, b: string) => [a.trim(), b.trim()].filter(Boolean).join(" ");
+
+/** Tap to talk, tap again to stop: start() listens until stop(), then onFinal gets the words. */
 export function useListener(onFinal: (text: string) => void) {
   const rec = useRef<Recognition | null>(null);
   const starting = useRef(false);
+  const stopping = useRef(false);
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +46,10 @@ export function useListener(onFinal: (text: string) => void) {
     cb.current = onFinal;
   }, [onFinal]);
 
-  const stop = useCallback(() => rec.current?.stop(), []);
+  const stop = useCallback(() => {
+    stopping.current = true;
+    rec.current?.stop();
+  }, []);
   const start = useCallback(async () => {
     const C = ctor();
     if (!C || starting.current || rec.current) return;
@@ -71,36 +77,69 @@ export function useListener(onFinal: (text: string) => void) {
     }
     starting.current = false;
     window.speechSynthesis?.cancel(); // don't let it hear itself
-    const r = new C();
-    r.lang = "en-US";
-    r.interimResults = true;
-    r.continuous = false;
-    r.maxAlternatives = 1;
-    let finalText = "";
-    r.onresult = (e) => {
-      let live = "";
-      for (let i = 0; i < e.results.length; i++) {
-        const res = e.results[i];
-        if (res.isFinal) finalText += res[0].transcript;
-        else live += res[0].transcript;
-      }
-      setInterim(finalText + live);
+    stopping.current = false;
+    let kept = ""; // words from earlier sessions, when the browser ends one on its own
+
+    // Browsers end a recognition session after a pause (or a minute or so). Until the person taps
+    // stop, start a fresh one and keep the words heard so far.
+    const listen = () => {
+      const r = new C();
+      r.lang = "en-US";
+      r.interimResults = true;
+      r.continuous = true;
+      r.maxAlternatives = 1;
+      let heard = "";
+      r.onresult = (e) => {
+        // the results list holds everything this session heard, so rebuild it rather than append
+        let finals = "";
+        let live = "";
+        for (let i = 0; i < e.results.length; i++) {
+          const res = e.results[i];
+          if (res.isFinal) finals += res[0].transcript;
+          else live += res[0].transcript;
+        }
+        heard = finals;
+        setInterim(join(kept, finals + live));
+      };
+      r.onerror = (e) => {
+        if (e.error === "no-speech" || e.error === "aborted") return; // a quiet stretch; keep going
+        stopping.current = true;
+        setError(
+          e.error === "not-allowed" || e.error === "service-not-allowed"
+            ? "The microphone is blocked for this site. Click the icon at the left of the address bar, allow the microphone, then try again. Or type instead."
+            : "Couldn't hear that. Try again or type it.",
+        );
+      };
+      r.onend = () => {
+        kept = join(kept, heard);
+        if (!stopping.current) {
+          try {
+            listen();
+            return;
+          } catch {
+            // couldn't restart; finish with what was heard
+          }
+        }
+        setListening(false);
+        setInterim("");
+        rec.current = null;
+        if (kept.trim()) cb.current(kept.trim());
+      };
+      rec.current = r;
+      r.start();
     };
-    r.onerror = (e) => {
-      setError(e.error === "not-allowed" || e.error === "service-not-allowed" ? "The microphone is blocked for this site. Click the icon at the left of the address bar, allow the microphone, then try again. Or type instead." : e.error === "no-speech" ? "Didn't hear anything. Tap the mic and try again." : "Couldn't hear that. Try again or type it.");
-    };
-    r.onend = () => {
-      setListening(false);
-      setInterim("");
-      rec.current = null;
-      if (finalText.trim()) cb.current(finalText.trim());
-    };
+
     setInterim("");
-    rec.current = r;
     setListening(true);
-    r.start();
+    listen();
   }, []);
-  useEffect(() => () => rec.current?.abort(), []);
+  useEffect(
+    () => () => {
+      stopping.current = true;
+      rec.current?.abort();
+    },
+    [],
+  );
   return { listening, interim, error, start, stop };
 }
 

@@ -110,7 +110,14 @@ export function PermitChat({ requestId, messages, firstPrompt }: { requestId: st
     });
   }
 
-  const listener = useListener((words) => send(words, "said"));
+  // Spoken words land in the box to check and edit, like typing; Send (or Enter) sends them.
+  const spokenInBox = useRef(false);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const listener = useListener((words) => {
+    setText((t) => (t.trim() ? `${t.trimEnd()} ${words}` : words));
+    spokenInBox.current = true;
+    requestAnimationFrame(() => box.current?.focus());
+  });
 
   // the landing page's prompt goes out on its own the first time
   useEffect(() => {
@@ -137,6 +144,13 @@ export function PermitChat({ requestId, messages, firstPrompt }: { requestId: st
   }, [messages.length, pendingText]);
 
   const toggleVoice = () => setVoicePref(!voice);
+
+  function sendBox() {
+    if (!text.trim() || pending) return;
+    const via = spokenInBox.current ? "said" : "typed";
+    spokenInBox.current = false;
+    send(text, via);
+  }
 
   const empty = !messages.length && !pendingText;
   return (
@@ -169,16 +183,20 @@ export function PermitChat({ requestId, messages, firstPrompt }: { requestId: st
           className="mx-auto flex max-w-[860px] items-end gap-2 rounded-xl border border-line-strong bg-surface p-2 shadow-[0_1px_2px_rgb(0_0_0_/_0.05)] transition-[border-color] focus-within:border-ink"
           onSubmit={(e) => {
             e.preventDefault();
-            send(text, "typed");
+            sendBox();
           }}
         >
           <textarea
-            value={listener.listening ? listener.interim || "Listening…" : text}
-            onChange={(e) => setText(e.currentTarget.value)}
+            ref={box}
+            value={listener.listening ? [text.trim(), listener.interim].filter(Boolean).join(" ") || "Listening…" : text}
+            onChange={(e) => {
+              setText(e.currentTarget.value);
+              if (!e.currentTarget.value.trim()) spokenInBox.current = false;
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                send(text, "typed");
+                sendBox();
               }
             }}
             rows={1}
