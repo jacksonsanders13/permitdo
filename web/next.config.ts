@@ -2,7 +2,8 @@ import type { NextConfig } from "next";
 
 /**
  * Security headers on every response. No framing (clickjacking), no MIME sniffing, a strict referrer,
- * HSTS (browsers only honor it over HTTPS), and no camera/mic/location access. A full script CSP is
+ * HSTS (browsers only honor it over HTTPS), and no camera or location access. The microphone is
+ * allowed for this site only (the chat's talk button); embedded frames still can't use it. A full script CSP is
  * left out on purpose: Next's inline bootstrap scripts would need per-request nonces.
  */
 const securityHeaders = [
@@ -11,7 +12,7 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=()" },
 ];
 
 const nextConfig: NextConfig = {

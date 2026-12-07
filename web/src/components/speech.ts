@@ -34,6 +34,7 @@ export const useCanListen = () => useSyncExternalStore(noop, () => !!ctor(), () 
 /** Push to talk: start() listens until the speaker pauses, then onFinal gets the words. */
 export function useListener(onFinal: (text: string) => void) {
   const rec = useRef<Recognition | null>(null);
+  const starting = useRef(false);
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -43,9 +44,32 @@ export function useListener(onFinal: (text: string) => void) {
   }, [onFinal]);
 
   const stop = useCallback(() => rec.current?.stop(), []);
-  const start = useCallback(() => {
+  const start = useCallback(async () => {
     const C = ctor();
-    if (!C) return;
+    if (!C || starting.current || rec.current) return;
+    starting.current = true;
+    setError(null);
+    // Ask for the mic first, so the browser shows its usual "Allow microphone" pop-up. Once someone
+    // has blocked it, browsers don't ask again; they have to turn it back on from the address bar.
+    if (navigator.mediaDevices?.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((t) => t.stop());
+      } catch (e) {
+        const name = e instanceof DOMException ? e.name : "";
+        setError(
+          name === "NotAllowedError" || name === "SecurityError"
+            ? "The microphone is blocked for this site. Click the icon at the left of the address bar, allow the microphone, then try again. Or type instead."
+            : name === "NotFoundError"
+              ? "No microphone found. Type instead."
+              : "Couldn't use the microphone. Type instead.",
+        );
+        return;
+      } finally {
+        starting.current = false;
+      }
+    }
+    starting.current = false;
     window.speechSynthesis?.cancel(); // don't let it hear itself
     const r = new C();
     r.lang = "en-US";
@@ -63,7 +87,7 @@ export function useListener(onFinal: (text: string) => void) {
       setInterim(finalText + live);
     };
     r.onerror = (e) => {
-      setError(e.error === "not-allowed" || e.error === "service-not-allowed" ? "Microphone access is off. Allow it in your browser settings, or type instead." : e.error === "no-speech" ? "Didn't hear anything. Tap the mic and try again." : "Couldn't hear that. Try again or type it.");
+      setError(e.error === "not-allowed" || e.error === "service-not-allowed" ? "The microphone is blocked for this site. Click the icon at the left of the address bar, allow the microphone, then try again. Or type instead." : e.error === "no-speech" ? "Didn't hear anything. Tap the mic and try again." : "Couldn't hear that. Try again or type it.");
     };
     r.onend = () => {
       setListening(false);
@@ -71,7 +95,6 @@ export function useListener(onFinal: (text: string) => void) {
       rec.current = null;
       if (finalText.trim()) cb.current(finalText.trim());
     };
-    setError(null);
     setInterim("");
     rec.current = r;
     setListening(true);
