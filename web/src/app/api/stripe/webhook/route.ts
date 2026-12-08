@@ -53,8 +53,9 @@ export async function POST(req: NextRequest) {
       case "checkout.session.completed": {
         const s = event.data.object as { id: string; mode?: string; payment_status?: string; subscription?: string; client_reference_id?: string; metadata?: Record<string, string>; payment_intent?: string };
         if (s.subscription) await apply(await getSubscription(s.subscription), s.client_reference_id);
-        // A single permit: record it once the money is in (cards are "paid" at completion).
-        if (s.mode === "payment" && s.payment_status === "paid") await recordPermit(s.id, s.metadata, s.payment_intent);
+        // A single permit: record it once the money is in (cards are "paid" at completion). A 100% off
+        // promo code completes as "no_payment_required", with no payment to refund.
+        if (s.mode === "payment" && (s.payment_status === "paid" || s.payment_status === "no_payment_required")) await recordPermit(s.id, s.metadata, s.payment_intent);
         break;
       }
       case "checkout.session.async_payment_succeeded": {

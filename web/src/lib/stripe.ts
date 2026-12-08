@@ -37,6 +37,8 @@ export async function createPermitCheckout(input: { companyId: string; subject: 
     client_reference_id: input.companyId,
     customer: input.customerId ?? undefined,
     customer_email: input.customerId ? undefined : input.email,
+    // Promo codes (e.g. one free permit per invited company). A 100% off code completes with no payment.
+    allow_promotion_codes: "true",
     metadata: { company_id: input.companyId, permit_subject_type: input.subject.type, permit_subject_id: input.subject.id },
     payment_intent_data: { metadata: { company_id: input.companyId, permit_subject_type: input.subject.type, permit_subject_id: input.subject.id } },
   };
