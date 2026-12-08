@@ -12,8 +12,8 @@ export const aiDailyLimit = () => {
   return Number.isInteger(v) && v > 0 ? v : 120;
 };
 
-/** Until a company has paid for something, enough to try a few jobs (a chat reads about 4 messages), not to run on for free. */
-export const FREE_AI_DAILY_LIMIT = 30;
+/** Until a company has paid for something, enough to try 3 or 4 jobs (a chat uses about 5 calls), not to run on for free. */
+export const FREE_AI_DAILY_LIMIT = 20;
 
 /**
  * Claims one AI call for the company. False means today's allowance is used up (or the claim failed);
