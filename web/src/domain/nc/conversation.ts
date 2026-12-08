@@ -62,15 +62,52 @@ export function detectSwitch(text: string, current: PermitType): PermitType | nu
   return new RegExp(`^(a|an)?\\s*(\\d+\\s*(?:x|by)\\s*\\d+\\s*)?${word}( permit)?[.!]?$`).test(t) ? other : null;
 }
 
-/** "10 by 12", "10x12", "ten by twelve feet". */
+const NUM = String.raw`(\d+(?:\.\d+)?|[a-z]+(?:-[a-z]+)?)`;
+const FEET = String.raw`(?:\s*(?:-\s*)?(?:feet|foot|ft|')\.?)?`;
+
+/** The first number said right before `after` ("8 feet long", "seven feet at its peak"), in feet. */
+function numberBefore(text: string, after: string): number | null {
+  for (const m of text.toLowerCase().matchAll(new RegExp(`${NUM}${FEET}\\s*${after}`, "g"))) {
+    const n = spokenNumber(m[1]);
+    if (n && n > 0 && n < 200) return n;
+  }
+  return null;
+}
+
+/** "10 by 12", "10x12", "ten by twelve feet", or "8 feet long and 5 feet wide". */
 export function readSize(text: string): { width: number; depth: number } | null {
   const t = text.toLowerCase().replace(/feet|foot|ft|'/g, " ");
-  const m = /([\d.]+|[a-z]+(?:[\s-][a-z]+)?)\s*(?:x|by|×)\s*([\d.]+|[a-z]+(?:[\s-][a-z]+)?)/.exec(t);
+  const m = /(\d+(?:\.\d+)?|[a-z]+(?:[\s-][a-z]+)?)\s*(?:x|by|×)\s*(\d+(?:\.\d+)?|[a-z]+(?:[\s-][a-z]+)?)/.exec(t);
+  if (m) {
+    const a = spokenNumber(m[1]);
+    const b = spokenNumber(m[2]);
+    if (a && b && a <= 200 && b <= 200) return { width: a, depth: b };
+  }
+  const wide = numberBefore(text, String.raw`(?:wide|in width)\b`);
+  const long = numberBefore(text, String.raw`(?:long|deep|in length)\b`);
+  return wide && long ? { width: wide, depth: long } : null;
+}
+
+/** A height said with "tall", "high" or "at the peak". */
+function readStatedHeight(text: string): number | null {
+  return numberBefore(text, String.raw`(?:tall|high|in height|at (?:its|the) (?:peak|top|highest)|to the (?:peak|top))\b`);
+}
+
+const PRICE_WORDS = String.raw`(?:job is|job's|costs?|cost is|worth|price is|priced at|charging|quoted(?: at)?|contract is)\s*(?:around|about|roughly|like|maybe)?\s*`;
+/** A number followed by a street name is a house number, not a price. */
+const NOT_ADDRESS = String.raw`(?!\s+[a-z]+(?:\s+[a-z]+)?\s+(?:st|street|rd|road|dr|drive|ave|avenue|ln|lane|ct|court|way|blvd|pl|place|cir|circle|trl|trail|pkwy|parkway)\b)`;
+
+/** "$3,000", "3000 dollars", "3k", "job is around 2500". */
+export function readMoney(text: string): number | null {
+  const t = text.toLowerCase();
+  const m =
+    /\$\s*(\d[\d,]*(?:\.\d+)?)\s*(k\b)?/.exec(t) ??
+    /(\d[\d,]*(?:\.\d+)?)\s*(k\b)?\s*(?:dollars|bucks)/.exec(t) ??
+    /(\d+(?:\.\d+)?)(k)\b/.exec(t) ??
+    new RegExp(`${PRICE_WORDS}(\\d[\\d,]{2,}(?:\\.\\d+)?)()(?![\\d,]|\\.\\d)(?!\\s*(?:feet|foot|ft|'|inches|yards|by|x)\\b)${NOT_ADDRESS}`).exec(t);
   if (!m) return null;
-  const a = spokenNumber(m[1]);
-  const b = spokenNumber(m[2]);
-  if (!a || !b || a > 200 || b > 200) return null;
-  return { width: a, depth: b };
+  const n = Number(m[1].replace(/,/g, "")) * (m[2] ? 1000 : 1);
+  return n > 0 && n < 10_000_000 ? n : null;
 }
 
 export function readStyle(text: string): FenceStyle | null {
@@ -195,8 +232,8 @@ export function prefillFrom(text: string, type: PermitType): Answers {
   if (type === "shed") {
     const s = readSize(t);
     if (s) Object.assign(a, { width: s.width, depth: s.depth });
-    const h = /(\d+(?:\.\d+)?)\s*(?:ft|foot|feet|')\s*(?:tall|high)/.exec(t);
-    if (h) a.height = Number(h[1]);
+    const h = readStatedHeight(t);
+    if (h) a.height = h;
   } else {
     const h = /(\d+(?:\.\d+)?|six|four|eight|five|seven|three)\s*(?:-\s*)?(?:ft|foot|feet|')\b/.exec(t);
     if (h) a.height = spokenNumber(h[1]) ?? undefined;
@@ -207,7 +244,34 @@ export function prefillFrom(text: string, type: PermitType): Answers {
     const m = /\b((?:in|on|along|around|near|at)\s+the\b.*)$/.exec(text.trim());
     if (m) a.location = m[1].slice(0, 300);
   }
+  const money = readMoney(text);
+  if (money) a.valueCents = Math.round(money * 100);
   return a;
+}
+
+/** A location answer without the price said in the same breath: "back corner, job is 2500" → "back corner". */
+export function stripPrice(location: string): string {
+  const parts = location.split(/(?<=[,.;])\s*|\s+(?=and (?:the )?(?:job|it|price|cost))/i);
+  const kept = parts.filter((p) => readMoney(p) === null);
+  return (kept.length ? kept.join(" ") : location).replace(/[\s,;]+$/, "").replace(/\s+and$/i, "").trim();
+}
+
+/** Newer answers win; anything they don't say keeps its old value. */
+export function mergeAnswers(a: Answers, b: Answers): Answers {
+  const out: Answers = { ...a };
+  for (const [k, v] of Object.entries(b) as [keyof Answers, Answers[keyof Answers]][]) if (v !== undefined && v !== null) (out as Record<string, unknown>)[k] = v;
+  return out;
+}
+
+/** Reads back what changed between two sets of answers: "a 8 by 5 ft shed, 7 ft tall, $3,000". */
+export function describeNew(before: Answers, after: Answers, type: PermitType): string | null {
+  const parts: string[] = [];
+  if ((after.width !== before.width || after.depth !== before.depth) && after.width && after.depth) parts.push(`${after.width} by ${after.depth} feet`);
+  if (after.height !== before.height && after.height) parts.push(`${fmtFt(after.height)} ${type === "shed" ? "tall at the peak" : "tall"}`);
+  if (after.style !== before.style && after.style) parts.push(after.style === "chain_link" ? "chain link" : after.style);
+  if (after.location !== before.location && after.location) parts.push(`location "${after.location}"`);
+  if (after.valueCents !== before.valueCents && after.valueCents !== undefined) parts.push(`$${(after.valueCents / 100).toLocaleString("en-US")}`);
+  return parts.length ? parts.join(", ") : null;
 }
 
 const has: Record<string, (a: Answers) => boolean> = {

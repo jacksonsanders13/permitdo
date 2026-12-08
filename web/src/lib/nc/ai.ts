@@ -13,26 +13,83 @@ import { claimAiCall } from "@/lib/ai/usage";
  */
 const MODEL = "claude-sonnet-5-5";
 
-const JobSchema = z.object({
+const MessageSchema = z.object({
   street_number: z.string().nullable(),
   street_name: z.string().nullable(),
   street_type: z.string().nullable(),
   permit_type: z.enum(["fence", "shed", "other"]).nullable(),
+  width_ft: z.number().nullable(),
+  length_ft: z.number().nullable(),
+  height_ft: z.number().nullable(),
+  fence_style: z.enum(["privacy", "picket", "chain_link", "other"]).nullable(),
+  location: z.string().nullable(),
+  job_value_dollars: z.number().nullable(),
+  question: z.string().nullable(),
+});
+export type MessageRead = z.infer<typeof MessageSchema>;
+
+/**
+ * Everything one chat message says about the job, so nothing the contractor already said is asked
+ * again. `asking` is the question the chat just asked, so a bare "8" can be read as its answer.
+ */
+export async function readMessageAI(companyId: string, text: string, ctx: { type?: "fence" | "shed"; asking?: string } = {}): Promise<MessageRead | null> {
+  if (!aiConfigured() || !(await claimAiCall(companyId, "read_document"))) return null;
+  const context = [ctx.type ? `The job is a ${ctx.type}.` : "", ctx.asking ? `The chat just asked: "${ctx.asking}"` : ""].filter(Boolean).join(" ");
+  try {
+    const r = await aiClient().beta.messages.parse({
+      model: MODEL,
+      max_tokens: 500,
+      system: [
+        "A contractor in Wake County, North Carolina is describing a fence or shed job in a permit chat, often by voice, so words may run together. Pull out every detail the message actually says. Use null for anything not said; never guess or fill in typical values.",
+        "- Address: house number, street name, street type (St, Rd, Dr). Don't invent one.",
+        "- permit_type: fence or shed (sheds include storage buildings, outbuildings, workshops, playhouses); other for anything else.",
+        "- Shed size in feet: width_ft is side to side (\"wide\"), length_ft is front to back (\"long\", \"deep\"). \"10 by 12\" means width 10, length 12. Convert inches and yards to feet.",
+        "- height_ft: a shed's height at the peak, or a fence's height.",
+        "- fence_style: privacy (solid wood or vinyl boards), picket (spaced boards, rail, aluminum, ornamental), chain_link, or other.",
+        "- location: where on the lot it goes, in the contractor's own words, short (\"back left corner\", \"30 feet from the back porch\", \"around the backyard\").",
+        "- job_value_dollars: what the job costs or is worth.",
+        "- question: if the contractor asks something they want to know (\"can it go closer to the fence?\", \"do I need a building permit?\", \"how far from the house does it have to be?\"), that question in their words. A request to change the plan (\"can you move it left 5 feet\", \"make it taller\") is not a question; use null.",
+        "Read a bare answer as the answer to the question just asked.",
+      ].join("\n"),
+      output_config: { format: betaZodOutputFormat(MessageSchema) },
+      messages: [{ role: "user", content: `${context}\n\nMessage: ${text.slice(0, 1000)}`.trim() }],
+    });
+    return r.parsed_output ?? null;
+  } catch (e) {
+    console.warn("readMessageAI failed", e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
+const AnswerSchema = z.object({
+  answer: z.string(),
+  covered: z.boolean(),
 });
 
-export async function readJobAI(companyId: string, text: string) {
-  if (!aiConfigured() || !(await claimAiCall(companyId, "read_document"))) return null;
+/**
+ * Answers a contractor's side question from the facts PermitDo's own rule code produced, and nothing
+ * else. When the facts don't cover it, says so rather than guessing.
+ */
+export async function answerQuestionAI(companyId: string, question: string, facts: string[]): Promise<string | null> {
+  if (!aiConfigured() || !(await claimAiCall(companyId, "draft_reply"))) return null;
   try {
     const r = await aiClient().beta.messages.parse({
       model: MODEL,
       max_tokens: 400,
-      system: "A contractor in Wake County, North Carolina describes a job. Pull out the job's street address (number, street name, street type like St or Rd) and what the permit is for. Use null for anything not said. Don't invent an address.",
-      output_config: { format: betaZodOutputFormat(JobSchema) },
-      messages: [{ role: "user", content: text.slice(0, 1000) }],
+      system: [
+        "You answer a contractor's question inside PermitDo, a permit chat for fences and sheds in Raleigh, NC.",
+        "Use ONLY the facts below. Don't add rules, numbers, fees, timelines, phone numbers or advice that aren't in them. If the facts don't answer it, set covered to false and say plainly that PermitDo doesn't check that, and that the City of Raleigh's zoning staff can answer it.",
+        "Write one to three short plain sentences, like a knowledgeable coworker. Give the number and the UDO section when there is one. No markdown, no lists, no greeting, no exclamation marks.",
+        "",
+        "FACTS:",
+        ...facts.map((f) => `- ${f}`),
+      ].join("\n"),
+      output_config: { format: betaZodOutputFormat(AnswerSchema) },
+      messages: [{ role: "user", content: question.slice(0, 500) }],
     });
-    return r.parsed_output ?? null;
+    return r.parsed_output?.answer.trim() || null;
   } catch (e) {
-    console.warn("readJobAI failed", e instanceof Error ? e.message : e);
+    console.warn("answerQuestionAI failed", e instanceof Error ? e.message : e);
     return null;
   }
 }

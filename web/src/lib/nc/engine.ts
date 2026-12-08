@@ -1,12 +1,13 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { detectSwitch, detectType, isYes, nextQuestion, prefillFrom, QUESTIONS, readHeight, readSize, readStyle, type ChatState, type PermitType } from "@/domain/nc/conversation";
+import { describeNew, detectSwitch, detectType, isYes, mergeAnswers, nextQuestion, prefillFrom, QUESTIONS, readHeight, readSize, readStyle, stripPrice, type Answers, type ChatState, type PermitType } from "@/domain/nc/conversation";
 import { planModel, type PlanModel } from "@/domain/nc/drawing";
 import { centroid } from "@/domain/nc/geometry";
 import { analyzeLot, type Lot, type LotInput } from "@/domain/nc/lot";
 import { nudge, placeShed, planFence, readFenceLayout, readPlacement } from "@/domain/nc/placement";
 import { checkShed, RALEIGH_SOURCE, shedPermit, type FenceStyle, type Finding } from "@/domain/nc/raleigh";
-import { readJobAI, readPlacementAI } from "./ai";
+import { knownFacts } from "@/domain/nc/facts";
+import { answerQuestionAI, readMessageAI, readPlacementAI, type MessageRead } from "./ai";
 import { buildingsNear, findParcels, JURISDICTIONS, overlaysAt, parseAddress, streetsNear, supportedJurisdiction, zoningAt, type ParcelMatch, type ParsedAddress } from "./gis";
 
 /**
@@ -63,6 +64,50 @@ const RESIDENTIAL = /^R-(1|2|4|6|10)\b/;
 const ASK_OK = "Does this look good, or should I change anything?";
 const SHED_EXAMPLES = `You can say things like "move it left 5 feet" or "make it 8 by 10".`;
 
+/** The job details an AI read found, as answers. Size only when both sides were said. */
+function aiAnswers(ai: MessageRead | null): Answers {
+  if (!ai) return {};
+  const a: Answers = {};
+  if (ai.width_ft && ai.length_ft && ai.width_ft > 0 && ai.length_ft > 0 && ai.width_ft <= 200 && ai.length_ft <= 200) Object.assign(a, { width: ai.width_ft, depth: ai.length_ft });
+  if (ai.height_ft && ai.height_ft > 0 && ai.height_ft < 40) a.height = ai.height_ft;
+  if (ai.fence_style) a.style = ai.fence_style;
+  if (ai.location?.trim()) a.location = ai.location.trim().slice(0, 300);
+  if (ai.job_value_dollars && ai.job_value_dollars > 0) a.valueCents = Math.round(ai.job_value_dollars * 100);
+  return a;
+}
+
+/** Fence-only and shed-only details stay out of the other kind's answers. */
+function forType(a: Answers, type: PermitType | undefined): Answers {
+  if (type === "fence") return { ...a, width: undefined, depth: undefined };
+  if (type === "shed") return { ...a, style: undefined };
+  return a;
+}
+
+/** More than a short answer: worth reading for everything it says. */
+const saysMore = (text: string) => text.trim().split(/\s+/).length >= 4;
+
+/** Might be a question for us ("can it go closer to the fence?"), not an answer or a change. */
+const looksLikeQuestion = (text: string) => /\?\s*$/.test(text) || /^\s*(can|could|does|do|is|are|how|what|why|will|would|should|when|which|who|am i|any|isn'?t|don'?t)\b/i.test(text);
+
+/**
+ * Answers a side question the AI read found, from facts the rule code produced for this job (lot,
+ * size, the checks on the plan shown last). Null when nothing was asked.
+ */
+async function answerFor(r: RequestRow, ai: MessageRead | null): Promise<string | null> {
+  const question = ai?.question?.trim();
+  if (!question) return null;
+  let lot = null;
+  try {
+    lot = r.lot ? analyzeLot(r.lot) : null;
+  } catch {
+    lot = null;
+  }
+  const lastPlan = [...r.messages].reverse().find((m) => m.card?.kind === "plan");
+  const findings = lastPlan?.card?.kind === "plan" ? lastPlan.card.findings : undefined;
+  const facts = knownFacts({ type: r.state.type, lot, zoning: r.parcel?.zoning?.code ?? null, heatedArea: r.parcel?.heatedArea ?? null, answers: r.state.answers, findings });
+  return (await answerQuestionAI(r.company_id, question, facts)) ?? "I can't look that up right now. The City of Raleigh's zoning staff can answer it.";
+}
+
 /** One turn of the conversation. Returns the updated request (not yet saved). */
 export async function step(row: RequestRow, text: string, via: "said" | "typed"): Promise<RequestRow> {
   const r: RequestRow = { ...row, state: { ...row.state, answers: { ...row.state.answers } }, messages: [...row.messages, { id: randomUUID(), role: "user", text, at: new Date().toISOString(), via }] };
@@ -88,16 +133,19 @@ export async function step(row: RequestRow, text: string, via: "said" | "typed")
     case "address": {
       s.type ??= detectType(text) ?? undefined;
       let addr = parseAddress(text);
-      if (!addr || !s.type) {
-        const ai = await readJobAI(r.company_id, text);
-        if (!addr && ai?.street_number && ai.street_name) addr = parseAddress(`${ai.street_number} ${ai.street_name} ${ai.street_type ?? "st"}`);
-        if (!s.type && ai?.permit_type && ai.permit_type !== "other") s.type = ai.permit_type;
-      }
+      // The opening message often carries the whole job ("8 by 10 shed, 7 ft tall, back left corner"): read all of it.
+      const ai = !addr || !s.type || saysMore(text) || looksLikeQuestion(text) ? await readMessageAI(r.company_id, text, { type: s.type }) : null;
+      if (!addr && ai?.street_number && ai.street_name) addr = parseAddress(`${ai.street_number} ${ai.street_name} ${ai.street_type ?? "st"}`);
+      if (!s.type && ai?.permit_type && ai.permit_type !== "other") s.type = ai.permit_type;
+      s.answers = mergeAnswers(s.answers, forType(mergeAnswers(s.type ? prefillFrom(text, s.type) : {}, aiAnswers(ai)), s.type));
+      const answer = await answerFor(r, ai);
+      if (answer) reply(say(answer));
       if (!addr) {
-        reply(say("What's the address of the job? Like 1518 Fayetteville St."));
+        const known = s.type ? describeNew({}, s.answers, s.type) : null;
+        reply(say(`${known ? `Got it: ${s.type === "shed" ? "a shed" : "a fence"}, ${known}. ` : ""}What's the address of the job? Like 1518 Fayetteville St.`));
         break;
       }
-      await findAndLoad(r, addr, text);
+      await findAndLoad(r, addr);
       break;
     }
     case "pick_parcel": {
@@ -110,20 +158,27 @@ export async function step(row: RequestRow, text: string, via: "said" | "typed")
       }
       const parcels = await findParcels(parseAddress(pick.address)!);
       const p = parcels.find((x) => x.pin === pick.pin);
-      if (p) await loadLot(r, p, text);
+      if (p) await loadLot(r, p);
       break;
     }
     case "type": {
       const t = detectType(text);
       if (!t) {
-        reply(say("Is it a fence or a shed? Those are the two PermitDo does so far.", { kind: "choices", options: ["Fence", "Shed"] }));
+        const ai = looksLikeQuestion(text) ? await readMessageAI(r.company_id, text, { asking: "Is it a fence or a shed?" }) : null;
+        const answer = await answerFor(r, ai);
+        reply(say(`${answer ? `${answer} ` : ""}Is it a fence or a shed? Those are the two PermitDo does so far.`, { kind: "choices", options: ["Fence", "Shed"] }));
         break;
       }
       s.type = t;
       r.permit_type = t;
       r.title = `${t === "fence" ? "Fence" : "Shed"} at ${titleCase(r.address ?? "")}`;
-      Object.assign(s.answers, prefillFrom(text, t));
-      await askNext(r);
+      const before = { ...s.answers };
+      const ai = saysMore(text) || looksLikeQuestion(text) ? await readMessageAI(r.company_id, text, { type: t }) : null;
+      s.answers = forType(mergeAnswers(s.answers, mergeAnswers(prefillFrom(text, t), aiAnswers(ai))), t);
+      const got = describeNew(before, s.answers, t);
+      const answer = await answerFor(r, ai);
+      const lead = [answer, got ? `Got it: ${got}.` : null].filter(Boolean).join(" ");
+      await askNext(r, lead || undefined);
       break;
     }
     case "ask": {
@@ -132,14 +187,27 @@ export async function step(row: RequestRow, text: string, via: "said" | "typed")
         await askNext(r);
         break;
       }
-      const res = q.read(text, s.answers);
-      if (!res.ok) {
-        reply(say(res.reason));
+      const before = { ...s.answers };
+      const trial = { ...s.answers };
+      let res = q.read(text, trial);
+      // A longer reply, a question, or one the simple reader can't place, gets read in full: it may answer more than was asked.
+      const ai = saysMore(text) || looksLikeQuestion(text) || !res.ok ? await readMessageAI(r.company_id, text, { type: s.type, asking: q.prompt }) : null;
+      // A question back ("can it go closer to the fence?") isn't an answer, even if the simple reader would take it as one.
+      if (ai?.question) res = { ok: false, reason: q.prompt };
+      const extra = forType(mergeAnswers(saysMore(text) && !ai?.question ? prefillFrom(text, s.type!) : {}, aiAnswers(ai)), s.type);
+      // The asked question's own reader wins for its field; everything else said fills the rest.
+      s.answers = res.ok ? mergeAnswers(extra, trial) : mergeAnswers(s.answers, extra);
+      // "Where does it go" takes the whole reply as written; keep just the place (the AI's reading when there is one).
+      if (q.id === "location" && res.ok) s.answers.location = extra.location ?? stripPrice(trial.location ?? text);
+      const got = describeNew(before, s.answers, s.type!);
+      const answer = await answerFor(r, ai);
+      if (!got && !res.ok) {
+        reply(say(answer ? `${answer} ${q.prompt}` : res.reason));
         break;
       }
-      if (q.id === "value" && s.answers.valueCents === undefined) s.skippedValue = true;
-      if (q.id === "location") s.locationText = s.answers.location;
-      await askNext(r, `Got it: ${res.readBack}.`);
+      if (q.id === "value" && s.answers.valueCents === undefined && res.ok) s.skippedValue = true;
+      if (s.answers.location !== before.location) s.locationText = s.answers.location;
+      await askNext(r, [answer, `Got it: ${got ?? (res.ok ? res.readBack : "")}.`].filter(Boolean).join(" "));
       break;
     }
     case "review":
@@ -149,6 +217,15 @@ export async function step(row: RequestRow, text: string, via: "said" | "typed")
         r.status = "ready";
         reply(say("Your permit is ready. The site plan and the filled application are in Plans, where you can preview them and download.", { kind: "ready" }));
         break;
+      }
+      // A question about the plan ("does it need to be farther from the house?") gets an answer, not a change.
+      if (looksLikeQuestion(text)) {
+        const ai = await readMessageAI(r.company_id, text, { type: s.type, asking: ASK_OK });
+        const answer = await answerFor(r, ai);
+        if (answer) {
+          reply(say(s.step === "done" ? answer : `${answer} Say "looks good" to finish, or tell me what to change.`));
+          break;
+        }
       }
       const changed = await applyChange(r, text);
       if (!changed) reply(say(s.step === "done" ? "This permit is ready and in Plans. Tell me if anything needs to change, or start a new permit." : "Say \"looks good\" to finish, or tell me what to change, like \"move it left 5 feet\" or \"make it 8 feet tall\"."));
@@ -161,7 +238,7 @@ export async function step(row: RequestRow, text: string, via: "said" | "typed")
   return r;
 }
 
-async function findAndLoad(r: RequestRow, addr: ParsedAddress, text: string) {
+async function findAndLoad(r: RequestRow, addr: ParsedAddress) {
   let parcels: ParcelMatch[];
   try {
     parcels = await findParcels(addr);
@@ -179,10 +256,10 @@ async function findAndLoad(r: RequestRow, addr: ParsedAddress, text: string) {
     r.messages.push(say("That address is in more than one town. Which one?", { kind: "choices", options: parcels.map((p) => `${titleCase(p.address)}, ${titleCase(p.city)}`) }));
     return;
   }
-  await loadLot(r, parcels[0], text);
+  await loadLot(r, parcels[0]);
 }
 
-async function loadLot(r: RequestRow, p: ParcelMatch, text: string) {
+async function loadLot(r: RequestRow, p: ParcelMatch) {
   const s = r.state;
   r.address = `${p.address}, ${p.city}, NC${p.zip ? ` ${p.zip}` : ""}`;
   r.jurisdiction = p.jurisdiction;
@@ -234,8 +311,9 @@ async function loadLot(r: RequestRow, p: ParcelMatch, text: string) {
   }
   r.permit_type = s.type;
   r.title = `${s.type === "fence" ? "Fence" : "Shed"} at ${titleCase(p.address)}`;
-  Object.assign(s.answers, prefillFrom(text, s.type));
-  await askNext(r);
+  // Say back what the opening message already covered, so it's clear those won't be asked.
+  const known = describeNew({}, s.answers, s.type);
+  await askNext(r, known ? `Got it: ${s.type === "shed" ? "a shed" : "a fence"}, ${known}.` : undefined);
 }
 
 /** Ask the next missing question, or, when nothing's missing, place the structure and show the plan. */

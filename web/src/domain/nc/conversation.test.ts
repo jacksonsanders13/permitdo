@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectSwitch, detectType, isYes, nextQuestion, prefillFrom, readHeight, readSize, readStyle } from "./conversation";
+import { describeNew, detectSwitch, detectType, isYes, mergeAnswers, nextQuestion, prefillFrom, readHeight, readMoney, readSize, readStyle, stripPrice } from "./conversation";
 
 describe("changing the job mid-chat", () => {
   it("switches when they say so", () => {
@@ -45,6 +45,38 @@ describe("reading the job", () => {
     const s = prefillFrom("10x12 shed, 10 ft tall", "shed");
     expect(s).toMatchObject({ width: 10, depth: 12, height: 10 });
     expect(nextQuestion("shed", s, false)?.id).toBe("location");
+  });
+  it("reads a size said as long and wide, and a height at the peak (spoken, words run together)", () => {
+    const said = "OK, I need a shed permit.At 4605 Westminster Dr. Raleigh, NC The shed is 8 feet long.5 feet wide and seven feet at its peak.";
+    const a = prefillFrom(said, "shed");
+    expect(a).toMatchObject({ width: 5, depth: 8, height: 7 });
+    expect(a.valueCents).toBeUndefined(); // the house number isn't a price
+    expect(nextQuestion("shed", a, false)?.id).toBe("location");
+    expect(readSize("12 ft wide and 16 ft deep")).toEqual({ width: 12, depth: 16 });
+    expect(readSize("the shed is long")).toBeNull();
+  });
+  it("reads the job's value when it's said", () => {
+    expect(prefillFrom("10x12 shed in the back, about $3,500", "shed").valueCents).toBe(350000);
+    expect(prefillFrom("6 ft privacy fence, 4k job", "fence").valueCents).toBe(400000);
+  });
+  it("pulls a price out of a location answer", () => {
+    const said = "About 10 yards away from their back porch, job is around 2500";
+    expect(readMoney(said)).toBe(2500);
+    expect(stripPrice(said)).toBe("About 10 yards away from their back porch");
+    expect(readMoney("back left corner, 10 feet from the fence")).toBeNull();
+    expect(readMoney("it's for 12 ft")).toBeNull();
+    expect(readMoney("I need a shed permit for 3000 Allenby Dr")).toBeNull();
+    expect(readMoney("the job is 3000 Allenby Drive")).toBeNull();
+    expect(readMoney("it costs 1,800")).toBe(1800);
+    expect(readMoney("Back corner. The job is 2500.")).toBe(2500);
+    expect(stripPrice("back left corner")).toBe("back left corner");
+  });
+  it("merges new answers over old and says back only what changed", () => {
+    const before = { width: 8, depth: 10 };
+    const after = mergeAnswers(before, { height: 7, width: undefined });
+    expect(after).toEqual({ width: 8, depth: 10, height: 7 });
+    expect(describeNew(before, after, "shed")).toBe("7 ft tall at the peak");
+    expect(describeNew({}, { width: 5, depth: 8, height: 7 }, "shed")).toBe("5 by 8 feet, 7 ft tall at the peak");
   });
   it("knows a yes", () => {
     expect(isYes("looks good")).toBe(true);
