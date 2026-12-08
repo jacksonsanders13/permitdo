@@ -41,7 +41,7 @@ export default async function SettingsPage() {
     <div className="grid max-w-[1040px] gap-8 lg:grid-cols-[160px_minmax(0,1fr)]">
       <div className="lg:col-span-2">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="display text-[40px]">Settings</h1>
+          <h1 className="display text-[48px]">Settings</h1>
           <SignOutButton />
         </div>
         {!isQualifier ? <Notice className="mt-4">Only the license holder can change the company, license and work settings</Notice> : null}

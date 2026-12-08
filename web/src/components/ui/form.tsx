@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { Button, type ButtonProps } from "./button";
 
 const control =
-  "w-full rounded-lg border border-line-input bg-surface px-3 text-[15px] text-ink placeholder:text-ink-3 outline-none transition-[border-color,box-shadow] duration-150 focus:border-focus focus:shadow-[0_0_0_3px_rgb(80_72_229_/_0.16)] disabled:bg-ground disabled:text-ink-3";
+  "w-full rounded-lg border border-line-input bg-surface px-3 text-[15px] text-ink placeholder:text-ink-3 outline-none transition-[border-color,box-shadow] duration-150 focus:border-focus focus:shadow-[0_0_0_3px_var(--brand-soft)] disabled:bg-ground disabled:text-ink-3";
 
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
@@ -32,7 +32,7 @@ export function Select({ className, children, ...rest }: React.SelectHTMLAttribu
 export function Checkbox({ label, className, ...rest }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className={cn("flex items-center gap-3 text-[15px] text-ink", className)}>
-      <input type="checkbox" className="size-5 rounded accent-[var(--brand)]" {...rest} />
+      <input type="checkbox" className="size-5 rounded accent-[var(--ink)]" {...rest} />
       {label}
     </label>
   );

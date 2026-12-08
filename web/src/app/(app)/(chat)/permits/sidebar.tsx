@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { PermitPhase } from "@/components/lot";
 import { cn } from "@/lib/cn";
 
 const when = (d: string) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
-export const statusLabel = (s: string) => (s === "ready" ? "Complete" : s === "closed" ? "Stopped" : "In progress");
+export const statusLabel = (s: string) => (s === "ready" ? "Ready" : s === "closed" ? "Stopped" : "In progress");
 
 /** Today, the past week, and earlier, by Eastern time. */
 function group(updatedAt: string, now = new Date()) {
@@ -29,12 +30,15 @@ export async function PermitList({ supabase, activeId }: { supabase: SupabaseCli
           {list.map((r) => (
             <Link key={r.id} href={`/permits/${r.id}`} aria-current={r.id === activeId ? "page" : undefined} className={cn("flex flex-col rounded-lg px-3 py-2 text-sm transition-colors hover:bg-surface", r.id === activeId && "bg-surface")}>
               <span className="truncate font-medium text-ink">{r.title}</span>
-              <span className="text-xs text-ink-2">{statusLabel(r.status)}, {when(r.updated_at)}</span>
+              <span className="mt-0.5 flex items-center gap-2 text-xs text-ink-2">
+                <PermitPhase status={r.status} className="text-xs" />
+                <span className="num">{when(r.updated_at)}</span>
+              </span>
             </Link>
           ))}
         </div>
       ))}
-      <Link href="/chats" className="px-3 text-sm font-semibold text-brand-deep underline-offset-2 hover:underline">All chats</Link>
+      <Link href="/chats" className="px-3 text-sm font-semibold text-ink underline hover:text-ink-2">All chats</Link>
     </nav>
   );
 }

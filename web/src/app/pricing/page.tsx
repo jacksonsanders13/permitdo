@@ -28,7 +28,7 @@ export default function PricingPage() {
             )}
           />
         </div>
-        <p className="mt-8 text-center text-xs text-ink-2">Prices in US dollars. Contractor Pro is billed monthly; cancel anytime. Permits past 100 in a month are ${PERMIT_PRICE} each.</p>
+        <p className="mt-8 text-center text-xs text-ink-2">Prices in US dollars. Contractor Pro is billed monthly; cancel anytime.</p>
       </main>
     </div>
   );

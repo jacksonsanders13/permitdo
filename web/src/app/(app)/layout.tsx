@@ -15,7 +15,7 @@ async function CompanyName() {
 
 // Settings sits where sign-out used to (phone: top right; desktop: under the company name). Sign out
 // itself lives in Settings. Same rail control style as the nav links.
-const settingsCls = "press flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-lg px-3 text-[15px] text-rail-ink transition-colors hover:bg-rail-hover hover:text-white";
+const settingsCls = "press flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-lg px-3 text-[15px] text-asphalt-ink transition-colors hover:bg-asphalt-2 hover:text-white";
 
 function Gear() {
   return (
@@ -29,7 +29,7 @@ function Gear() {
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
-      <aside className="bg-rail lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+      <aside className="bg-asphalt lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
         {/* Phone: brand + sign out on one row, nav tabs on the next. Desktop: a vertical rail. */}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-3 pb-2 lg:block lg:px-5 lg:py-6">
           <Link href="/permits" aria-label="PermitDo permits"><Brand inverted /></Link>

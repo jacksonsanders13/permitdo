@@ -1,6 +1,6 @@
 import { cn } from "@/lib/cn";
 
-/** The one panel recipe: white surface on the grey ground, 16px radius, no border. Height follows content (grids use items-start). */
+/** The one panel recipe: white surface on the grey ground, 8px radius, no border. Height follows content (grids use items-start). */
 export function Panel({ children, className, id, label }: { children: React.ReactNode; className?: string; id?: string; label?: string }) {
   return (
     <section id={id} aria-label={label} className={cn("min-w-0 rounded-2xl bg-surface", className)}>
@@ -29,7 +29,7 @@ export function Notice({ tone = "info", children, className }: { tone?: "info" |
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={cn("rounded-xl px-4 py-3 text-sm", tone === "error" ? "bg-fail-bg text-fail-ink" : "bg-brand-tint text-ink", className)}
+      className={cn("rounded-xl px-4 py-3 text-sm", tone === "error" ? "bg-fail-bg text-fail-ink" : "bg-sod-tint text-ink", className)}
     >
       {children}
     </div>

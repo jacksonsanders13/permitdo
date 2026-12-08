@@ -19,12 +19,12 @@ async function Onboarding() {
   } catch {}
   return (
     <>
-      {prompt ? <p className="mb-6 rounded-xl bg-brand-tint px-4 py-3 text-sm text-ink">Your first permit: &quot;{prompt}&quot;. Answer these and PermitDo picks it up from there.</p> : null}
+      {prompt ? <p className="mb-6 rounded-xl bg-sod-tint px-4 py-3 text-sm text-ink">Your first permit: &quot;{prompt}&quot;. Answer these and PermitDo picks it up from there.</p> : null}
       <CompanyForm signedIn={signedIn} />
       {signedIn ? null : (
         <p className="mt-6 border-t border-line pt-6 text-center text-sm text-ink-2">
           Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-brand-deep underline-offset-2 hover:underline">Sign in</Link>
+          <Link href="/login" className="font-semibold text-ink underline hover:text-ink-2">Sign in</Link>
         </p>
       )}
     </>

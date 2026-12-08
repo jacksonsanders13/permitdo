@@ -61,7 +61,7 @@ export default function TermsPage() {
       <p>These terms are governed by the laws of the State of North Carolina.</p>
 
       <h2>Contact</h2>
-      <p>{email ? <>Questions about these terms: <a href={`mailto:${email}`} className="text-brand-deep underline">{email}</a>.</> : "Questions about these terms: contact us through the email on our website."}</p>
+      <p>{email ? <>Questions about these terms: <a href={`mailto:${email}`} className="text-ink underline">{email}</a>.</> : "Questions about these terms: contact us through the email on our website."}</p>
     </LegalPage>
   );
 }

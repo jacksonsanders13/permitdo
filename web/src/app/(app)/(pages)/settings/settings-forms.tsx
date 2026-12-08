@@ -12,11 +12,12 @@ import { changePassword, deleteMyAccount, saveCompanyDetails, saveLicense, saveW
 export function WorkForm({ trades, counties }: { trades: string[]; counties: string[] }) {
   return (
     <ActionForm action={saveWork} keepOpen className="flex flex-col gap-6">
-      <fieldset className="flex flex-col gap-3">
+      {/* two columns, so the "coming soon" ones don't make a long list */}
+      <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <legend className="mb-3 text-[13px] font-medium text-ink">What you build</legend>
         {TRADES.map((t) => <Checkbox key={t} name="trade" value={t} defaultChecked={trades.includes(t)} label={tradeLabel(t)} />)}
       </fieldset>
-      <fieldset className="flex flex-col gap-3">
+      <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <legend className="mb-3 text-[13px] font-medium text-ink">Where you work</legend>
         {COUNTIES.map((c) => <Checkbox key={c} name="county" value={c} defaultChecked={counties.includes(c)} label={countyLabel(c)} />)}
       </fieldset>

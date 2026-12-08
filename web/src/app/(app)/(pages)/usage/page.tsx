@@ -59,7 +59,7 @@ export default async function UsagePage() {
   return (
     <div className="flex max-w-[820px] flex-col gap-6">
       <div>
-        <h1 className="display text-[40px]">Usage</h1>
+        <h1 className="display text-[48px]">Usage</h1>
         <p className="mt-2 text-ink-2">{plan.pro ? "Contractor Pro" : "Pay as you go"}{paid ? "" : ". The free allowance grows after your first permit"}</p>
       </div>
 
@@ -81,7 +81,7 @@ export default async function UsagePage() {
           <dt className="text-ink-2">Bought one at a time</dt>
           <dd className="num">{bought} {bought === 1 ? "permit" : "permits"}{bought ? `, $${bought * PERMIT_PRICE}` : ""}</dd>
         </dl>
-        <Link href="/billing" className="mt-4 inline-block text-sm font-semibold text-brand-deep underline-offset-2 hover:underline">Plans and billing</Link>
+        <Link href="/billing" className="mt-4 inline-block text-sm font-semibold text-ink underline hover:text-ink-2">Plans and billing</Link>
       </section>
     </div>
   );

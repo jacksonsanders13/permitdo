@@ -22,9 +22,32 @@ function Mic({ on }: { on: boolean }) {
 /** The finished permit lives in Plans; the chat points there. */
 function Ready({ id }: { id: string }) {
   return (
-    <Link href={`/plans/${id}`} className="press mt-3 inline-flex h-11 items-center rounded-lg bg-ink px-5 text-[15px] font-semibold text-white hover:bg-brand-deep">
+    <Link href={`/plans/${id}`} className="press mt-3 inline-flex h-11 items-center rounded-lg bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-deep">
       Open it in Plans
     </Link>
+  );
+}
+
+/** A reply's text: paragraphs, with lines starting "- " shown as a real list. */
+function ReplyText({ text }: { text: string }) {
+  const blocks: { list: boolean; lines: string[] }[] = [];
+  for (const line of text.split("\n")) {
+    const item = line.startsWith("- ");
+    const last = blocks[blocks.length - 1];
+    if (!line.trim()) blocks.push({ list: false, lines: [] });
+    else if (last && last.list === item && (item || last.lines.length)) last.lines.push(item ? line.slice(2) : line);
+    else blocks.push({ list: item, lines: [item ? line.slice(2) : line] });
+  }
+  return (
+    <div className="flex flex-col gap-2 text-[15px] leading-relaxed text-ink">
+      {blocks.filter((b) => b.lines.length).map((b, i) =>
+        b.list ? (
+          <ul key={i} className="flex list-disc flex-col gap-1 pl-5">{b.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+        ) : (
+          <p key={i} className="whitespace-pre-line">{b.lines.join("\n")}</p>
+        ),
+      )}
+    </div>
   );
 }
 
@@ -35,7 +58,7 @@ function Bubble({ m, onChoice, ready, last }: { m: ChatMessage; onChoice: (t: st
   const c = m.card;
   return (
     <div className="max-w-full">
-      <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink">{m.text}</p>
+      <ReplyText text={m.text} />
       {c?.kind === "lot" ? (
         <div className="mt-3 rounded-xl bg-surface p-4">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
@@ -180,7 +203,7 @@ export function PermitChat({ requestId, messages, firstPrompt }: { requestId: st
         {empty ? (
           <div className="flex h-full min-h-[50vh] flex-col items-center justify-center gap-2 text-center">
             <h1 className="display text-[32px] sm:text-[40px]">What permit do you need?</h1>
-            <p className="max-w-md text-ink-2">Say the address and the job, like &quot;10 by 12 shed at 1518 Fayetteville St&quot; or &quot;6 foot privacy fence around the backyard at 2205 Oak St&quot;</p>
+            <p className="max-w-md text-ink-2">Say the address and the job, like &quot;10 by 12 shed at 1518 Fayetteville St&quot; or &quot;6 foot privacy fence around the backyard at 1518 Fayetteville St&quot;</p>
           </div>
         ) : (
           <div ref={thread} className="mx-auto flex max-w-[860px] flex-col gap-5 pb-6">

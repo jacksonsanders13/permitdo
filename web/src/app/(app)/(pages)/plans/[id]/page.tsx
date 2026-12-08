@@ -52,11 +52,11 @@ export default async function PlanPage({ params, searchParams }: PageProps<"/pla
           </svg>
           Back to Plans
         </Link>
-        <h1 className="display mt-1 text-[32px] sm:text-[40px]">{row.title}</h1>
-        <p className="mt-1 text-ink-2">{ready ? (paid ? "Complete and bought" : "Complete") : "In progress"}, {when(row.updated_at)}</p>
+        <h1 className="display mt-1 text-[40px] sm:text-[48px]">{row.title}</h1>
+        <p className="mt-1 text-ink-2">{ready ? (paid ? "Bought" : "Ready") : "In progress"}, {when(row.updated_at)}</p>
       </div>
 
-      {justPaid && !paid ? <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm text-ink">Payment received. The download unlocks here within a minute; refresh if it hasn&apos;t yet.</p> : null}
+      {justPaid && !paid ? <p role="status" className="rounded-xl bg-sod-tint px-4 py-3 text-sm text-ink">Payment received. The download unlocks here within a minute; refresh if it hasn&apos;t yet.</p> : null}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {card ? (
@@ -82,9 +82,9 @@ export default async function PlanPage({ params, searchParams }: PageProps<"/pla
             </div>
           ) : null}
           {ready && gaps.length ? (
-            <p className="rounded-xl bg-brand-tint px-4 py-3 text-sm text-ink">
+            <p className="rounded-xl bg-sod-tint px-4 py-3 text-sm text-ink">
               The application is missing your {gaps.join(", ")}.{" "}
-              <Link href="/settings#company" className="font-semibold text-brand-deep underline underline-offset-2">Add them in Settings</Link>, then download, and they&apos;re filled in.
+              <Link href="/settings#company" className="font-semibold text-ink underline">Add {gaps.length > 1 ? "them" : "it"} in Settings</Link>, then download, and {gaps.length > 1 ? "they're" : "it's"} filled in.
             </p>
           ) : null}
           {ready && (row.permit_type === "shed" || row.permit_type === "fence") ? (
@@ -100,7 +100,7 @@ export default async function PlanPage({ params, searchParams }: PageProps<"/pla
           ) : (
             <p className="text-[15px] text-ink-2">Finish the chat to get the permit package.</p>
           )}
-          <Link href={`/permits/${id}`} className="text-sm font-semibold text-brand-deep underline-offset-2 hover:underline">{ready ? "Open the chat to change something" : "Back to the chat"}</Link>
+          <Link href={`/permits/${id}`} className="text-sm font-semibold text-ink underline hover:text-ink-2">{ready ? "Open the chat to change something" : "Back to the chat"}</Link>
         </section>
       </div>
     </div>

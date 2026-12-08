@@ -37,8 +37,8 @@ export default async function ChatsPage({ searchParams }: PageProps<"/chats">) {
   return (
     <div className="flex max-w-[860px] flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="display text-[40px]">Chats</h1>
-        <Link href="/permits" className="press inline-flex h-10 items-center rounded-lg bg-ink px-4 text-sm font-semibold text-white hover:bg-brand-deep">New permit</Link>
+        <h1 className="display text-[48px]">Chats</h1>
+        <Link href="/permits" className="press inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-deep">New permit</Link>
       </div>
 
       <form role="search" className="flex gap-2">
@@ -64,7 +64,7 @@ export default async function ChatsPage({ searchParams }: PageProps<"/chats">) {
                 </div>
                 <p className="mt-1 truncate text-sm text-ink-2">{lastLine((r.messages ?? []) as ChatMessage[])}</p>
               </Link>
-              {r.status === "ready" ? <Link href={`/plans/${r.id}`} className="shrink-0 text-sm font-semibold text-brand-deep underline-offset-2 hover:underline">Plan</Link> : null}
+              {r.status === "ready" ? <Link href={`/plans/${r.id}`} className="shrink-0 text-sm font-semibold text-ink underline hover:text-ink-2">Plan</Link> : null}
               {!paid.has(r.id) ? <DeleteChat id={r.id} title={r.title} /> : null}
             </li>
           ))}

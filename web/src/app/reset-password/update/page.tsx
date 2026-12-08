@@ -12,7 +12,7 @@ async function FormWithToken({ searchParams }: { searchParams: PageProps<"/reset
     return (
       <p className="text-ink-2">
         Open the reset link from your email to choose a new password.{" "}
-        <Link href="/reset-password" className="font-semibold text-brand-deep underline-offset-2 hover:underline">Send a new link</Link>
+        <Link href="/reset-password" className="font-semibold text-ink underline hover:text-ink-2">Send a new link</Link>
       </p>
     );
   }

@@ -32,11 +32,10 @@ export const PLANS: Plan[] = [
     permitsIncluded: 0,
     seats: 2,
     features: [
-      `$${PERMIT_PRICE} for each permit you download`,
       "Describe the job by voice or by typing",
       "Every fence and shed checked against the city's rules",
       "Site plan drawn to scale on the real lot",
-      "Free until you download the finished permit",
+      "Raleigh's shed application filled in",
     ],
   },
   {

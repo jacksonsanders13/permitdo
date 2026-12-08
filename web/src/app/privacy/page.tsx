@@ -62,7 +62,7 @@ export default function PrivacyPage() {
       <p>If we change this policy, we&apos;ll update the date at the top, and tell account holders by email about any significant change.</p>
 
       <h2>Contact</h2>
-      <p>{email ? <>Privacy questions or requests: <a href={`mailto:${email}`} className="text-brand-deep underline">{email}</a>.</> : "Privacy questions or requests: reply to any email from PermitDo."}</p>
+      <p>{email ? <>Privacy questions or requests: <a href={`mailto:${email}`} className="text-ink underline">{email}</a>.</> : "Privacy questions or requests: reply to any email from PermitDo."}</p>
     </LegalPage>
   );
 }

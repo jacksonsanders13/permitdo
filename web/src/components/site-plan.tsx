@@ -34,22 +34,22 @@ export function SitePlan({ model, className, bare = false }: { model: PlanModel;
   return (
     <svg viewBox={`0 0 ${w.toFixed(1)} ${h.toFixed(1)}`} className={className} role="img" aria-label="Site plan">
       {bare ? null : <rect x="0" y="0" width={w} height={h} fill="#ffffff" />}
-      <polygon points={pts(model.lot)} fill={bare ? "#fbf9f4" : "#f3f6f2"} stroke="#132033" strokeWidth={0.9} />
-      {model.house ? <polygon points={pts(model.house)} fill="#d7dce3" stroke="#4b5769" strokeWidth={0.5} /> : null}
+      <polygon points={pts(model.lot)} fill={bare ? "#e9efe4" : "#dfe7d8"} stroke="#16202c" strokeWidth={0.9} />
+      {model.house ? <polygon points={pts(model.house)} fill="#d7dce3" stroke="#475363" strokeWidth={0.5} /> : null}
       {model.others.map((o, i) => (
-        <polygon key={i} points={pts(o)} fill="#e6e9ee" stroke="#687385" strokeWidth={0.4} strokeDasharray="1.5 1" />
+        <polygon key={i} points={pts(o)} fill="#e6e9ee" stroke="#5d6876" strokeWidth={0.4} strokeDasharray="1.5 1" />
       ))}
       {model.house ? (
-        <text x={X(model.house.reduce((s, p) => s + p.x, 0) / model.house.length)} y={Y(model.house.reduce((s, p) => s + p.y, 0) / model.house.length)} fontSize={fs} textAnchor="middle" fill="#4b5769">
+        <text x={X(model.house.reduce((s, p) => s + p.x, 0) / model.house.length)} y={Y(model.house.reduce((s, p) => s + p.y, 0) / model.house.length)} fontSize={fs} textAnchor="middle" fill="#475363">
           House
         </text>
       ) : null}
       {model.fence
         ? model.fence.segments.map((g, i) => (
-            <line key={i} x1={X(g.a.x)} y1={Y(g.a.y)} x2={X(g.b.x)} y2={Y(g.b.y)} stroke={model.fence!.streetSegments.includes(i) ? "#a86a00" : "#5048e5"} strokeWidth={1.6} strokeDasharray="3 1.5" />
+            <line key={i} x1={X(g.a.x)} y1={Y(g.a.y)} x2={X(g.b.x)} y2={Y(g.b.y)} stroke={model.fence!.streetSegments.includes(i) ? "#a86a00" : "#d6006f"} strokeWidth={1.6} strokeDasharray="3 1.5" />
           ))
         : null}
-      {model.shed ? <polygon points={pts(model.shed.corners)} fill="#5048e5" fillOpacity={0.22} stroke="#5048e5" strokeWidth={0.9} /> : null}
+      {model.shed ? <polygon points={pts(model.shed.corners)} fill="#fbd5e8" stroke="#d6006f" strokeWidth={0.9} /> : null}
       {model.dims.map((d, i) => (
         <g key={i}>
           <line x1={X(d.a.x)} y1={Y(d.a.y)} x2={X(d.b.x)} y2={Y(d.b.y)} stroke="#b02f22" strokeWidth={0.4} strokeDasharray="1 0.8" />
@@ -66,19 +66,19 @@ export function SitePlan({ model, className, bare = false }: { model: PlanModel;
         const vertical = Math.abs(X(s.b.x) - X(s.a.x)) < Math.abs(Y(s.b.y) - Y(s.a.y));
         const off = vertical ? fs * 1.6 : fs * 0.9;
         return (
-          <text key={i} x={mx + ((mx - cx) / len) * off} y={my + ((my - cy) / len) * off + fs * 0.3} fontSize={fs * 0.85} textAnchor="middle" fill="#132033">
+          <text key={i} x={mx + ((mx - cx) / len) * off} y={my + ((my - cy) / len) * off + fs * 0.3} fontSize={fs * 0.85} textAnchor="middle" fill="#16202c">
             {s.label}
           </text>
         );
       })}
       {front ? (
-        <text x={(X(front.a.x) + X(front.b.x)) / 2} y={(Y(front.a.y) + Y(front.b.y)) / 2 + fs * 2.4} fontSize={fs} textAnchor="middle" fill="#132033" fontWeight={600}>
+        <text x={(X(front.a.x) + X(front.b.x)) / 2} y={(Y(front.a.y) + Y(front.b.y)) / 2 + fs * 2.4} fontSize={fs} textAnchor="middle" fill="#16202c" fontWeight={600}>
           {front.street ? titleCase(front.street) : "Street"}
         </text>
       ) : null}
       <g>
-        <line x1={nx} y1={ny} x2={nx + north.x * fs * 2.2} y2={ny + north.y * fs * 2.2} stroke="#132033" strokeWidth={0.8} />
-        <text x={nx + north.x * fs * 3} y={ny + north.y * fs * 3 + fs / 3} fontSize={fs} textAnchor="middle" fill="#132033">
+        <line x1={nx} y1={ny} x2={nx + north.x * fs * 2.2} y2={ny + north.y * fs * 2.2} stroke="#16202c" strokeWidth={0.8} />
+        <text x={nx + north.x * fs * 3} y={ny + north.y * fs * 3 + fs / 3} fontSize={fs} textAnchor="middle" fill="#16202c">
           N
         </text>
       </g>

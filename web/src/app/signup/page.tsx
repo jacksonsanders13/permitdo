@@ -19,16 +19,16 @@ async function SignUpWithParams({ searchParams }: { searchParams: PageProps<"/si
   return (
     <>
       {draft ? (
-        <p className="rounded-xl bg-brand-tint px-5 py-4 text-lg leading-snug font-semibold text-ink">Last step. Create your account and {draft.name} is set up.</p>
+        <p className="rounded-xl bg-sod-tint px-5 py-4 text-lg leading-snug font-semibold text-ink">Last step. Create your account and {draft.name} is set up.</p>
       ) : a ? (
-        <p className="rounded-xl bg-brand-tint px-4 py-3 text-sm text-ink">Your first permit: &quot;{a}&quot;. Create an account and PermitDo picks it up from there.</p>
+        <p className="rounded-xl bg-sod-tint px-4 py-3 text-sm text-ink">Your first permit: &quot;{a}&quot;. Create an account and PermitDo picks it up from there.</p>
       ) : null}
       <ProviderButtons next={after} />
       <OrDivider />
       <SignUpForm prompt={a} next={after} />
       <p className="border-t border-line pt-6 text-center text-sm text-ink-2">
         Already have an account?{" "}
-        <Link href={after ? `/login?next=${encodeURIComponent(after)}` : "/login"} className="font-semibold text-brand-deep underline-offset-2 hover:underline">Sign in</Link>
+        <Link href={after ? `/login?next=${encodeURIComponent(after)}` : "/login"} className="font-semibold text-ink underline hover:text-ink-2">Sign in</Link>
       </p>
     </>
   );
@@ -36,7 +36,7 @@ async function SignUpWithParams({ searchParams }: { searchParams: PageProps<"/si
 
 export default function SignUpPage({ searchParams }: PageProps<"/signup">) {
   return (
-    <AuthShell title="Create your account" lead="Tell it the job. Get the permit paperwork.">
+    <AuthShell title="Create your account" lead="Tell it the job, get the permit paperwork">
       <div className="flex flex-col gap-6">
         <Suspense fallback={<div className="h-[360px]" aria-hidden="true" />}>
           <SignUpWithParams searchParams={searchParams} />

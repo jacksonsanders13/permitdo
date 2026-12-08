@@ -1,26 +1,21 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Staked } from "@/components/lot";
 
 /**
- * The landing page's one box, like a prompt: describe the job. It goes to /start, which signs the
- * contractor up (or straight into the app if they're signed in) and sends it as their first message.
+ * The landing page's one box, staked out on the lot: describe the job. It goes to /start, which
+ * signs the contractor up (or straight into the app if they're signed in) and sends it as their
+ * first message.
  */
-export function StartForm({ id = "start-prompt" }: { id?: string }) {
+export function StartForm({ id = "start-prompt", animate = false }: { id?: string; animate?: boolean }) {
   const [text, setText] = useState("");
   const form = useRef<HTMLFormElement>(null);
-  const box = useRef<HTMLTextAreaElement>(null);
   return (
-    <div className="w-full max-w-2xl">
-      <form
-        ref={form}
-        action="/start"
-        method="post"
-        className="flex w-full items-end gap-2 rounded-xl border border-rule bg-surface p-2 shadow-[0_1px_2px_rgb(0_0_0_/_0.05)] transition-[border-color] focus-within:border-ink"
-      >
-        <label htmlFor={id} className="sr-only">Describe the job</label>
+    <Staked animate={animate} className="w-full">
+      <form ref={form} action="/start" method="post" className="flex flex-col gap-2 bg-surface p-2 shadow-[0_2px_8px_rgb(22_32_44_/_0.12)]">
+        <label htmlFor={id} className="sr-only">Describe the job and the address</label>
         <textarea
-          ref={box}
           id={id}
           name="prompt"
           value={text}
@@ -31,15 +26,15 @@ export function StartForm({ id = "start-prompt" }: { id?: string }) {
               form.current?.requestSubmit();
             }
           }}
-          rows={2}
+          rows={4}
           maxLength={500}
-          placeholder="The job and the address"
-          className="min-h-14 flex-1 resize-none bg-transparent px-3 py-3 text-[16px] text-ink outline-none! placeholder:text-ink-3"
+          placeholder="10 by 12 shed in the back left corner at 1518 Fayetteville St"
+          className="min-h-32 w-full sm:min-h-24 resize-none bg-transparent px-3 py-2.5 text-[17px] leading-snug text-ink outline-none! placeholder:text-ink-3"
         />
-        <button type="submit" className="press h-11 shrink-0 rounded-lg bg-ink px-5 text-[15px] font-semibold text-white transition-colors hover:bg-rail-active">
-          Start
+        <button type="submit" className="press font-display h-12 w-full rounded-lg bg-brand text-[22px] font-semibold text-white transition-colors hover:bg-brand-deep">
+          Check this job
         </button>
       </form>
-    </div>
+    </Staked>
   );
 }

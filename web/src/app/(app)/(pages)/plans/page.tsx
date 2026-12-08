@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PermitPhase } from "@/components/lot";
 import { SitePlan } from "@/components/site-plan";
 import { requireCompany } from "@/lib/company";
 import type { ChatMessage } from "@/lib/nc/engine";
@@ -31,46 +32,55 @@ export default async function PlansPage() {
   const finished = plans.filter((p) => p.status === "ready");
   const going = plans.filter((p) => p.status !== "ready");
 
+  const all = [...finished, ...going];
   return (
-    <div className="flex flex-col gap-10">
-      <h1 className="display text-[40px]">Plans</h1>
+    <div className="flex flex-col gap-8">
+      <h1 className="display text-[48px]">Plans</h1>
       {!plans.length ? (
         <div className="max-w-md">
           <p className="text-ink-2">Site plans show up here once PermitDo has drawn one for a permit.</p>
-          <Link href="/permits" className="mt-4 inline-flex h-10 items-center rounded-lg bg-ink px-4 text-sm font-semibold text-white hover:bg-brand-deep">Start a permit</Link>
+          <Link href="/permits" className="press mt-4 inline-flex h-11 items-center rounded-lg bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-deep">Start a permit</Link>
         </div>
-      ) : null}
-      {[
-        ["Finished", finished],
-        ["In progress", going],
-      ].map(([label, list]) =>
-        (list as typeof plans).length ? (
-          <section key={label as string} aria-label={label as string}>
-            <h2 className="display text-[22px]">{label as string}</h2>
-            <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {(list as typeof plans).map((p) => (
-                <li key={p.id} className="flex flex-col rounded-2xl bg-surface">
-                  <Link href={p.status === "ready" ? `/plans/${p.id}` : `/permits/${p.id}`} className="flex flex-1 flex-col rounded-2xl p-4 transition-colors hover:bg-paper">
-                    <div className="grid aspect-[4/3] place-items-center overflow-hidden rounded-xl bg-ground p-3">
-                      <SitePlan model={p.plan.model} className="h-full max-h-full w-auto max-w-full" />
-                    </div>
-                    <div className="mt-3 truncate font-semibold text-ink">{p.title}</div>
-                    <div className="text-sm text-ink-2">
-                      {p.status === "ready" ? (paid.has(p.id) ? "Bought" : "Complete") : "In progress"}, {when(p.updated_at)}
-                    </div>
-                  </Link>
-                  {p.status === "ready" ? (
-                    paid.has(p.id) ? (
-                      <a href={`/permits/${p.id}/pdf`} className="mx-4 mb-4 text-sm font-semibold text-brand-deep underline-offset-2 hover:underline">Download the package</a>
+      ) : (
+        // One board, fixed columns: the drawing, the job, where it stands, when, and what you can do.
+        <div className="bg-surface">
+          <div className="hidden grid-cols-[96px_minmax(0,1fr)_120px_120px_220px] gap-6 border-b border-line px-5 py-3 text-[13px] font-semibold text-ink-2 md:grid">
+            <span>Plan</span>
+            <span>Job</span>
+            <span>Status</span>
+            <span>Updated</span>
+            <span>Next</span>
+          </div>
+          <ul>
+            {all.map((p) => {
+              const ready = p.status === "ready";
+              const bought = paid.has(p.id);
+              const href = ready ? `/plans/${p.id}` : `/permits/${p.id}`;
+              return (
+                <li key={p.id} className="relative grid grid-cols-[72px_minmax(0,1fr)] items-center gap-x-4 gap-y-1 border-b border-line px-4 py-4 transition-colors last:border-b-0 hover:bg-ground md:grid-cols-[96px_minmax(0,1fr)_120px_120px_220px] md:gap-6 md:px-5">
+                  <div className="row-span-3 grid aspect-square place-items-center bg-ground p-1.5 md:row-span-1">
+                    <SitePlan model={p.plan.model} bare className="h-full max-h-full w-auto max-w-full" />
+                  </div>
+                  {/* the whole row opens the permit; the download link sits above it */}
+                  <Link href={href} className="min-w-0 truncate font-semibold text-ink after:absolute after:inset-0">{p.title}</Link>
+                  <PermitPhase status={p.status} paid={bought} />
+                  <span className="num text-sm text-ink-2">{when(p.updated_at)}</span>
+                  <span className="relative z-10 text-sm col-start-2 md:col-start-auto">
+                    {ready ? (
+                      bought ? (
+                        <a href={`/permits/${p.id}/pdf`} className="font-semibold text-ink underline hover:text-ink-2">Download the package</a>
+                      ) : (
+                        <Link href={`/plans/${p.id}`} className="font-semibold text-ink underline hover:text-ink-2">{pro ? "Download" : `Preview, or $${PERMIT_PRICE} to download`}</Link>
+                      )
                     ) : (
-                      <Link href={`/plans/${p.id}`} className="mx-4 mb-4 text-sm font-semibold text-brand-deep underline-offset-2 hover:underline">{pro ? "Download" : `Preview, or pay $${PERMIT_PRICE} to download`}</Link>
-                    )
-                  ) : null}
+                      <Link href={`/permits/${p.id}`} className="text-ink-2 hover:text-ink hover:underline">Finish the chat</Link>
+                    )}
+                  </span>
                 </li>
-              ))}
-            </ul>
-          </section>
-        ) : null,
+              );
+            })}
+          </ul>
+        </div>
       )}
     </div>
   );

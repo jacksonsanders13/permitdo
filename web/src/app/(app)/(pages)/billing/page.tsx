@@ -36,12 +36,12 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
 
   return (
     <div className="flex max-w-[820px] flex-col gap-6">
-      <h1 className="display text-[40px]">Billing</h1>
+      <h1 className="display text-[48px]">Billing</h1>
 
       <div className="-mt-3 flex flex-wrap items-center justify-between gap-4">
         <p className="max-w-2xl text-ink-2">
           {summary}{" "}
-          <Link href="/usage" className="font-semibold text-brand-deep underline-offset-2 hover:underline">See your usage</Link>
+          <Link href="/usage" className="font-semibold text-ink underline hover:text-ink-2">See your usage</Link>
         </p>
         {manage ? <ManageBillingButton /> : null}
       </div>

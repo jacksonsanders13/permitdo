@@ -26,7 +26,7 @@ export function CompanyForm({ signedIn }: { signedIn: boolean }) {
 
   return (
     <ActionForm action={completeOnboarding} className="flex flex-col gap-6">
-      <div className="h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1} aria-label="Setup progress">
+      <div className="h-1.5 overflow-hidden rounded-sm bg-line" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1} aria-label="Setup progress">
         <div className="h-full bg-brand transition-[width] duration-300" style={{ width: `${((step + 1) / total) * 100}%` }} />
       </div>
 

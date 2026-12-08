@@ -16,7 +16,8 @@ import type { RequestRow } from "./engine";
 const INK = rgb(0.075, 0.125, 0.2);
 const INK2 = rgb(0.29, 0.34, 0.41);
 const LINE = rgb(0.79, 0.82, 0.85);
-const BRAND = rgb(0.31, 0.28, 0.9);
+// survey-flag pink: the new work on the site plan, same as the app's drawing
+const BRAND = rgb(0.84, 0, 0.44);
 const FAIL = rgb(0.69, 0.18, 0.13);
 const PASS = rgb(0.04, 0.43, 0.28);
 const WARN = rgb(0.54, 0.34, 0);
@@ -160,7 +161,7 @@ function drawPlan(page: PDFPage, p: PlanModel, box: { x: number; y: number; w: n
     page.drawRectangle({ x: b.x, y: b.y, width: b.w, height: b.h, color: rgb(1, 1, 1), opacity: 0.9 });
     page.drawText(safe(s), { x, y, size, font: f, color });
   };
-  poly(p.lot, { fill: rgb(0.95, 0.97, 0.95), stroke: INK, width: 1.4 });
+  poly(p.lot, { fill: rgb(0.91, 0.94, 0.89), stroke: INK, width: 1.4 });
   if (p.house) poly(p.house, { fill: rgb(0.84, 0.86, 0.89), stroke: INK2, width: 0.6 });
   for (const o of p.others) poly(o, { fill: rgb(0.9, 0.91, 0.93), stroke: INK2, width: 0.5, dash: [2, 1.5] });
   // Lot middle on the page, used to put labels on the open side of what they name.

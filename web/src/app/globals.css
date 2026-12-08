@@ -1,22 +1,34 @@
 @import "tailwindcss";
 
-/* PermitDo tokens: see docs/design.md. Verdict colours are for check results only. */
+/*
+ * PermitDo tokens. The world is a lot staked out before a job: clean site ground, sod-green lot
+ * fields with ink lot lines, survey-flag pink for new work and the one action that matters on a
+ * screen, lath-wood stakes, asphalt for the street (and the app's rail). Solid colours only, no
+ * opacity tints. Verdict colours are for check results only.
+ */
 :root {
-  /* The app shares the landing's plan-sheet world: a warm off-white ground, ink for text and actions.
-     Indigo (#5048e5) is kept only for the new work drawn on a site plan (components/site-plan.tsx). */
-  --ground: #f5f3ee;
+  --ground: #f3f5f2;
   --surface: #ffffff;
-  --ink: #132033;
-  --ink-2: #4b5769;
-  --ink-3: #687385; /* muted: meta and captions only, ≥4.5:1 on white */
-  --line: #e6e1d7;
-  --line-strong: #d3ccbf;
-  --line-input: #958e81; /* ≥3:1 non-text contrast for input borders */
-  --brand: #132033; /* actions are ink */
-  --brand-deep: #2a3a52; /* hover, and ink links */
-  --brand-light: #d8d0c1; /* the mark and the active dot on the dark rail */
-  --brand-tint: #ede7db; /* notices: the landing's deeper paper */
-  --focus: #2f6fd0;
+  --ink: #16202c;
+  --ink-2: #475363;
+  --ink-3: #5d6876; /* muted: meta and captions only, ≥4.5:1 on white and ground */
+  --line: #e0e5dd;
+  --line-strong: #c8d0c4;
+  --line-input: #8a948a; /* ≥3:1 non-text contrast for input borders */
+  /* survey-flag pink: new work, string lines, the primary action. Text on it is white (5.1:1). */
+  --brand: #d6006f;
+  --brand-deep: #a8005a; /* hover on pink buttons, and the Ready phase word (7.5:1 on white); links are ink */
+  --brand-soft: #fbd5e8; /* text selection */
+  /* the lot */
+  --sod: #dfe7d8;
+  --sod-deep: #c3d2b8;
+  --sod-tint: #e9efe4; /* notices sit on a strip of sod */
+  --stake: #c9a46c;
+  --asphalt: #1f252c;
+  --asphalt-2: #2b333c;
+  --asphalt-3: #36404b;
+  --asphalt-ink: #c5ccd4; /* text on asphalt, 9:1 */
+  --focus: #d6006f;
   --pass: #0d8a5a;
   --pass-bg: #e7f4ee;
   --fail: #c93a2b;
@@ -27,19 +39,6 @@
   --pass-ink: #0a6e48;
   --fail-ink: #b02f22;
   --eng-ink: #8a5600;
-  --rail: #132033;
-  --night: #0b1422;
-  /* Landing page: a plan sheet. Warm drafting paper, ink linework, one ruled hairline. */
-  --paper: #f6f3ec;
-  --paper-deep: #ede7db;
-  --rule: #d8d0c1;
-  /* The hero photo's sky (sampled from its top row), so the sky can run up behind the headline. */
-  --sky: #338ce6;
-  --sky-ink: #e3eefa;
-  --sky-rule: #9cc4ef;
-  --rail-ink: #c3ccd8;
-  --rail-hover: #1e2c42;
-  --rail-active: #2a3a52;
   /* One easing curve for everything. */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -52,10 +51,18 @@
   --color-ink-3: var(--ink-3);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-line-input: var(--line-input);
   --color-brand: var(--brand);
   --color-brand-deep: var(--brand-deep);
-  --color-brand-light: var(--brand-light);
-  --color-brand-tint: var(--brand-tint);
+  --color-brand-soft: var(--brand-soft);
+  --color-sod: var(--sod);
+  --color-sod-deep: var(--sod-deep);
+  --color-sod-tint: var(--sod-tint);
+  --color-stake: var(--stake);
+  --color-asphalt: var(--asphalt);
+  --color-asphalt-2: var(--asphalt-2);
+  --color-asphalt-3: var(--asphalt-3);
+  --color-asphalt-ink: var(--asphalt-ink);
   --color-focus: var(--focus);
   --color-pass: var(--pass);
   --color-pass-bg: var(--pass-bg);
@@ -66,19 +73,14 @@
   --color-pass-ink: var(--pass-ink);
   --color-fail-ink: var(--fail-ink);
   --color-eng-ink: var(--eng-ink);
-  --color-line-input: var(--line-input);
-  --color-rail: var(--rail);
-  --color-night: var(--night);
-  --color-paper: var(--paper);
-  --color-paper-deep: var(--paper-deep);
-  --color-rule: var(--rule);
-  --color-sky: var(--sky);
-  --color-sky-ink: var(--sky-ink);
-  --color-sky-rule: var(--sky-rule);
-  --color-rail-ink: var(--rail-ink);
-  --color-rail-hover: var(--rail-hover);
-  --color-rail-active: var(--rail-active);
-  --font-sans: var(--font-instrument);
+  --font-sans: var(--font-public), system-ui, sans-serif;
+  --font-display: var(--font-barlow), var(--font-public), sans-serif;
+  /* Small, crisp corners: cut lumber and printed sheets, not squircles. */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
   /* Type scale: 40 / 22 / 18 / 15 / 13 / 12. text-sm is 13, so there are no 1px steps between 15, 14 and 13. */
   --text-sm: 0.8125rem;
   --text-sm--line-height: 1.25rem;
@@ -86,23 +88,33 @@
 
 html {
   background: var(--ground);
+  scrollbar-color: var(--line-strong) var(--ground);
 }
 
 body {
   background: var(--ground);
   color: var(--ink);
-  font-family: var(--font-instrument), system-ui, sans-serif;
+  font-family: var(--font-public), system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.5;
+  caret-color: var(--brand);
 }
 
-/* Condensed display setting: the one typographic flourish (plan-sheet title blocks).
-   No negative tracking below 40px; page titles add their own. */
+::selection {
+  background: var(--brand-soft);
+  color: var(--ink);
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+/* Every heading: the condensed face, hierarchy by size alone. No negative tracking. */
 .display {
-  font-stretch: 82%;
+  font-family: var(--font-barlow), var(--font-public), sans-serif;
   font-weight: 600;
   letter-spacing: 0;
-  line-height: 1.1;
+  line-height: 1.05;
 }
 
 .num {
@@ -120,6 +132,31 @@ body {
 }
 .press:active:not(:disabled) {
   transform: scale(0.97);
+}
+
+/* The landing's one moment: string lines pull taut between the stakes, then the flags drop on. */
+.string-line {
+  stroke-dasharray: var(--len);
+  stroke-dashoffset: 0;
+  animation: pull 900ms var(--ease) both;
+  animation-delay: var(--delay, 0ms);
+}
+.flag {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: drop 520ms var(--ease) both;
+  animation-delay: calc(var(--delay, 0ms) + 700ms);
+}
+@keyframes pull {
+  from {
+    stroke-dashoffset: var(--len);
+  }
+}
+@keyframes drop {
+  from {
+    transform: translateY(-10px) scaleY(0.4);
+    opacity: 0;
+  }
 }
 
 /* Side sheet (base-ui Dialog) */
@@ -143,5 +180,9 @@ body {
   .sheet-backdrop,
   .sheet-panel {
     transition: none;
+  }
+  .string-line,
+  .flag {
+    animation: none;
   }
 }

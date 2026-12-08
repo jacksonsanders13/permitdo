@@ -20,9 +20,7 @@ export function PlanCards({ action, current, className }: { action: (p: Plan) =>
       {PLANS.map((p) => (
         <div key={p.id} className="flex flex-col gap-5 rounded-2xl bg-surface p-6">
           <div>
-            <h3 className="text-lg font-semibold">
-              {p.name}
-            </h3>
+            <h3 className="display text-[28px]">{p.name}</h3>
             <p className="text-sm text-ink-2">{p.blurb}</p>
           </div>
           <div>

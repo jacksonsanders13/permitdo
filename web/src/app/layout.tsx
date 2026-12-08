@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
-import { Instrument_Sans } from "next/font/google";
+import { Barlow_Condensed, Public_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 import { siteUrl } from "@/lib/site";
 
-const instrument = Instrument_Sans({ variable: "--font-instrument", subsets: ["latin"], axes: ["wdth"] });
+// Public Sans for text (plain, civic, made for forms); Barlow Condensed for headings, like the
+// lettering on a job sign.
+const publicSans = Public_Sans({ variable: "--font-public", subsets: ["latin"] });
+const barlow = Barlow_Condensed({ variable: "--font-barlow", subsets: ["latin"], weight: ["500", "600"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -17,10 +20,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${instrument.variable} h-full antialiased`}>
+    <html lang="en" className={`${publicSans.variable} ${barlow.variable} h-full antialiased`}>
       <body className="min-h-full">
         {children}
-        <Toaster position="bottom-right" toastOptions={{ style: { fontFamily: "var(--font-instrument)" } }} />
+        <Toaster position="bottom-right" toastOptions={{ style: { fontFamily: "var(--font-public)" } }} />
       </body>
     </html>
   );

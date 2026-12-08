@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staked Lot sketch</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ground:#f4f6f3; --sod:#dfe7d8; --ink:#16202c; --ink2:#4a5666; --pink:#e4007c; --line:#c9cfc6; --white:#ffffff; }
+  * { box-sizing:border-box; margin:0; }
+  body { width:1440px; height:900px; background:var(--ground); color:var(--ink); font-family:"Public Sans",system-ui,sans-serif; overflow:hidden; position:relative; }
+  nav { position:absolute; top:0; left:0; right:0; height:72px; display:flex; align-items:center; justify-content:space-between; padding:0 56px; z-index:3; }
+  .logo { font-family:"Barlow Condensed"; font-weight:600; font-size:28px; }
+  .links { display:flex; gap:32px; font-size:16px; color:var(--ink2); }
+  .lot { position:absolute; left:0; top:0; width:1440px; height:900px; }
+  h1 { position:absolute; left:56px; top:120px; width:560px; font-family:"Barlow Condensed"; font-weight:600; font-size:96px; line-height:.92; z-index:2; }
+  .sub { position:absolute; left:56px; top:330px; width:470px; font-size:19px; line-height:1.5; color:var(--ink2); z-index:2; }
+  .staked { position:absolute; left:760px; top:250px; width:440px; height:300px; z-index:2; }
+  .staked textarea { position:absolute; inset:22px; width:calc(100% - 44px); height:calc(100% - 100px); border:0; background:var(--white); font:inherit; font-size:20px; padding:20px; resize:none; color:var(--ink); }
+  .staked button { position:absolute; left:22px; right:22px; bottom:22px; height:56px; border:0; background:var(--pink); color:#fff; font-family:"Barlow Condensed"; font-size:26px; font-weight:600; }
+  .street { position:absolute; left:0; right:0; bottom:0; height:96px; background:#2a3038; color:#fff; display:flex; align-items:center; padding-left:56px; font-family:"Barlow Condensed"; font-size:30px; letter-spacing:.02em; z-index:2; }
+  .note { position:absolute; left:56px; top:460px; font-size:15px; color:var(--ink2); z-index:2; }
+</style>
+</head>
+<body>
+  <svg class="lot" viewBox="0 0 1440 900" aria-hidden="true">
+    <!-- the lot, seen from above: sod field, house, lot lines -->
+    <polygon points="640,120 1390,96 1404,804 652,804" fill="var(--sod)" stroke="#16202c" stroke-width="3"/>
+    <rect x="860" y="600" width="330" height="170" fill="#c7ccd3" stroke="#4a5666" stroke-width="2"/>
+    <text x="1025" y="692" font-family="Public Sans" font-size="18" text-anchor="middle" fill="#4a5666">House</text>
+    <!-- mason line setbacks strung between stakes, flagged pink -->
+    <g stroke="#e4007c" stroke-width="2">
+      <line x1="740" y1="230" x2="1220" y2="230"/><line x1="740" y1="230" x2="740" y2="570"/>
+      <line x1="1220" y1="230" x2="1220" y2="570"/><line x1="740" y1="570" x2="1220" y2="570"/>
+    </g>
+    <g fill="#d9b98a" stroke="#16202c" stroke-width="2">
+      <rect x="733" y="223" width="14" height="14"/><rect x="1213" y="223" width="14" height="14"/>
+      <rect x="733" y="563" width="14" height="14"/><rect x="1213" y="563" width="14" height="14"/>
+    </g>
+    <g fill="#e4007c"><path d="M747 226 l26 -8 l-4 14 z"/><path d="M1227 226 l26 -8 l-4 14 z"/><path d="M747 566 l26 -8 l-4 14 z"/><path d="M1227 566 l26 -8 l-4 14 z"/></g>
+    <!-- distances to the lot lines -->
+    <g font-family="Barlow Condensed" font-size="24" fill="#16202c"><text x="690" y="400">5'</text><text x="980" y="170">5'</text></g>
+  </svg>
+  <nav><span class="logo">PermitDo</span><span class="links"><span>Pricing</span><span>Sign in</span></span></nav>
+  <h1>Stake out the job. Get the permit.</h1>
+  <p class="sub">Say the address and what you're building. PermitDo finds the lot, checks Raleigh's setbacks, draws the site plan to scale and fills in the city's application.</p>
+  <p class="note">Fences and sheds in Raleigh. Preview free, $39 to download.</p>
+  <div class="staked"><textarea placeholder="10 by 12 shed in the back left corner at 1518 Fayetteville St"></textarea><button>Check this job</button></div>
+  <div class="street">Fayetteville St</div>
+</body>
+</html>

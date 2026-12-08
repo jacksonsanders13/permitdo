@@ -70,7 +70,7 @@ export function ActionForm({
         </p>
       ) : null}
       {showMessage && state.ok && state.message ? (
-        <p role="status" className="col-span-full rounded-xl bg-brand-tint px-4 py-3 text-sm text-ink">
+        <p role="status" className="col-span-full rounded-xl bg-sod-tint px-4 py-3 text-sm text-ink">
           {state.message}
         </p>
       ) : null}

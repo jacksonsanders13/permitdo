@@ -21,7 +21,7 @@ async function SignInWithParams({ searchParams }: { searchParams: PageProps<"/lo
       <p className="border-t border-line pt-6 text-center text-sm text-ink-2">
         New to PermitDo?{" "}
         {/* New companies answer the setup questions first; invited staff go straight to an account. */}
-        <Link href={n ? `/signup?next=${encodeURIComponent(n)}` : "/onboarding"} className="font-semibold text-brand-deep underline-offset-2 hover:underline">Create an account</Link>
+        <Link href={n ? `/signup?next=${encodeURIComponent(n)}` : "/onboarding"} className="font-semibold text-ink underline hover:text-ink-2">Create an account</Link>
       </p>
     </>
   );

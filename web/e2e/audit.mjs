@@ -67,7 +67,7 @@ try {
   await page.getByRole("heading", { name: "Tell it the job, get the permit" }).waitFor();
   await shot("landing");
   await page.getByLabel("Describe the job").fill("10 by 12 shed in the back left corner at 1518 Fayetteville St");
-  await page.getByRole("button", { name: "Start" }).click();
+  await page.getByRole("button", { name: "Check this job" }).click();
   await page.waitForURL("**/onboarding", { timeout: 20000 });
   if (!(await page.getByText(/Your first permit/).count())) issues.push("onboarding doesn't show the carried prompt");
 
@@ -126,7 +126,7 @@ try {
   await say("make it 8 feet tall");
   await reply("8 ft tall; the limit");
   await say("looks good");
-  await reply("Your permit is complete");
+  await reply("Your permit is ready");
   const requestUrl = page.url();
   const requestId = requestUrl.split("/").pop();
   const locked = await page.request.get(`${BASE}/permits/${requestId}/pdf`);

@@ -17,7 +17,7 @@ export function PermitDownload({ id, paid, priceLabel, version, previewOpen = fa
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         {paid ? (
-          <a href={`/permits/${id}/pdf`} className="press inline-flex h-11 items-center rounded-lg bg-ink px-5 text-[15px] font-semibold text-white hover:bg-brand-deep">Download the permit package</a>
+          <a href={`/permits/${id}/pdf`} className="press inline-flex h-11 items-center rounded-lg bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-deep">Download the permit package</a>
         ) : (
           <>
             <Button
@@ -40,7 +40,7 @@ export function PermitDownload({ id, paid, priceLabel, version, previewOpen = fa
       </div>
       {msg ? <p role="alert" className="text-sm text-fail-ink">{msg}</p> : null}
       <details open={previewOpen}>
-        <summary className="cursor-pointer text-sm font-semibold text-brand-deep">{paid ? "See the pages" : "See the preview"}</summary>
+        <summary className="cursor-pointer text-sm font-semibold text-ink">{paid ? "See the pages" : "See the preview"}</summary>
         <div className="mt-3">
           <PreviewViewer src={`/permits/${id}/preview`} version={version} />
         </div>

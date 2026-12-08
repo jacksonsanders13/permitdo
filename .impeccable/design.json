@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T00:00:00Z",
+  "title": "Design System: PermitDo",
+  "extensions": {
+    "colorMeta": {
+      "brand": { "role": "primary", "displayName": "Survey-Flag Pink", "canonical": "#d6006f", "tonalRamp": ["oklch(15% 0.133 1)","oklch(26% 0.167 1)","oklch(38% 0.201 1)","oklch(49% 0.229 1)","oklch(61% 0.229 1)","oklch(72% 0.201 1)","oklch(84% 0.167 1)","oklch(95% 0.133 1)"] },
+      "brand-deep": { "role": "primary", "displayName": "Deep Flag Pink", "canonical": "#a8005a", "tonalRamp": ["oklch(15% 0.112 359)","oklch(26% 0.141 359)","oklch(38% 0.169 359)","oklch(49% 0.193 359)","oklch(61% 0.193 359)","oklch(72% 0.169 359)","oklch(84% 0.141 359)","oklch(95% 0.112 359)"] },
+      "brand-soft": { "role": "primary", "displayName": "Selection Pink", "canonical": "#fbd5e8", "tonalRamp": ["oklch(15% 0.028 346)","oklch(26% 0.036 346)","oklch(38% 0.043 346)","oklch(49% 0.049 346)","oklch(61% 0.049 346)","oklch(72% 0.043 346)","oklch(84% 0.036 346)","oklch(95% 0.028 346)"] },
+      "sod": { "role": "secondary", "displayName": "Sod", "canonical": "#dfe7d8", "tonalRamp": ["oklch(15% 0.013 130)","oklch(26% 0.016 130)","oklch(38% 0.019 130)","oklch(49% 0.022 130)","oklch(61% 0.022 130)","oklch(72% 0.019 130)","oklch(84% 0.016 130)","oklch(95% 0.013 130)"] },
+      "sod-deep": { "role": "secondary", "displayName": "Deep Sod", "canonical": "#c3d2b8", "tonalRamp": ["oklch(15% 0.023 132)","oklch(26% 0.028 132)","oklch(38% 0.034 132)","oklch(49% 0.039 132)","oklch(61% 0.039 132)","oklch(72% 0.034 132)","oklch(84% 0.028 132)","oklch(95% 0.023 132)"] },
+      "sod-tint": { "role": "secondary", "displayName": "Sod Strip", "canonical": "#e9efe4", "tonalRamp": ["oklch(15% 0.009 130)","oklch(26% 0.012 130)","oklch(38% 0.014 130)","oklch(49% 0.016 130)","oklch(61% 0.016 130)","oklch(72% 0.014 130)","oklch(84% 0.012 130)","oklch(95% 0.009 130)"] },
+      "stake": { "role": "tertiary", "displayName": "Lath Stake", "canonical": "#c9a46c", "tonalRamp": ["oklch(15% 0.049 77)","oklch(26% 0.062 77)","oklch(38% 0.075 77)","oklch(49% 0.085 77)","oklch(61% 0.085 77)","oklch(72% 0.075 77)","oklch(84% 0.062 77)","oklch(95% 0.049 77)"] },
+      "ground": { "role": "neutral", "displayName": "Site Ground", "canonical": "#f3f5f2", "tonalRamp": ["oklch(15% 0.003 135)","oklch(26% 0.003 135)","oklch(38% 0.004 135)","oklch(49% 0.004 135)","oklch(61% 0.004 135)","oklch(72% 0.004 135)","oklch(84% 0.003 135)","oklch(95% 0.003 135)"] },
+      "surface": { "role": "neutral", "displayName": "Sheet White", "canonical": "#ffffff", "tonalRamp": ["oklch(15% 0 0)","oklch(26% 0 0)","oklch(38% 0 0)","oklch(49% 0 0)","oklch(61% 0 0)","oklch(72% 0 0)","oklch(84% 0 0)","oklch(95% 0 0)"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#16202c", "tonalRamp": ["oklch(15% 0.016 253)","oklch(26% 0.020 253)","oklch(38% 0.024 253)","oklch(49% 0.027 253)","oklch(61% 0.027 253)","oklch(72% 0.024 253)","oklch(84% 0.020 253)","oklch(95% 0.016 253)"] },
+      "ink-2": { "role": "neutral", "displayName": "Ink 2", "canonical": "#475363", "tonalRamp": ["oklch(15% 0.018 256)","oklch(26% 0.022 256)","oklch(38% 0.027 256)","oklch(49% 0.031 256)","oklch(61% 0.031 256)","oklch(72% 0.027 256)","oklch(84% 0.022 256)","oklch(95% 0.018 256)"] },
+      "ink-3": { "role": "neutral", "displayName": "Ink 3", "canonical": "#5d6876", "tonalRamp": ["oklch(15% 0.015 255)","oklch(26% 0.019 255)","oklch(38% 0.023 255)","oklch(49% 0.026 255)","oklch(61% 0.026 255)","oklch(72% 0.023 255)","oklch(84% 0.019 255)","oklch(95% 0.015 255)"] },
+      "line": { "role": "neutral", "displayName": "Rule", "canonical": "#e0e5dd", "tonalRamp": ["oklch(15% 0.007 133)","oklch(26% 0.009 133)","oklch(38% 0.010 133)","oklch(49% 0.012 133)","oklch(61% 0.012 133)","oklch(72% 0.010 133)","oklch(84% 0.009 133)","oklch(95% 0.007 133)"] },
+      "line-strong": { "role": "neutral", "displayName": "Strong Rule", "canonical": "#c8d0c4", "tonalRamp": ["oklch(15% 0.011 135)","oklch(26% 0.014 135)","oklch(38% 0.016 135)","oklch(49% 0.019 135)","oklch(61% 0.019 135)","oklch(72% 0.016 135)","oklch(84% 0.014 135)","oklch(95% 0.011 135)"] },
+      "line-input": { "role": "neutral", "displayName": "Input Edge", "canonical": "#8a948a", "tonalRamp": ["oklch(15% 0.011 145)","oklch(26% 0.014 145)","oklch(38% 0.016 145)","oklch(49% 0.019 145)","oklch(61% 0.019 145)","oklch(72% 0.016 145)","oklch(84% 0.014 145)","oklch(95% 0.011 145)"] },
+      "asphalt": { "role": "neutral", "displayName": "Asphalt", "canonical": "#1f252c", "tonalRamp": ["oklch(15% 0.009 252)","oklch(26% 0.011 252)","oklch(38% 0.014 252)","oklch(49% 0.016 252)","oklch(61% 0.016 252)","oklch(72% 0.014 252)","oklch(84% 0.011 252)","oklch(95% 0.009 252)"] },
+      "asphalt-2": { "role": "neutral", "displayName": "Asphalt 2", "canonical": "#2b333c", "tonalRamp": ["oklch(15% 0.011 251)","oklch(26% 0.014 251)","oklch(38% 0.017 251)","oklch(49% 0.020 251)","oklch(61% 0.020 251)","oklch(72% 0.017 251)","oklch(84% 0.014 251)","oklch(95% 0.011 251)"] },
+      "asphalt-3": { "role": "neutral", "displayName": "Asphalt 3", "canonical": "#36404b", "tonalRamp": ["oklch(15% 0.013 251)","oklch(26% 0.017 251)","oklch(38% 0.020 251)","oklch(49% 0.023 251)","oklch(61% 0.023 251)","oklch(72% 0.020 251)","oklch(84% 0.017 251)","oklch(95% 0.013 251)"] },
+      "asphalt-ink": { "role": "neutral", "displayName": "Asphalt Text", "canonical": "#c5ccd4", "tonalRamp": ["oklch(15% 0.008 252)","oklch(26% 0.010 252)","oklch(38% 0.012 252)","oklch(49% 0.014 252)","oklch(61% 0.014 252)","oklch(72% 0.012 252)","oklch(84% 0.010 252)","oklch(95% 0.008 252)"] },
+      "pass": { "role": "verdict", "displayName": "Pass", "canonical": "#0d8a5a", "tonalRamp": ["oklch(15% 0.072 160)","oklch(26% 0.091 160)","oklch(38% 0.109 160)","oklch(49% 0.124 160)","oklch(61% 0.124 160)","oklch(72% 0.109 160)","oklch(84% 0.091 160)","oklch(95% 0.072 160)"] },
+      "pass-ink": { "role": "verdict", "displayName": "Pass Text", "canonical": "#0a6e48", "tonalRamp": ["oklch(15% 0.060 160)","oklch(26% 0.076 160)","oklch(38% 0.091 160)","oklch(49% 0.104 160)","oklch(61% 0.104 160)","oklch(72% 0.091 160)","oklch(84% 0.076 160)","oklch(95% 0.060 160)"] },
+      "pass-bg": { "role": "verdict", "displayName": "Pass Field", "canonical": "#e7f4ee", "tonalRamp": ["oklch(15% 0.009 167)","oklch(26% 0.012 167)","oklch(38% 0.014 167)","oklch(49% 0.016 167)","oklch(61% 0.016 167)","oklch(72% 0.014 167)","oklch(84% 0.012 167)","oklch(95% 0.009 167)"] },
+      "fail": { "role": "verdict", "displayName": "Fail", "canonical": "#c93a2b", "tonalRamp": ["oklch(15% 0.106 30)","oklch(26% 0.133 30)","oklch(38% 0.160 30)","oklch(49% 0.182 30)","oklch(61% 0.182 30)","oklch(72% 0.160 30)","oklch(84% 0.133 30)","oklch(95% 0.106 30)"] },
+      "fail-ink": { "role": "verdict", "displayName": "Fail Text", "canonical": "#b02f22", "tonalRamp": ["oklch(15% 0.097 30)","oklch(26% 0.122 30)","oklch(38% 0.147 30)","oklch(49% 0.168 30)","oklch(61% 0.168 30)","oklch(72% 0.147 30)","oklch(84% 0.122 30)","oklch(95% 0.097 30)"] },
+      "fail-bg": { "role": "verdict", "displayName": "Fail Field", "canonical": "#fbebe8", "tonalRamp": ["oklch(15% 0.010 30)","oklch(26% 0.013 30)","oklch(38% 0.016 30)","oklch(49% 0.018 30)","oklch(61% 0.018 30)","oklch(72% 0.016 30)","oklch(84% 0.013 30)","oklch(95% 0.010 30)"] },
+      "eng": { "role": "verdict", "displayName": "Engineer", "canonical": "#a86a00", "tonalRamp": ["oklch(15% 0.073 70)","oklch(26% 0.091 70)","oklch(38% 0.110 70)","oklch(49% 0.125 70)","oklch(61% 0.125 70)","oklch(72% 0.110 70)","oklch(84% 0.091 70)","oklch(95% 0.073 70)"] },
+      "eng-ink": { "role": "verdict", "displayName": "Engineer Text", "canonical": "#8a5600", "tonalRamp": ["oklch(15% 0.063 70)","oklch(26% 0.079 70)","oklch(38% 0.095 70)","oklch(49% 0.109 70)","oklch(61% 0.109 70)","oklch(72% 0.095 70)","oklch(84% 0.079 70)","oklch(95% 0.063 70)"] },
+      "eng-bg": { "role": "verdict", "displayName": "Engineer Field", "canonical": "#fcf2df", "tonalRamp": ["oklch(15% 0.016 84)","oklch(26% 0.020 84)","oklch(38% 0.024 84)","oklch(49% 0.027 84)","oklch(61% 0.027 84)","oklch(72% 0.024 84)","oklch(84% 0.020 84)","oklch(95% 0.016 84)"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The landing headline only; 56px on phone, 80px from 640px." },
+      "headline": { "displayName": "Headline", "purpose": "Landing section heads (40 to 64px) and each app page title (48px)." },
+      "title": { "displayName": "Title", "purpose": "Panel headers, sheet titles, figure captions, and the display-set pink action." },
+      "lead": { "displayName": "Lead", "purpose": "The paragraph under a headline, 17 to 18px, capped near 34rem." },
+      "body": { "displayName": "Body", "purpose": "All running text and controls." },
+      "label": { "displayName": "Label", "purpose": "Column heads, status and phase marks, field labels. Sentence case, never caps." },
+      "caption": { "displayName": "Caption", "purpose": "Field hints and code citations." }
+    },
+    "shadows": [
+      { "name": "staked-form", "value": "0 2px 8px rgb(22 32 44 / 0.12)", "purpose": "The white job box set on the lot inside the string." },
+      { "name": "printed-page", "value": "0 10px 30px rgb(22 32 44 / 0.14)", "purpose": "The real downloaded pages shown on the landing." },
+      { "name": "side-sheet", "value": "-12px 0 32px -12px rgb(15 26 42 / 0.25)", "purpose": "The right-hand sheet edge over its scrim." },
+      { "name": "focus-halo", "value": "0 0 0 3px var(--brand-soft)", "purpose": "Text fields on focus, with the border turning brand." }
+    ],
+    "motion": [
+      { "name": "ease", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "The one easing curve for every transition." },
+      { "name": "press", "value": "140ms; scale(0.97) on :active", "purpose": "Pressable feedback on buttons and rail controls." },
+      { "name": "control-transition", "value": "150ms", "purpose": "Field border and halo, rail link colour." },
+      { "name": "string-pull", "value": "900ms stroke-dashoffset", "purpose": "The landing's one moment: the string pulls taut between the stakes, once." },
+      { "name": "flag-drop", "value": "520ms translateY(-10px) scaleY(0.4) to rest, +700ms, staggered 120ms per corner", "purpose": "Flags drop onto the stakes after the string." },
+      { "name": "sheet", "value": "360ms translateX(100%) to 0; scrim 240ms opacity", "purpose": "Side sheet entrance and exit." },
+      { "name": "reduced-motion", "value": "all transitions and animations off", "purpose": "Shows finished states under prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "pointer-coarse", "value": "(pointer: coarse)" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one pink action on a screen.",
+      "html": "<button class=\"ds-btn-primary\">Start a permit</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: 4px; background: var(--brand, #d6006f); color: #fff; font: 600 13px/1.25rem 'Public Sans', system-ui, sans-serif; cursor: pointer; transition: transform 140ms cubic-bezier(0.22,1,0.36,1), background-color 140ms cubic-bezier(0.22,1,0.36,1); } .ds-btn-primary:hover { background: var(--brand-deep, #a8005a); } .ds-btn-primary:focus-visible { outline: 2px solid var(--focus, #d6006f); outline-offset: 2px; } .ds-btn-primary:active { transform: scale(0.97); }"
+    },
+    {
+      "name": "Display Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary-display",
+      "description": "The landing's pink action, set in the heading face.",
+      "html": "<button class=\"ds-btn-display\">Check this job</button>",
+      "css": ".ds-btn-display { height: 48px; padding: 0 24px; border: 0; border-radius: 4px; background: var(--brand, #d6006f); color: #fff; font: 600 22px/1 'Barlow Condensed', 'Public Sans', sans-serif; letter-spacing: 0; cursor: pointer; transition: transform 140ms cubic-bezier(0.22,1,0.36,1), background-color 140ms cubic-bezier(0.22,1,0.36,1); } .ds-btn-display:hover { background: var(--brand-deep, #a8005a); } .ds-btn-display:focus-visible { outline: 2px solid var(--focus, #d6006f); outline-offset: 2px; } .ds-btn-display:active { transform: scale(0.97); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "White with a strong-rule edge; the default for sheet triggers.",
+      "html": "<button class=\"ds-btn-secondary\">Edit</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border: 1px solid var(--line-strong, #c8d0c4); border-radius: 4px; background: var(--surface, #fff); color: var(--ink, #16202c); font: 600 13px/1.25rem 'Public Sans', system-ui, sans-serif; cursor: pointer; transition: transform 140ms cubic-bezier(0.22,1,0.36,1), background-color 140ms cubic-bezier(0.22,1,0.36,1); } .ds-btn-secondary:hover { background: var(--ground, #f3f5f2); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--focus, #d6006f); outline-offset: 2px; } .ds-btn-secondary:active { transform: scale(0.97); }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled field with an input-edge border and a pink focus halo.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Company name</span><input class=\"ds-input\" placeholder=\"Oak City Fence\" /><span class=\"ds-field-hint\">Shown on the application</span></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: 'Public Sans', system-ui, sans-serif; } .ds-field-label { font-size: 13px; font-weight: 500; color: var(--ink, #16202c); } .ds-field-hint { font-size: 12px; color: var(--ink-3, #5d6876); } .ds-input { height: 40px; padding: 0 12px; border: 1px solid var(--line-input, #8a948a); border-radius: 4px; background: var(--surface, #fff); color: var(--ink, #16202c); font-size: 15px; outline: none; transition: border-color 150ms, box-shadow 150ms; } .ds-input::placeholder { color: var(--ink-3, #5d6876); } .ds-input:focus { border-color: var(--focus, #d6006f); box-shadow: 0 0 0 3px var(--brand-soft, #fbd5e8); }"
+    },
+    {
+      "name": "Rail Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Asphalt rail; the current page carries a pink flag on a stake.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-rail-link is-active\" href=\"#\"><svg width=\"12\" height=\"14\" viewBox=\"0 0 12 14\" aria-hidden=\"true\"><rect x=\"0.5\" y=\"0.5\" width=\"1.6\" height=\"13\" fill=\"#c9a46c\"/><path d=\"M2.1 1h9l-2.4 2.8 2.4 2.8h-9z\" fill=\"#d6006f\"/></svg>Permits</a><a class=\"ds-rail-link\" href=\"#\"><svg width=\"12\" height=\"14\" aria-hidden=\"true\"></svg>Plans</a><a class=\"ds-rail-link\" href=\"#\"><svg width=\"12\" height=\"14\" aria-hidden=\"true\"></svg>Usage</a></nav>",
+      "css": ".ds-rail { display: flex; flex-direction: column; gap: 4px; width: 240px; padding: 24px 20px; background: var(--asphalt, #1f252c); } .ds-rail-link { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border-radius: 4px; color: var(--asphalt-ink, #c5ccd4); font: 500 15px/1 'Public Sans', system-ui, sans-serif; text-decoration: none; transition: background-color 150ms, color 150ms; } .ds-rail-link:hover { background: var(--asphalt-2, #2b333c); color: #fff; } .ds-rail-link.is-active { background: var(--asphalt-3, #36404b); color: #fff; } .ds-rail-link:focus-visible { outline: 2px solid var(--focus, #d6006f); outline-offset: 2px; }"
+    },
+    {
+      "name": "Status and Phase Marks",
+      "kind": "chip",
+      "refersTo": "label",
+      "description": "Words in the text: a dot or a drawn flag plus a label, never a pill.",
+      "html": "<div class=\"ds-marks\"><span class=\"ds-mark ds-pass\"><i></i>Pass</span><span class=\"ds-mark ds-fail\"><i></i>Fail</span><span class=\"ds-mark ds-ready\"><svg width=\"14\" height=\"16\" viewBox=\"0 0 14 16\" aria-hidden=\"true\"><rect x=\"1\" y=\"1\" width=\"2\" height=\"15\" fill=\"#c9a46c\"/><path d=\"M3 1.5h9l-2.5 3 2.5 3H3z\" fill=\"#d6006f\" stroke=\"#d6006f\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/></svg>Ready</span><span class=\"ds-mark ds-open\"><svg width=\"14\" height=\"16\" viewBox=\"0 0 14 16\" aria-hidden=\"true\"><rect x=\"1\" y=\"1\" width=\"2\" height=\"15\" fill=\"#c9a46c\"/><path d=\"M3 1.5h9l-2.5 3 2.5 3H3z\" fill=\"none\" stroke=\"#5d6876\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/></svg>In progress</span></div>",
+      "css": ".ds-marks { display: flex; flex-wrap: wrap; gap: 20px; font-family: 'Public Sans', system-ui, sans-serif; } .ds-mark { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; } .ds-mark i { width: 8px; height: 8px; border-radius: 50%; } .ds-pass { color: var(--pass-ink, #0a6e48); } .ds-pass i { background: var(--pass, #0d8a5a); } .ds-fail { color: var(--fail-ink, #b02f22); } .ds-fail i { background: var(--fail, #c93a2b); } .ds-ready { color: var(--brand-deep, #a8005a); } .ds-open { color: var(--ink-2, #475363); }"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "White on ground, 8px corners, no border, no shadow; 56px header.",
+      "html": "<section class=\"ds-panel\"><header class=\"ds-panel-head\"><h2>Usage</h2><a href=\"#\">See billing</a></header><p class=\"ds-panel-empty\">Nothing yet this month</p></section>",
+      "css": ".ds-panel { background: var(--surface, #fff); border-radius: 8px; font-family: 'Public Sans', system-ui, sans-serif; color: var(--ink, #16202c); } .ds-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 56px; padding: 0 20px; } .ds-panel-head h2 { margin: 0; font: 600 22px/1.05 'Barlow Condensed', 'Public Sans', sans-serif; letter-spacing: 0; } .ds-panel-head a { font-size: 13px; font-weight: 600; color: var(--ink, #16202c); text-decoration: underline; text-underline-offset: 3px; } .ds-panel-head a:hover { color: var(--ink-2, #475363); } .ds-panel-empty { margin: 0; padding: 4px 20px 32px; font-size: 13px; color: var(--ink-2, #475363); }"
+    },
+    {
+      "name": "Notice",
+      "kind": "card",
+      "refersTo": "notice",
+      "description": "Info on a strip of sod; errors on the fail field.",
+      "html": "<div class=\"ds-notice\">Raleigh reviews shed permits in about five business days</div><div class=\"ds-notice ds-notice-error\">That address isn't in Wake County's records</div>",
+      "css": ".ds-notice { padding: 12px 16px; border-radius: 6px; background: var(--sod-tint, #e9efe4); color: var(--ink, #16202c); font: 400 13px/1.25rem 'Public Sans', system-ui, sans-serif; } .ds-notice + .ds-notice { margin-top: 12px; } .ds-notice-error { background: var(--fail-bg, #fbebe8); color: var(--fail-ink, #b02f22); }"
+    },
+    {
+      "name": "Staked Box",
+      "kind": "custom",
+      "refersTo": "brand",
+      "description": "Signature: the job staked out with four flagged stakes and pink string line.",
+      "html": "<div class=\"ds-staked\"><svg class=\"ds-string\" aria-hidden=\"true\"><rect x=\"0\" y=\"0\" width=\"100%\" height=\"100%\" fill=\"none\" stroke=\"#d6006f\" stroke-width=\"2\"/></svg><span class=\"ds-stake ds-tl\"><svg width=\"12\" height=\"12\"><rect x=\"1\" y=\"1\" width=\"10\" height=\"10\" fill=\"#c9a46c\" stroke=\"#16202c\" stroke-width=\"1.5\"/></svg><svg class=\"ds-pennant\" width=\"22\" height=\"14\" viewBox=\"0 0 22 14\"><path d=\"M0 13 L0 1 L20 4 L14 7 L20 10 L0 13Z\" fill=\"#d6006f\"/></svg></span><span class=\"ds-stake ds-tr\"><svg width=\"12\" height=\"12\"><rect x=\"1\" y=\"1\" width=\"10\" height=\"10\" fill=\"#c9a46c\" stroke=\"#16202c\" stroke-width=\"1.5\"/></svg><svg class=\"ds-pennant\" width=\"22\" height=\"14\" viewBox=\"0 0 22 14\"><path d=\"M0 13 L0 1 L20 4 L14 7 L20 10 L0 13Z\" fill=\"#d6006f\"/></svg></span><span class=\"ds-stake ds-br\"><svg width=\"12\" height=\"12\"><rect x=\"1\" y=\"1\" width=\"10\" height=\"10\" fill=\"#c9a46c\" stroke=\"#16202c\" stroke-width=\"1.5\"/></svg><svg class=\"ds-pennant\" width=\"22\" height=\"14\" viewBox=\"0 0 22 14\"><path d=\"M0 13 L0 1 L20 4 L14 7 L20 10 L0 13Z\" fill=\"#d6006f\"/></svg></span><span class=\"ds-stake ds-bl\"><svg width=\"12\" height=\"12\"><rect x=\"1\" y=\"1\" width=\"10\" height=\"10\" fill=\"#c9a46c\" stroke=\"#16202c\" stroke-width=\"1.5\"/></svg><svg class=\"ds-pennant\" width=\"22\" height=\"14\" viewBox=\"0 0 22 14\"><path d=\"M0 13 L0 1 L20 4 L14 7 L20 10 L0 13Z\" fill=\"#d6006f\"/></svg></span><div class=\"ds-staked-inner\">10 by 12 shed in the back left corner</div></div>",
+      "css": ".ds-staked { position: relative; padding: 12px; background: var(--sod, #dfe7d8); width: 320px; } .ds-string { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); overflow: visible; pointer-events: none; } .ds-stake { position: absolute; width: 12px; height: 12px; } .ds-stake > svg:first-child { position: absolute; inset: 0; } .ds-pennant { position: absolute; bottom: 9px; left: 7px; } .ds-tl { left: 0; top: 0; } .ds-tr { right: 0; top: 0; } .ds-br { right: 0; bottom: 0; } .ds-bl { left: 0; bottom: 0; } .ds-staked-inner { position: relative; padding: 18px 20px; background: var(--surface, #fff); box-shadow: 0 2px 8px rgb(22 32 44 / 0.12); font: 400 17px/1.375 'Public Sans', system-ui, sans-serif; color: var(--ink, #16202c); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Staked Lot",
+    "overview": "Every screen is a piece of ground before the job starts. Clean site ground is the page; sod-green fields are the lot; ink lines bound it; lath stakes mark the corners; pink string line and survey flags show where the new work goes; asphalt is the street, the app rail and the footer. The contractor's own job is the thing staked out, so the one place a person types or acts sits inside the string, and everything else stays quiet ground around it.\n\nThe system is drawn, not iconified. Flags, stakes and string are small SVG drawings made from the palette's own materials, and status is told with a flag shape and a word, never with colour alone. Type is a job-sign condensed face for every heading over a plain civic text face made for forms. Hierarchy comes from size alone in that one heading face: no all-caps labels, no tracking tricks, no kickers above titles.\n\nDensity follows the mode. Persuade surfaces (landing, pricing) spend space on the lot drawing and the real downloaded pages. Operate surfaces (chat, Plans, permit detail, usage, billing, settings) inherit the same ground, rail and type with less expression: white panels on ground, ruled rows, one pink action per screen.",
+    "keyCharacteristics": [
+      "Solid colours only; no opacity tints, no gradients",
+      "Pink is a material, not a theme colour: flags, string line, new work on plans, and the single primary action",
+      "Barlow Condensed 600 for every heading, Public Sans for everything else, zero letter-spacing",
+      "Small crisp corners (2 to 8px), panels without borders",
+      "Status as a drawn flag or dot plus a word, sitting in the text, never in a pill",
+      "An asphalt rail on desktop that becomes a top band of tabs on phone"
+    ],
+    "rules": [
+      { "name": "The Flag Pink Rule", "body": "Pink marks only flags, string lines, new work on plans and the one primary action on a screen. If a second element on a screen is pink and is not a flag or a string, one of them is wrong.", "section": "colors" },
+      { "name": "The Ink Link Rule", "body": "Links are ink with an underline (3px offset), hovering to ink 2. Pink is never a link colour.", "section": "colors" },
+      { "name": "The Solid Ground Rule", "body": "Every colour is a solid token. No alpha tints for fills, no gradients. The only alpha in the system is in shadows and the sheet scrim.", "section": "colors" },
+      { "name": "The Verdict Only Rule", "body": "Green, red and amber mean a rule check came out that way. They are never decoration or brand.", "section": "colors" },
+      { "name": "The One Face Rule", "body": "Every heading is Barlow Condensed 600 at letter-spacing 0; no heading is all caps, tracked, or preceded by a small label line.", "section": "typography" },
+      { "name": "The Size Alone Rule", "body": "Hierarchy is made by size and the face switch, never by colour, caps or numbering.", "section": "typography" },
+      { "name": "The Paper Only Rule", "body": "Panels, rows and notices carry no shadow. Only a page, the staked form or a sheet lifts off the ground.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do put exactly one pink action on a screen, filled brand, hovering to brand-deep.",
+      "Do set every heading in Barlow Condensed 600 at letter-spacing 0, and make hierarchy with size.",
+      "Do tell status with a drawn flag or an 8px dot plus a word, so it never depends on colour alone.",
+      "Do keep links ink with an underline at a 3px offset.",
+      "Do use the one easing curve (cubic-bezier(0.22, 1, 0.36, 1)) for every transition, 140ms for presses, and switch all motion off under reduced motion.",
+      "Do give touch screens 44px targets.",
+      "Do keep panels white on ground with 8px corners, no border and no shadow."
+    ],
+    "donts": [
+      "Don't use pills or chips: no rounded-full fills, rings or boxes around a status word.",
+      "Don't put an eyebrow or kicker label above a heading.",
+      "Don't set meta, dates or labels in a monospace face.",
+      "Don't use negative letter-spacing anywhere.",
+      "Don't tint with opacity: every fill is a solid token.",
+      "Don't nest bordered boxes inside bordered boxes.",
+      "Don't use gradients.",
+      "Don't set labels in all caps.",
+      "Don't end a title or heading with a period.",
+      "Don't number sections decoratively.",
+      "Don't use squircles or large radii; nothing past 8px.",
+      "Don't over-detail diagrams: no leader lines naming every element on a plan or the lot.",
+      "Don't repeat the same claim in a heading, its paragraph and its button.",
+      "Don't use pink for links, hover states of non-primary controls, or decoration."
+    ]
+  }
+}

@@ -35,7 +35,7 @@ export function Sheet({
         {trigger}
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="sheet-backdrop fixed inset-0 z-40 bg-rail/35" />
+        <Dialog.Backdrop className="sheet-backdrop fixed inset-0 z-40 bg-[rgb(31_37_44_/_0.45)]" />
         <Dialog.Popup className="sheet-panel fixed inset-y-0 right-0 z-50 flex w-full max-w-[440px] flex-col border-l border-line bg-surface shadow-[-12px_0_32px_-12px_rgb(15_26_42_/_0.25)] outline-none">
           <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-5">
             <div className="min-w-0">

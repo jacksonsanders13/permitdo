@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recorded Plat sketch</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --sheet:#ffffff; --ink:#111418; --ink2:#50575f; --rule:#111418; --red:#c2281d; --ground:#e9ecee; }
+  * { box-sizing:border-box; margin:0; }
+  body { width:1440px; height:900px; background:var(--ground); color:var(--ink); font-family:"Archivo",system-ui,sans-serif; overflow:hidden; }
+  .sheet { position:absolute; left:40px; top:24px; right:40px; bottom:0; background:var(--sheet); border:2px solid var(--rule); }
+  nav { position:absolute; top:0; left:0; right:0; height:64px; border-bottom:2px solid var(--rule); display:flex; align-items:center; justify-content:space-between; padding:0 32px; }
+  .logo { font-weight:600; font-size:24px; }
+  .links { display:flex; gap:28px; font-size:16px; }
+  .plat { position:absolute; left:0; top:64px; width:880px; bottom:0; border-right:2px solid var(--rule); }
+  .block { position:absolute; left:880px; right:0; top:64px; bottom:0; }
+  .cell { border-bottom:2px solid var(--rule); padding:24px 32px; }
+  h1 { font-size:64px; line-height:1; font-weight:600; }
+  .label { font-size:14px; color:var(--ink2); margin-bottom:8px; }
+  textarea { width:100%; height:120px; border:2px solid var(--rule); font:inherit; font-size:19px; padding:14px; resize:none; }
+  button { margin-top:14px; width:100%; height:56px; background:var(--ink); color:#fff; border:0; font:inherit; font-size:19px; font-weight:600; }
+  p { font-size:17px; line-height:1.5; color:var(--ink2); }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <nav><span class="logo">PermitDo</span><span class="links"><span>Pricing</span><span>Sign in</span></span></nav>
+  <svg class="plat" viewBox="0 0 880 812" aria-hidden="true">
+    <polygon points="180,120 700,96 720,700 160,720" fill="none" stroke="#111418" stroke-width="3"/>
+    <rect x="330" y="470" width="260" height="150" fill="none" stroke="#111418" stroke-width="2"/>
+    <text x="460" y="552" font-family="Archivo" font-size="16" text-anchor="middle">Existing house</text>
+    <rect x="210" y="150" width="70" height="90" fill="none" stroke="#c2281d" stroke-width="3"/>
+    <g stroke="#c2281d" stroke-width="1.5" stroke-dasharray="5 4"><line x1="180" y1="190" x2="210" y2="190"/><line x1="245" y1="120" x2="245" y2="150"/></g>
+    <g font-family="Archivo" font-size="15" fill="#111418">
+      <text x="380" y="92">N 87°16'40" E 150.00'</text>
+      <text x="730" y="410" transform="rotate(90 730 410)">S 02°03'11" E 220.42'</text>
+      <text x="360" y="750">S 87°58'02" W 150.13'</text>
+      <text x="120" y="440" transform="rotate(-90 120 440)">N 01°55'49" W 221.06'</text>
+      <text x="170" y="185" fill="#c2281d">5.0'</text><text x="250" y="140" fill="#c2281d">5.0'</text>
+    </g>
+    <text x="440" y="800" font-family="Archivo" font-size="20" font-weight="600" text-anchor="middle">Fayetteville St</text>
+  </svg>
+  <div class="block">
+    <div class="cell"><h1>Tell it the job. Get the permit.</h1></div>
+    <div class="cell"><p>Say the address and what you're building. PermitDo finds the lot, checks Raleigh's rules, draws the site plan to scale and fills in the city's application.</p></div>
+    <div class="cell"><div class="label">Job and address</div><textarea placeholder="10 by 12 shed in the back left corner at 1518 Fayetteville St"></textarea><button>Check this job</button></div>
+    <div class="cell"><p>Fences and sheds, City of Raleigh. Preview free, $39 to download.</p></div>
+  </div>
+</div>
+</body>
+</html>
