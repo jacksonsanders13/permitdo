@@ -9,6 +9,16 @@ vi.mock("./ai", () => ({
 }));
 
 import { step, type RequestRow } from "./engine";
+import { parseAddress } from "./gis";
+
+describe("reading the address", () => {
+  it("doesn't take the size for the house number", () => {
+    expect(parseAddress("10 by 12 shed at 4605 Westminster Dr, 9 feet tall")).toMatchObject({ number: "4605", street: "WESTMINSTER DR" });
+    expect(parseAddress("I need a shed permit for 3000 Allenby Dr. Raleigh")).toMatchObject({ number: "3000", street: "ALLENBY DR" });
+    expect(parseAddress("1518 Fayetteville St")).toMatchObject({ number: "1518", street: "FAYETTEVILLE ST" });
+    expect(parseAddress("200 W Lane St")).toMatchObject({ number: "200" });
+  });
+});
 
 const empty = { street_number: null, street_name: null, street_type: null, permit_type: null, width_ft: null, length_ft: null, height_ft: null, fence_style: null, location: null, job_value_dollars: null, question: null };
 
@@ -34,6 +44,14 @@ describe("side questions mid-chat", () => {
     // the answer is built from the rule code's facts
     const facts: string[] = ai.answer.mock.calls[0][2];
     expect(facts.join("\n")).toContain("A shed of 150 sq ft or less");
+  });
+
+  it("doesn't take a spot asked about as the spot chosen", async () => {
+    ai.read.mockResolvedValue({ ...empty, question: "can I put it in the front yard?", location: "front yard" });
+    ai.answer.mockResolvedValue("No. A shed has to be at or behind the front wall of the house (Raleigh UDO Sec. 6.7.2).");
+    const r = await step(asking("location", { width: 8, depth: 10, height: 8 }), "can I put it in the front yard?", "typed");
+    expect(r.state.answers.location).toBeUndefined();
+    expect(r.messages.at(-1)!.text).toMatch(/^No\. A shed has to be .* Where on the lot/);
   });
 
   it("takes extra details said alongside the answer and skips those questions", async () => {

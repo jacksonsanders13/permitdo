@@ -83,6 +83,11 @@ function forType(a: Answers, type: PermitType | undefined): Answers {
   return a;
 }
 
+/** "Can I put it in the front yard?" asks about a spot; it doesn't choose one. */
+function statedOnly(a: Answers, text: string, ai: MessageRead | null): Answers {
+  return ai?.question || looksLikeQuestion(text) ? { ...a, location: undefined } : a;
+}
+
 /** More than a short answer: worth reading for everything it says. */
 const saysMore = (text: string) => text.trim().split(/\s+/).length >= 4;
 
@@ -135,13 +140,16 @@ export async function step(row: RequestRow, text: string, via: "said" | "typed")
       let addr = parseAddress(text);
       // The opening message often carries the whole job ("8 by 10 shed, 7 ft tall, back left corner"): read all of it.
       const ai = !addr || !s.type || saysMore(text) || looksLikeQuestion(text) ? await readMessageAI(r.company_id, text, { type: s.type }) : null;
-      if (!addr && ai?.street_number && ai.street_name) addr = parseAddress(`${ai.street_number} ${ai.street_name} ${ai.street_type ?? "st"}`);
+      // The AI reads addresses better than the pattern does ("10 by 12 shed at 4605 Westminster Dr" isn't "12 Shed At ..."), so its reading wins.
+      const aiAddr = ai?.street_number && ai.street_name ? parseAddress(`${ai.street_number} ${ai.street_name} ${ai.street_type ?? "st"}`) : null;
+      if (aiAddr) addr = aiAddr;
       if (!s.type && ai?.permit_type && ai.permit_type !== "other") s.type = ai.permit_type;
-      s.answers = mergeAnswers(s.answers, forType(mergeAnswers(s.type ? prefillFrom(text, s.type) : {}, aiAnswers(ai)), s.type));
+      const before = { ...s.answers };
+      s.answers = mergeAnswers(s.answers, forType(statedOnly(mergeAnswers(s.type ? prefillFrom(text, s.type) : {}, aiAnswers(ai)), text, ai), s.type));
       const answer = await answerFor(r, ai);
       if (answer) reply(say(answer));
       if (!addr) {
-        const known = s.type ? describeNew({}, s.answers, s.type) : null;
+        const known = s.type ? describeNew(before, s.answers, s.type) : null;
         reply(say(`${known ? `Got it: ${s.type === "shed" ? "a shed" : "a fence"}, ${known}. ` : ""}What's the address of the job? Like 1518 Fayetteville St.`));
         break;
       }
@@ -174,7 +182,7 @@ export async function step(row: RequestRow, text: string, via: "said" | "typed")
       r.title = `${t === "fence" ? "Fence" : "Shed"} at ${titleCase(r.address ?? "")}`;
       const before = { ...s.answers };
       const ai = saysMore(text) || looksLikeQuestion(text) ? await readMessageAI(r.company_id, text, { type: t }) : null;
-      s.answers = forType(mergeAnswers(s.answers, mergeAnswers(prefillFrom(text, t), aiAnswers(ai))), t);
+      s.answers = forType(mergeAnswers(s.answers, statedOnly(mergeAnswers(prefillFrom(text, t), aiAnswers(ai)), text, ai)), t);
       const got = describeNew(before, s.answers, t);
       const answer = await answerFor(r, ai);
       const lead = [answer, got ? `Got it: ${got}.` : null].filter(Boolean).join(" ");
@@ -194,7 +202,7 @@ export async function step(row: RequestRow, text: string, via: "said" | "typed")
       const ai = saysMore(text) || looksLikeQuestion(text) || !res.ok ? await readMessageAI(r.company_id, text, { type: s.type, asking: q.prompt }) : null;
       // A question back ("can it go closer to the fence?") isn't an answer, even if the simple reader would take it as one.
       if (ai?.question) res = { ok: false, reason: q.prompt };
-      const extra = forType(mergeAnswers(saysMore(text) && !ai?.question ? prefillFrom(text, s.type!) : {}, aiAnswers(ai)), s.type);
+      const extra = forType(statedOnly(mergeAnswers(saysMore(text) && !ai?.question ? prefillFrom(text, s.type!) : {}, aiAnswers(ai)), text, ai), s.type);
       // The asked question's own reader wins for its field; everything else said fills the rest.
       s.answers = res.ok ? mergeAnswers(extra, trial) : mergeAnswers(s.answers, extra);
       // "Where does it go" takes the whole reply as written; keep just the place (the AI's reading when there is one).

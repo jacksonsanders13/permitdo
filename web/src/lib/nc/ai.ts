@@ -38,7 +38,7 @@ export async function readMessageAI(companyId: string, text: string, ctx: { type
   try {
     const r = await aiClient().beta.messages.parse({
       model: MODEL,
-      max_tokens: 500,
+      max_tokens: 3000,
       system: [
         "A contractor in Wake County, North Carolina is describing a fence or shed job in a permit chat, often by voice, so words may run together. Pull out every detail the message actually says. Use null for anything not said; never guess or fill in typical values.",
         "- Address: house number, street name, street type (St, Rd, Dr). Don't invent one.",
@@ -49,11 +49,13 @@ export async function readMessageAI(companyId: string, text: string, ctx: { type
         "- location: where on the lot it goes, in the contractor's own words, short (\"back left corner\", \"30 feet from the back porch\", \"around the backyard\").",
         "- job_value_dollars: what the job costs or is worth.",
         "- question: if the contractor asks something they want to know (\"can it go closer to the fence?\", \"do I need a building permit?\", \"how far from the house does it have to be?\"), that question in their words. A request to change the plan (\"can you move it left 5 feet\", \"make it taller\") is not a question; use null.",
+        "Fill job details only from things the contractor states, not from a question they ask: in \"can I put it in the front yard?\" the location is null.",
         "Read a bare answer as the answer to the question just asked.",
       ].join("\n"),
       output_config: { format: betaZodOutputFormat(MessageSchema) },
       messages: [{ role: "user", content: `${context}\n\nMessage: ${text.slice(0, 1000)}`.trim() }],
     });
+    if (!r.parsed_output) console.warn("readMessageAI empty", { stop: r.stop_reason });
     return r.parsed_output ?? null;
   } catch (e) {
     console.warn("readMessageAI failed", e instanceof Error ? e.message : e);
@@ -75,7 +77,7 @@ export async function answerQuestionAI(companyId: string, question: string, fact
   try {
     const r = await aiClient().beta.messages.parse({
       model: MODEL,
-      max_tokens: 400,
+      max_tokens: 4000,
       system: [
         "You answer a contractor's question inside PermitDo, a permit chat for fences and sheds in Raleigh, NC.",
         "Use ONLY the facts below. Don't add rules, numbers, fees, timelines, phone numbers or advice that aren't in them. If the facts don't answer it, set covered to false and say plainly that PermitDo doesn't check that, and that the City of Raleigh's zoning staff can answer it.",
@@ -87,7 +89,9 @@ export async function answerQuestionAI(companyId: string, question: string, fact
       output_config: { format: betaZodOutputFormat(AnswerSchema) },
       messages: [{ role: "user", content: question.slice(0, 500) }],
     });
-    return r.parsed_output?.answer.trim() || null;
+    const answer = r.parsed_output?.answer.trim();
+    if (!answer) console.warn("answerQuestionAI empty", { stop: r.stop_reason, usage: r.usage?.output_tokens });
+    return answer || null;
   } catch (e) {
     console.warn("answerQuestionAI failed", e instanceof Error ? e.message : e);
     return null;
@@ -108,7 +112,7 @@ export async function readPlacementAI(companyId: string, text: string): Promise<
   try {
     const r = await aiClient().beta.messages.parse({
       model: MODEL,
-      max_tokens: 300,
+      max_tokens: 2000,
       system:
         "A contractor says where a shed goes on a house lot. Left and right are as seen standing in the street looking at the house. Turn it into fields: depth (back/middle/front of the lot), lateral (left/right/center), near_road (true if they want it close to a road), and any distances in feet from the rear, left or right lot lines that they actually said. Use null when not said; don't guess distances.",
       output_config: { format: betaZodOutputFormat(PlacementSchema) },

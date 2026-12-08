@@ -40,7 +40,8 @@ export interface ParsedAddress {
 
 /** Finds "123 Oak Street" in a sentence. Null when there's no house number and street. */
 export function parseAddress(text: string): ParsedAddress | null {
-  const m = /\b(\d{1,6})\s+((?:[a-z0-9'.-]+\s+){0,4}?)(street|st|road|rd|drive|dr|avenue|ave|av|lane|ln|court|ct|circle|cir|way|place|pl|boulevard|blvd|trail|trl|parkway|pkwy|terrace|ter|loop|run|ridge|rdg|path|cove|cv|point|pt|crossing|xing)\b\.?/i.exec(text);
+  // Street-name words are never a bare number or "at"/"on"/"for", so "10 by 12 shed at 4605 Westminster Dr" finds 4605.
+  const m = /\b(\d{1,6})\s+((?:(?!\d+\s)(?!(?:at|on|for|in|by|of)\s)[a-z0-9'.-]+\s+){0,4}?)(street|st|road|rd|drive|dr|avenue|ave|av|lane|ln|court|ct|circle|cir|way|place|pl|boulevard|blvd|trail|trl|parkway|pkwy|terrace|ter|loop|run|ridge|rdg|path|cove|cv|point|pt|crossing|xing)\b\.?/i.exec(text);
   if (!m) return null;
   const words = m[2].trim().split(/\s+/).filter(Boolean).map((w) => DIRS[w.toLowerCase()] ?? w.toUpperCase().replace(/[.']/g, ""));
   if (!words.length) return null;
