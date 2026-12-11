@@ -63,6 +63,15 @@ describe("side questions mid-chat", () => {
     expect(ai.answer).not.toHaveBeenCalled();
   });
 
+  it("doesn't read a change like 'make it 6 feet' as the job's price", async () => {
+    ai.read.mockResolvedValue(null);
+    const r = await step(asking("value", { width: 8, depth: 10, height: 8, location: "back left" }), "make it 6 feet", "typed");
+    expect(r.state.answers.valueCents).toBeUndefined();
+    expect(r.state.answers.height).toBe(6);
+    expect(r.state.ask).toBe("value");
+    expect(r.messages.at(-1)!.text).toMatch(/^Got it: 6 ft tall at the peak\. What's the job worth/);
+  });
+
   it("still works with no AI: short answers use the built-in reader", async () => {
     ai.read.mockResolvedValue(null);
     const r = await step(asking("height", { width: 8, depth: 10 }), "8 ft", "typed");

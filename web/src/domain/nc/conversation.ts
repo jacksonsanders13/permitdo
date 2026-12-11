@@ -242,7 +242,8 @@ export function prefillFrom(text: string, type: PermitType): Answers {
   }
   if (/\b(back|rear|backyard|front|left|right|corner|side|around)\b/.test(t) && /\b(in|on|along|around|near|at)\s+the\b/.test(t)) {
     const m = /\b((?:in|on|along|around|near|at)\s+the\b.*)$/.exec(text.trim());
-    if (m) a.location = m[1].slice(0, 300);
+    // "in the back left corner at 1017 Flanders St": the address isn't part of the spot.
+    if (m) a.location = m[1].replace(/[\s,]+(?:at|on|for)\s+\d+\s+[\s\S]*$/i, "").replace(/[\s,.]+$/, "").slice(0, 300);
   }
   const money = readMoney(text);
   if (money) a.valueCents = Math.round(money * 100);

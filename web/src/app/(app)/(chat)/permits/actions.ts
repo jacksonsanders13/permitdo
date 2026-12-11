@@ -80,9 +80,9 @@ export async function sendPermitMessage(raw: { requestId?: string | null; text: 
   if (next.status === "ready" && row.status !== "ready" && (next.permit_type === "shed" || next.permit_type === "fence")) {
     const gaps = companyGaps(await loadCompanyInfo(supabase, companyId));
     const settings = gaps.length
-      ? `The application needs your ${listWords(gaps)}. Add ${gaps.length > 1 ? "them" : "it"} in Settings (Company and Contractor license) before you download, and ${gaps.length > 1 ? "they're" : "it's"} filled in.\n\n`
+      ? `The package needs your ${listWords(gaps)}. Add ${gaps.length > 1 ? "them" : "it"} in Settings (Company and Contractor license) before you download, and ${gaps.length > 1 ? "they're" : "it's"} filled in.\n\n`
       : "";
-    const steps = fillByHand(next.permit_type).map((s) => `- ${s}`).join("\n");
+    const steps = fillByHand(next.permit_type, next.jurisdiction).map((s) => `- ${s}`).join("\n");
     next.messages = [
       ...next.messages,
       { id: randomUUID(), role: "assistant", at: new Date().toISOString(), text: `${settings}Before you file, you'll add a few things PermitDo can't know:\n${steps}` },

@@ -3,8 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { planModel } from "@/domain/nc/drawing";
 import { analyzeLot } from "@/domain/nc/lot";
 import { planFence } from "@/domain/nc/placement";
-import { checkShed, shedPermit } from "@/domain/nc/raleigh";
-import type { RequestRow } from "./engine";
+import { rulesOf, siteOf, type RequestRow } from "./engine";
 import type { PackageInput } from "./package";
 
 export async function loadRequest(supabase: SupabaseClient, id: string) {
@@ -35,26 +34,28 @@ export async function packageInput(supabase: SupabaseClient, row: RequestRow): P
   const companyInfo = await loadCompanyInfo(supabase, row.company_id);
   const lot = analyzeLot(row.lot);
   const a = row.state.answers;
+  const rules = rulesOf(row);
+  const site = siteOf(row);
   if (row.permit_type === "shed" && row.state.rect) {
     const spec = { width: a.width!, depth: a.depth!, height: a.height! };
-    const findings = checkShed(lot, row.state.rect, spec, row.parcel.heatedArea);
+    const findings = rules.checkShed(lot, row.state.rect, spec, site);
     return {
       row,
       plan: planModel(lot, { shed: { rect: row.state.rect, ...spec } }),
       findings,
-      summary: [shedPermit(spec).message],
+      summary: [rules.shedPermit(spec).message],
       company: companyInfo,
       spec: { type: "shed", ...spec, valueCents: a.valueCents },
     };
   }
   if (row.permit_type === "fence" && row.state.layout) {
-    const f = planFence(lot, row.state.layout, { height: a.height!, style: a.style! });
+    const f = planFence(lot, row.state.layout, { height: a.height!, style: a.style! }, rules, site);
     const styleLabel = a.style === "chain_link" ? "chain-link" : (a.style ?? "");
     return {
       row,
       plan: planModel(lot, { fence: { segments: f.segments, height: a.height!, styleLabel, length: f.length, streetSegments: f.streetSegments } }),
       findings: f.findings,
-      summary: [`About ${f.length} ft of fence, measured along the lot lines`, "Raleigh needs a zoning permit for a new fence"],
+      summary: [`About ${f.length} ft of fence, measured along the lot lines`, rules.fencePermit],
       company: companyInfo,
       spec: { type: "fence", height: a.height!, style: styleLabel, length: f.length, valueCents: a.valueCents },
     };

@@ -1,15 +1,22 @@
 import "server-only";
 import type { Pt, Ring } from "@/domain/nc/geometry";
+import { rulesFor, WAKE_JURISDICTIONS } from "@/domain/nc/jurisdictions";
 
 /**
  * Public GIS for Wake County, NC. No keys; all coordinates in NC State Plane feet (EPSG 2264).
  * - Parcels (lot lines, owner, lot size, which town governs): Wake County
  * - Street centerlines: Wake County
- * - Zoning for every Wake town, overlays, building outlines: City of Raleigh
+ * - Zoning: City of Raleigh's map in Raleigh; Wake County's per-town zoning layers everywhere else
+ * - Building outlines: City of Raleigh in Raleigh; FEMA's USA Structures elsewhere (it misses some
+ *   new houses; the rules then say the house wasn't found instead of guessing)
+ * - Overlays: Raleigh only
  * Generic User-Agent, short timeouts; nothing personal is sent.
  */
 const WAKE = "https://maps.wake.gov/arcgis/rest/services";
 const RAL = "https://maps.raleighnc.gov/arcgis/rest/services";
+const FEMA_STRUCTURES = "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/FeatureServer/0";
+/** Wake County Planning/Zoning map layer per town (one layer per jurisdiction). */
+const WAKE_ZONING_LAYER: Record<string, number> = { AP: 14, AN: 15, CA: 16, WC: 17, FV: 18, GA: 19, HS: 20, KN: 21, MO: 22, RA: 23, RO: 24, WF: 25, WE: 26, ZB: 27 };
 const UA = "Mozilla/5.0 (compatible; permit-checker/1.0)";
 
 async function get<T>(url: string): Promise<T> {
@@ -79,7 +86,7 @@ export async function findParcels(a: ParsedAddress): Promise<ParcelMatch[]> {
       pin: String(f.attributes.PIN_NUM ?? ""),
       address: String(f.attributes.SITE_ADDRESS ?? ""),
       // Some county records leave the city blank; the planning jurisdiction says whose rules apply.
-      city: String(f.attributes.CITY_DECODE ?? "").trim() || (JURISDICTIONS[String(f.attributes.PLANNING_JURISDICTION ?? "")] ?? "").toUpperCase(),
+      city: String(f.attributes.CITY_DECODE ?? "").trim() || (WAKE_JURISDICTIONS[String(f.attributes.PLANNING_JURISDICTION ?? "")] ?? "").toUpperCase(),
       jurisdiction: String(f.attributes.PLANNING_JURISDICTION ?? ""),
       owner: String(f.attributes.OWNER ?? ""),
       acres: Number(f.attributes.CALC_AREA ?? 0),
@@ -108,18 +115,27 @@ export async function streetsNear(r: Ring): Promise<{ name: string; path: Pt[] }
   return j.features.flatMap((f) => (f.geometry?.paths ?? []).map((p) => ({ name: String(f.attributes.LABELNAME ?? f.attributes.CARTONAME ?? ""), path: p.map(([x, y]) => ({ x, y })) })));
 }
 
-export async function buildingsNear(r: Ring): Promise<Ring[]> {
-  const j = await get<{ features: Feature<unknown>[] }>(q(`${RAL}/Energov/Energov/MapServer/5`, { ...envelope(r, 10), outFields: "OBJECTID", returnGeometry: true }));
+/** Building outlines on and around the lot: Raleigh's map in Raleigh, FEMA's elsewhere. */
+export async function buildingsNear(r: Ring, jurisdiction = "RA"): Promise<Ring[]> {
+  const url = jurisdiction === "RA" ? `${RAL}/Energov/Energov/MapServer/5` : FEMA_STRUCTURES;
+  const j = await get<{ features: Feature<unknown>[] }>(q(url, { ...envelope(r, 10), outFields: "OBJECTID", returnGeometry: true }));
   return j.features.filter((f) => f.geometry?.rings?.length).map((f) => toRing(f.geometry!.rings![0]));
 }
 
-/** Zoning district at a point (Raleigh's zoning service covers every Wake town). */
-export async function zoningAt(p: Pt, layer = 0): Promise<{ code: string; name: string } | null> {
-  const j = await get<{ features: Feature<{ ZONING?: string; ZONE_TYPE?: string; ZONE_TYPE_DECODE?: string }>[] }>(
-    q(`${RAL}/Planning/Zoning/MapServer/${layer}`, { ...point(p), outFields: "ZONING,ZONE_TYPE,ZONE_TYPE_DECODE", returnGeometry: false }),
-  );
-  const a = j.features[0]?.attributes;
-  return a ? { code: String(a.ZONING ?? a.ZONE_TYPE ?? ""), name: String(a.ZONE_TYPE_DECODE ?? a.ZONING ?? "") } : null;
+/** Zoning district at a point: Raleigh's own map in Raleigh, Wake County's layer for the town elsewhere. */
+export async function zoningAt(p: Pt, jurisdiction = "RA"): Promise<{ code: string; name: string } | null> {
+  if (jurisdiction === "RA") {
+    const j = await get<{ features: Feature<{ ZONING?: string; ZONE_TYPE?: string; ZONE_TYPE_DECODE?: string }>[] }>(
+      q(`${RAL}/Planning/Zoning/MapServer/0`, { ...point(p), outFields: "ZONING,ZONE_TYPE,ZONE_TYPE_DECODE", returnGeometry: false }),
+    );
+    const a = j.features[0]?.attributes;
+    return a ? { code: String(a.ZONING ?? a.ZONE_TYPE ?? ""), name: String(a.ZONE_TYPE_DECODE ?? a.ZONING ?? "") } : null;
+  }
+  const layer = WAKE_ZONING_LAYER[jurisdiction];
+  if (layer === undefined) return null;
+  const j = await get<{ features: Feature<{ CLASS?: string }>[] }>(q(`${WAKE}/Planning/Zoning/MapServer/${layer}`, { ...point(p), outFields: "CLASS", returnGeometry: false }));
+  const code = String(j.features[0]?.attributes.CLASS ?? "").trim();
+  return code ? { code, name: code } : null;
 }
 
 /** Raleigh overlay districts that change what's allowed or add a review. */
@@ -132,7 +148,8 @@ const OVERLAYS: { layer: number; name: string; note: string }[] = [
   { layer: 4, name: "Swift Creek Watershed Protection Overlay District", note: "Impervious-surface limits apply; a shed adds impervious area" },
 ];
 
-export async function overlaysAt(p: Pt): Promise<{ name: string; note: string }[]> {
+export async function overlaysAt(p: Pt, jurisdiction = "RA"): Promise<{ name: string; note: string }[]> {
+  if (jurisdiction !== "RA") return [];
   const hits = await Promise.all(
     OVERLAYS.map(async (o) => {
       try {
@@ -146,6 +163,5 @@ export async function overlaysAt(p: Pt): Promise<{ name: string; note: string }[
   return hits.filter((h): h is { name: string; note: string } => !!h);
 }
 
-/** Wake planning jurisdiction codes → names, for the towns PermitDo knows. */
-export const JURISDICTIONS: Record<string, string> = { RA: "Raleigh" };
-export const supportedJurisdiction = (code: string) => code in JURISDICTIONS;
+/** True when PermitDo has rules for this Wake planning jurisdiction. */
+export const supportedJurisdiction = (code: string) => !!rulesFor(code);

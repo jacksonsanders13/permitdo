@@ -13,8 +13,8 @@ import { siteUrl } from "@/lib/site";
  * Every claim on this page is something the product does today.
  */
 export const metadata = {
-  title: { absolute: "PermitDo: fence and shed permits for Raleigh contractors" },
-  description: "Say the address and what you're building. PermitDo checks the lot against Raleigh's rules, draws the site plan to scale and fills in the permit application. For fence and shed contractors in Raleigh, NC.",
+  title: { absolute: "PermitDo: fence and shed permits for Raleigh and Garner contractors" },
+  description: "Say the address and what you're building. PermitDo checks the lot against the town's rules, draws the site plan to scale and fills in the permit application where the town has one. For fence and shed contractors in Raleigh and Garner, NC.",
   alternates: { canonical: "/" },
   openGraph: { title: "PermitDo: tell it the job, get the permit", url: "/" },
 };
@@ -31,8 +31,11 @@ const STRUCTURED_DATA = {
       url: siteUrl(),
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
-      description: "Permit paperwork for fence and shed contractors in Raleigh, North Carolina: the site plan, the rules checked and the city's application filled in.",
-      areaServed: { "@type": "City", name: "Raleigh, North Carolina" },
+      description: "Permit paperwork for fence and shed contractors in Raleigh and Garner, North Carolina: the site plan, the rules checked and, in Raleigh, the city's application filled in.",
+      areaServed: [
+        { "@type": "City", name: "Raleigh, North Carolina" },
+        { "@type": "City", name: "Garner, North Carolina" },
+      ],
       offers: [
         { "@type": "Offer", name: "Pay as you go", price: String(PERMIT_PRICE), priceCurrency: "USD" },
         { "@type": "Offer", name: "Contractor Pro", price: String(PLANS.find((p) => p.id === "contractor_pro")?.priceMonthly ?? ""), priceCurrency: "USD" },
@@ -49,7 +52,7 @@ const PAGES = [
     h: 1082,
     alt: "Site plan page: an 80 by 150 foot lot on Sample St with the house and a new 10 by 12 shed in the back left corner, 5 feet off both lot lines, with a title block listing owner, zoning, lot area and contractor",
     title: "The site plan, to scale",
-    body: "Lot lines, the house and other buildings come from Wake County and City of Raleigh records. You only give the address",
+    body: "Lot lines, the house and other buildings come from Wake County, City of Raleigh and FEMA records. You only give the address",
   },
   {
     src: "/landing/rules.webp",
@@ -57,7 +60,7 @@ const PAGES = [
     h: 1294,
     alt: "Permit summary page listing each rule checked, like side and rear setbacks and floor area, with the section of the Raleigh code it comes from, then how to file",
     title: "Every rule it checked",
-    body: "Setbacks, size limits, fence heights and historic districts, each with the section of Raleigh's code it comes from",
+    body: "Setbacks, size limits, fence heights and historic districts, each with the section of the town's code it comes from",
   },
   {
     src: "/landing/application.webp",
@@ -102,10 +105,10 @@ export default function LandingPage() {
             <div className="flex flex-col lg:pt-16">
               <h1 id="hero-title" className="display text-[56px] leading-[0.95] text-balance sm:text-[80px]">Tell it the job, get the permit</h1>
               <p className="mt-6 max-w-[34rem] text-[18px] leading-relaxed text-pretty text-ink-2">
-                Say the address and what you&apos;re building. PermitDo finds the lot in Wake County&apos;s records, checks Raleigh&apos;s setbacks, draws the site plan to scale and fills in the city&apos;s application.
+                Say the address and what you&apos;re building. PermitDo finds the lot in Wake County&apos;s records, checks the town&apos;s setbacks, draws the site plan to scale and, in Raleigh, fills in the city&apos;s application.
               </p>
               <p className="mt-6 text-[15px] text-ink">
-                Fences and sheds in Raleigh. The preview is free; <span className="font-semibold">${PERMIT_PRICE}</span> when you download.
+                Fences and sheds in Raleigh and Garner. The preview is free; <span className="font-semibold">${PERMIT_PRICE}</span> when you download.
               </p>
             </div>
 
@@ -169,7 +172,7 @@ export default function LandingPage() {
       <section className="bg-sod" aria-labelledby="check-title">
         <div className="mx-auto grid max-w-[1280px] gap-10 px-4 py-20 sm:px-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16">
           <div>
-            <h2 id="check-title" className="display text-[40px] text-balance sm:text-[52px]">Checked against Raleigh&apos;s code</h2>
+            <h2 id="check-title" className="display text-[40px] text-balance sm:text-[52px]">Checked against the town&apos;s code</h2>
             <p className="mt-3 max-w-md text-[17px] text-ink-2">The sample shed above: 10 by 12, in the back left corner of an 80 by 150 ft lot zoned R-6</p>
           </div>
           <div>

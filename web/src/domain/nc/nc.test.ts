@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyzeLot, type LotInput } from "./lot";
 import { nudge, placeShed, planFence, readFenceLayout, readPlacement } from "./placement";
-import { checkFence, shedPermit, shedTable } from "./raleigh";
+import { checkFence, shedPermit, shedTable, RALEIGH } from "./raleigh";
 
 /**
  * A plain 80 x 150 ft lot (12,000 sq ft) facing Oak St along its south edge, with a 40 x 50 ft house
@@ -65,7 +65,7 @@ describe("placing a shed", () => {
   const shed = { width: 10, depth: 12, height: 10 };
 
   it("puts 'back left' in the back left corner, at the legal setbacks", () => {
-    const p = placeShed(lot, shed, readPlacement("back left corner of the yard"), 1800);
+    const p = placeShed(lot, shed, readPlacement("back left corner of the yard"), RALEIGH, { zoning: null, heatedArea: 1800 });
     expect(p.rect).not.toBeNull();
     expect(p.findings.every((f) => f.level !== "fail")).toBe(true);
     expect(Math.round(p.gaps!.rear)).toBe(5);
@@ -73,23 +73,23 @@ describe("placing a shed", () => {
   });
 
   it("never puts it in front of the house, even when asked for the front", () => {
-    const p = placeShed(lot, shed, readPlacement("in the front yard"), 1800);
+    const p = placeShed(lot, shed, readPlacement("in the front yard"), RALEIGH, { zoning: null, heatedArea: 1800 });
     expect(p.rect!.v0).toBeGreaterThanOrEqual(25);
     expect(p.movedBy).toBeGreaterThan(0);
   });
 
   it("keeps 6 ft from the house", () => {
-    const p = placeShed(lot, shed, { depth: "front", lateral: "center" }, 1800);
+    const p = placeShed(lot, shed, { depth: "front", lateral: "center" }, RALEIGH, { zoning: null, heatedArea: 1800 });
     expect(p.findings.find((f) => f.message.includes("nearest building"))?.ok).toBe(true);
   });
 
   it("honors an exact distance from the back", () => {
-    const p = placeShed(lot, shed, readPlacement("back right, 20 feet from the back line"), 1800);
+    const p = placeShed(lot, shed, readPlacement("back right, 20 feet from the back line"), RALEIGH, { zoning: null, heatedArea: 1800 });
     expect(Math.round(p.gaps!.rear)).toBe(20);
   });
 
   it("says when nothing fits", () => {
-    const p = placeShed(lot, { width: 70, depth: 70, height: 10 }, { depth: "back" }, 1800);
+    const p = placeShed(lot, { width: 70, depth: 70, height: 10 }, { depth: "back" }, RALEIGH, { zoning: null, heatedArea: 1800 });
     expect(p.rect).toBeNull();
   });
 
@@ -103,23 +103,23 @@ describe("fences", () => {
   const lot = analyzeLot(lotInput());
   it("lays a backyard fence along the back and sides to the house, and measures it", () => {
     expect(readFenceLayout("a privacy fence around the backyard")).toBe("backyard");
-    const f = planFence(lot, "backyard", { height: 6, style: "privacy" });
+    const f = planFence(lot, "backyard", { height: 6, style: "privacy" }, RALEIGH, { zoning: null, heatedArea: null });
     // rear 80 + two sides from the house's back wall (75 ft) to the rear (75 each) + returns 20 + 20
     expect(f.length).toBe(80 + 75 + 75 + 20 + 20);
     expect(f.findings.every((x) => x.level !== "fail")).toBe(true);
     expect(f.streetSegments).toEqual([]);
   });
   it("applies street setback limits to a fence along the front", () => {
-    const front = planFence(lot, "perimeter", { height: 6, style: "privacy" });
+    const front = planFence(lot, "perimeter", { height: 6, style: "privacy" }, RALEIGH, { zoning: null, heatedArea: null });
     expect(front.streetSegments.length).toBeGreaterThan(0);
     expect(front.findings.some((x) => x.level === "fail" && x.cite.includes("7.2.8.8"))).toBe(true);
-    const picket = planFence(lot, "perimeter", { height: 4, style: "picket" });
+    const picket = planFence(lot, "perimeter", { height: 4, style: "picket" }, RALEIGH, { zoning: null, heatedArea: null });
     expect(picket.findings.every((x) => x.level !== "fail")).toBe(true);
   });
   it("bans chain link in a street setback and caps everything at 8 ft", () => {
     const segs = [{ a: { x: -40, y: 1 }, b: { x: 40, y: 1 } }];
     expect(checkFence(lot, segs, { height: 4, style: "chain_link" }).findings.some((x) => x.cite.includes("7.2.8.6"))).toBe(true);
-    const tall = planFence(lot, "rear", { height: 9, style: "privacy" });
+    const tall = planFence(lot, "rear", { height: 9, style: "privacy" }, RALEIGH, { zoning: null, heatedArea: null });
     expect(tall.findings.some((x) => x.level === "fail" && x.cite.includes("7.2.8.9"))).toBe(true);
   });
 });

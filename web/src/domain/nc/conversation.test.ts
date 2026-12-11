@@ -59,6 +59,10 @@ describe("reading the job", () => {
     expect(prefillFrom("10x12 shed in the back, about $3,500", "shed").valueCents).toBe(350000);
     expect(prefillFrom("6 ft privacy fence, 4k job", "fence").valueCents).toBe(400000);
   });
+  it("doesn't take the address as part of the spot", () => {
+    expect(prefillFrom("I need a 10 by 12 shed, 10 feet tall, in the back left corner at 1017 Flanders St", "shed").location).toBe("in the back left corner");
+    expect(prefillFrom("6 ft privacy fence around the backyard at 12 Oak St.", "fence").location).toBe("around the backyard");
+  });
   it("pulls a price out of a location answer", () => {
     const said = "About 10 yards away from their back porch, job is around 2500";
     expect(readMoney(said)).toBe(2500);

@@ -79,8 +79,8 @@ export async function answerQuestionAI(companyId: string, question: string, fact
       model: MODEL,
       max_tokens: 4000,
       system: [
-        "You answer a contractor's question inside PermitDo, a permit chat for fences and sheds in Raleigh, NC.",
-        "Use ONLY the facts below. Don't add rules, numbers, fees, timelines, phone numbers or advice that aren't in them. If the facts don't answer it, set covered to false and say plainly that PermitDo doesn't check that, and that the City of Raleigh's zoning staff can answer it.",
+        "You answer a contractor's question inside PermitDo, a permit chat for fences and sheds in Wake County, NC. Each job is under one town's rules; the facts say which.",
+        "Use ONLY the facts below. Don't add rules, numbers, fees, timelines, phone numbers or advice that aren't in them, and don't apply one town's rules to another. If the facts don't answer it, set covered to false and say plainly that PermitDo doesn't check that, and that the town's zoning staff can answer it.",
         "Write one to three short plain sentences, like a knowledgeable coworker. Give the number and the UDO section when there is one. No markdown, no lists, no greeting, no exclamation marks.",
         "",
         "FACTS:",

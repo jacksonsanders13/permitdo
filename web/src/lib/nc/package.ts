@@ -3,15 +3,17 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { degrees, PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
 import type { PlanModel } from "@/domain/nc/drawing";
-import type { Finding } from "@/domain/nc/raleigh";
+import type { Finding } from "@/domain/nc/jurisdiction";
+import { rulesFor } from "@/domain/nc/jurisdictions";
+import { RALEIGH } from "@/domain/nc/raleigh";
 import { fillPdf } from "@/lib/forms/fill";
 import type { RequestRow } from "./engine";
 
 /**
  * The permit package for one request: a site plan drawn to scale on the lot from Wake County GIS, a
- * summary with every rule checked (and its UDO section), how to file in Raleigh, and for sheds the
- * city's own Residential Permit Application filled in. `preview` is the whole package, with the form
- * flattened and "PREVIEW - NOT FOR FILING" across every page.
+ * summary with every rule checked (and its ordinance section), how to file in that town, and, where the
+ * town has a fillable form PermitDo knows (Raleigh, for sheds), the town's own application filled in.
+ * `preview` is the whole package, with the form flattened and "PREVIEW - NOT FOR FILING" across every page.
  */
 const INK = rgb(0.075, 0.125, 0.2);
 const INK2 = rgb(0.29, 0.34, 0.41);
@@ -47,17 +49,8 @@ export function companyGaps(c: PackageInput["company"]): string[] {
  * What the contractor adds before filing: the things PermitDo can't know. Said in the chat when a permit
  * finishes, shown next to Download, and printed in the package, so it's never a surprise.
  */
-export function fillByHand(type: "fence" | "shed"): string[] {
-  return type === "shed"
-    ? [
-        "Existing and proposed total impervious surface (sq ft), from the survey or a site visit",
-        "The property owner's email and phone, if you have them",
-        "Your signature and the date on page 2 of the application",
-      ]
-    : [
-        "Type the values from the package into Raleigh's Permit and Development Portal (fences are applied for online)",
-        "Attach the property survey with the fence drawn on it, and a picture of the fence style",
-      ];
+export function fillByHand(type: "fence" | "shed", jurisdiction?: string | null): string[] {
+  return (rulesFor(jurisdiction) ?? RALEIGH).byHand[type];
 }
 
 export const RALEIGH_FORM_FILE = "raleigh-residential-permit-application-rev-2025-08-20.pdf";
@@ -349,13 +342,14 @@ function stamp(doc: PDFDocument, bold: PDFFont) {
 export async function renderRequestPackage(input: PackageInput, opts: { preview?: boolean } = {}): Promise<Uint8Array> {
   const { row, plan, findings, summary, company, spec } = input;
   const parcel = row.parcel!;
+  const rules = rulesFor(row.jurisdiction) ?? RALEIGH;
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const what = spec.type === "shed" ? `Shed, ${spec.width}' x ${spec.depth}', ${spec.height}' tall` : `Fence, ${spec.height}' ${spec.style ?? ""} (about ${spec.length}')`;
   const date = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
-  // County records sometimes leave the city blank; every address here is in Raleigh's jurisdiction.
-  const city = titleCase(parcel.city || "Raleigh");
+  // County records sometimes leave the city blank; the town whose rules apply stands in.
+  const city = titleCase(parcel.city || rules.name);
   const where = `${titleCase(parcel.address)}, ${city}, NC ${parcel.zip ?? ""}`.trim();
   const phone = formatPhone(company.phone);
   const gaps = companyGaps(company);
@@ -391,7 +385,7 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
   }
   p1.drawLine({ start: { x: 556, y: 40 }, end: { x: 556, y: 540 }, thickness: 0.5, color: LINE });
   let ny = 150;
-  for (const ln of wrap(font, "Lot lines and buildings are from Wake County and City of Raleigh GIS, not a survey. Raleigh asks for the property survey with the work drawn on it: check this plan against the survey and attach both.", 7.5, 190)) {
+  for (const ln of wrap(font, rules.dataNote, 7.5, 190)) {
     p1.drawText(ln, { x: 560, y: ny, size: 7.5, font, color: INK2 });
     ny -= 10;
   }
@@ -410,7 +404,7 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
   text(`${what} at ${titleCase(parcel.address)}, ${city}`, { gap: 8 });
   for (const s of summary) text(`- ${s}`, { size: 9.5 });
   y -= 8;
-  text("Rules checked (City of Raleigh UDO)", { size: 12, f: bold, gap: 4 });
+  text(`Rules checked (${rules.ordinance.replace(/^the /, "")})`, { size: 12, f: bold, gap: 4 });
   for (const f of findings) {
     const tag = f.level === "pass" ? "Meets" : f.level === "fail" ? "Breaks" : "Check";
     text(`${tag}: ${f.message}  (${f.cite})`, { size: 9, color: f.level === "pass" ? PASS : f.level === "fail" ? FAIL : WARN });
@@ -421,27 +415,15 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
     for (const o of parcel.overlays) text(`${o.name}: ${o.note}`, { size: 9 });
   }
   y -= 8;
-  text("How to file in Raleigh", { size: 12, f: bold, gap: 4 });
-  const steps =
-    spec.type === "fence"
-      ? [
-          "Apply in Raleigh's Permit and Development Portal (raleighnc.gov, Permits). Fences are portal-only.",
-          "Attach: this site plan, the property survey with the fence drawn on it, and a picture of the fence style.",
-          "Contractors must be registered in the portal before managing a project.",
-        ]
-      : [
-          "Email or upload the filled Residential Permit Application (attached) with this site plan and the property survey with the shed drawn on it.",
-          "Sheds over 12 ft in any direction need a building permit, with construction drawings.",
-          "Contractors must be registered in the Permit and Development Portal before managing a project.",
-        ];
-  steps.forEach((s, i) => text(`${i + 1}. ${s}`, { size: 9.5 }));
+  text(`How to file in ${rules.name}`, { size: 12, f: bold, gap: 4 });
+  rules.filing[spec.type].forEach((s, i) => text(`${i + 1}. ${s}`, { size: 9.5 }));
   y -= 8;
   text("Values for the application", { size: 12, f: bold, gap: 4 });
   const vals = [
-    ["Project address", `${titleCase(parcel.address)}, Raleigh, NC ${parcel.zip ?? ""}`],
+    ["Project address", where],
     ["Property owner", titleCase(parcel.owner)],
     ["PIN", parcel.pin],
-    ["Type of work", spec.type === "fence" ? "Fence (zoning permit)" : "Accessory structure (shed)"],
+    ["Type of work", spec.type === "fence" ? "Fence" : "Accessory structure (shed)"],
     ["Project description", projectDescription(input)],
     ["Construction cost", spec.valueCents != null ? `$${(spec.valueCents / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}` : "Not given"],
     ["Contractor", `${company.name}${company.license ? `, NC license ${company.license}` : ""}`],
@@ -454,17 +436,17 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
   // Fences file online, and "How to file" above already says what to do there.
   const byHand = [
     ...(gaps.length ? [`From your company settings (add them in PermitDo Settings and download again to have them filled): ${gaps.join(", ")}`] : []),
-    ...(spec.type === "shed" ? fillByHand("shed") : []),
+    ...(spec.type === "shed" || !rules.form ? rules.byHand[spec.type] : []),
   ];
   if (byHand.length) {
     text("Before you file, fill in by hand", { size: 12, f: bold, gap: 4 });
     for (const s of byHand) text(`- ${s}`, { size: 9.5, color: s.startsWith("From your company") ? FAIL : INK });
     y -= 6;
   }
-  text(`Rules as published in ${"the City of Raleigh UDO"}, checked ${date}. PermitDo prepares the paperwork; the contractor reviews, signs and files it, and is responsible for the work.`, { size: 8, color: INK2 });
+  text(`Rules as published in ${rules.ordinance}, checked ${date}. PermitDo prepares the paperwork; the contractor reviews, signs and files it, and is responsible for the work.`, { size: 8, color: INK2 });
 
-  // ---------------------------------------------------------------- the city's own application (sheds)
-  if (spec.type === "shed") {
+  // ---------------------------------------------------------------- the city's own application (Raleigh sheds)
+  if (spec.type === "shed" && rules.form === "raleigh-residential") {
     const blank = await readFile(join(process.cwd(), "forms", RALEIGH_FORM_FILE));
     const small = Math.max(spec.width ?? 0, spec.depth ?? 0, spec.height) <= 12;
     const { bytes } = await fillPdf(new Uint8Array(blank), {
@@ -475,7 +457,7 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
           Email: company.email ?? "",
           Phone: phone,
           "Property Owner": titleCase(parcel.owner),
-          "Project Address": `${titleCase(parcel.address)}, Raleigh, NC ${parcel.zip ?? ""}`,
+          "Project Address": where,
           ...(small ? {} : { Other: "Accessory structure (shed)" }),
           "Provide a detailed project description": projectDescription(input),
           "Overlay District": parcel.overlays.map((o) => o.name).join("; "),

@@ -91,7 +91,7 @@ export default async function PlanPage({ params, searchParams }: PageProps<"/pla
             <div className="text-sm">
               <h2 className="font-semibold text-ink">Before you file, you add</h2>
               <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-5 text-ink-2">
-                {fillByHand(row.permit_type).map((s) => <li key={s}>{s}</li>)}
+                {fillByHand(row.permit_type, row.jurisdiction).map((s) => <li key={s}>{s}</li>)}
               </ul>
             </div>
           ) : null}

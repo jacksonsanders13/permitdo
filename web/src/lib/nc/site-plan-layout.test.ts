@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { planModel } from "@/domain/nc/drawing";
 import { analyzeLot, type LotInput } from "@/domain/nc/lot";
 import { placeShed, planFence, readFenceLayout, readPlacement } from "@/domain/nc/placement";
+import { RALEIGH } from "@/domain/nc/raleigh";
 vi.mock("server-only", () => ({}));
 
 /**
@@ -64,7 +65,7 @@ describe("site plan labels never collide", () => {
       const lot = analyzeLot(f.lot);
       for (const spec of SHEDS) {
         for (const spot of SPOTS) {
-          const pl = placeShed(lot, spec, readPlacement(spot), f.heatedArea);
+          const pl = placeShed(lot, spec, readPlacement(spot), RALEIGH, { zoning: null, heatedArea: f.heatedArea });
           if (!pl.rect) continue; // doesn't fit this lot; the chat says so and draws no shed
           for (const p of await problems(planModel(lot, { shed: { rect: pl.rect, ...spec } }))) found.push(`${f.address}, ${spec.width}x${spec.depth} ${spot}: ${p}`);
         }
@@ -78,7 +79,7 @@ describe("site plan labels never collide", () => {
     for (const f of lots) {
       const lot = analyzeLot(f.lot);
       for (const where of FENCES) {
-        const fence = planFence(lot, readFenceLayout(where), { height: 6, style: "privacy" });
+        const fence = planFence(lot, readFenceLayout(where), { height: 6, style: "privacy" }, RALEIGH, { zoning: null, heatedArea: null });
         const model = planModel(lot, { fence: { segments: fence.segments, height: 6, styleLabel: "privacy", length: fence.length, streetSegments: fence.streetSegments } });
         for (const p of await problems(model)) found.push(`${f.address}, fence ${where}: ${p}`);
       }

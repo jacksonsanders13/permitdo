@@ -17,7 +17,7 @@ export default function PrivacyPage() {
         <li>Account details: your email address and password. The password is stored only as a secure hash by our sign-in provider.</li>
         <li>Company details: company name, the license holder&apos;s name, office phone and address, contractor license number, what you build and where you work.</li>
         <li>Permit conversations: the job addresses and descriptions you type or say, your answers, and the plans and checks produced. When you use voice, your browser turns speech into text on your device or with its own speech service; PermitDo receives only the text.</li>
-        <li>Property records for the addresses you give (owner name, lot lines, zoning), taken from public Wake County and City of Raleigh sources.</li>
+        <li>Property records for the addresses you give (owner name, lot lines, zoning), taken from public Wake County, City of Raleigh and FEMA sources.</li>
         <li>Usage counts, such as how many AI reads and permits your company used, to apply plan limits.</li>
         <li>Security records: your IP address and the email address used, kept for up to a day with each sign-in, sign-up and password-reset attempt, to stop automated abuse. Our host also keeps short-lived server logs.</li>
         <li>Billing is handled by Stripe. We receive your plan, payment status and which permits were paid for, never your card number.</li>

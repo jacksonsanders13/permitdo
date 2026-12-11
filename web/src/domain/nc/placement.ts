@@ -4,7 +4,8 @@
  */
 import { distToSegment, rectCorners, rectToSegment, type FrameRect, type Pt } from "./geometry";
 import { distToKind, type Lot } from "./lot";
-import { checkFence, checkShed, insideLot, type FenceSegment, type FenceSpec, type Finding, type ShedSpec } from "./raleigh";
+import type { FenceSegment, FenceSpec, Finding, Rules, ShedSpec, SiteContext } from "./jurisdiction";
+import { insideLot } from "./raleigh";
 
 export interface PlacementIntent {
   depth?: "back" | "middle" | "front" | null;
@@ -82,9 +83,10 @@ export interface ShedPlacement {
 
 /**
  * The best legal spot for a shed, closest to what was described. Searches positions 1 ft apart across
- * the lot (both orientations); a spot counts only if every Raleigh rule passes.
+ * the lot (both orientations); a spot counts only if every one of the town's rules passes.
  */
-export function placeShed(lot: Lot, s: ShedSpec, intent: PlacementIntent, heatedArea: number | null): ShedPlacement {
+export function placeShed(lot: Lot, s: ShedSpec, intent: PlacementIntent, rules: Rules, ctx: SiteContext): ShedPlacement {
+  const checkShed = (_lot: Lot, r: FrameRect, spec: ShedSpec) => rules.checkShed(_lot, r, spec, ctx);
   type Cand = { r: FrameRect; sc: number; rotated: boolean };
   // Big lots are searched on a coarser grid first, then refined to the foot around the winner, so a
   // two-acre lot answers as fast as a small one.
@@ -108,7 +110,7 @@ export function placeShed(lot: Lot, s: ShedSpec, intent: PlacementIntent, heated
     // best match first
     return out.sort((a, b) => a.sc - b.sc);
   };
-  const legal = (c: Cand) => checkShed(lot, c.r, s, heatedArea).every((f) => f.level !== "fail");
+  const legal = (c: Cand) => checkShed(lot, c.r, s).every((f) => f.level !== "fail");
   const candidates = grid(coarse);
   const bestAny = candidates[0] ?? null;
   // the first one that passes every rule wins
@@ -120,10 +122,10 @@ export function placeShed(lot: Lot, s: ShedSpec, intent: PlacementIntent, heated
   }
   if (!bestLegal) {
     const fallback = bestAny?.r ?? null;
-    return { rect: null, findings: fallback ? checkShed(lot, fallback, s, heatedArea) : [], movedBy: 0, rotated: false, gaps: null };
+    return { rect: null, findings: fallback ? checkShed(lot, fallback, s) : [], movedBy: 0, rotated: false, gaps: null };
   }
   const movedBy = bestAny ? Math.hypot((bestAny.r.u0 + bestAny.r.u1 - bestLegal.r.u0 - bestLegal.r.u1) / 2, (bestAny.r.v0 + bestAny.r.v1 - bestLegal.r.v0 - bestLegal.r.v1) / 2) : 0;
-  return { rect: bestLegal.r, findings: checkShed(lot, bestLegal.r, s, heatedArea), movedBy: Math.round(movedBy), rotated: bestLegal.rotated, gaps: gaps(lot, bestLegal.r) };
+  return { rect: bestLegal.r, findings: checkShed(lot, bestLegal.r, s), movedBy: Math.round(movedBy), rotated: bestLegal.rotated, gaps: gaps(lot, bestLegal.r) };
 }
 
 /** Moves a placed shed by a spoken adjustment ("move it left 5 feet"), then re-checks it. */
@@ -171,7 +173,7 @@ export interface FencePlan {
  * Lays the fence on the lot lines. A backyard fence runs along the rear line and both sides up to the
  * back of the house, then returns to the house's back corners. Code measures the length.
  */
-export function planFence(lot: Lot, layout: FenceLayout, f: FenceSpec): FencePlan {
+export function planFence(lot: Lot, layout: FenceLayout, f: FenceSpec, rules: Rules, ctx: SiteContext): FencePlan {
   const segs: FenceSegment[] = [];
   const houseBack = lot.house ? lot.house.v1 : lot.maxV / 2;
   const take = (pred: (s: Lot["sides"][number]) => boolean, vMin = -Infinity) => {
@@ -201,7 +203,7 @@ export function planFence(lot: Lot, layout: FenceLayout, f: FenceSpec): FencePla
     }
   }
   const length = Math.round(segs.reduce((s, g) => s + Math.hypot(g.b.x - g.a.x, g.b.y - g.a.y), 0));
-  const { findings, streetSegments } = checkFence(lot, segs, f);
+  const { findings, streetSegments } = rules.checkFence(lot, segs, f, ctx);
   return { segments: segs, length, findings, streetSegments };
 }
 

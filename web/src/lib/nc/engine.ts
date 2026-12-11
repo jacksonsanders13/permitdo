@@ -5,10 +5,12 @@ import { planModel, type PlanModel } from "@/domain/nc/drawing";
 import { centroid } from "@/domain/nc/geometry";
 import { analyzeLot, type Lot, type LotInput } from "@/domain/nc/lot";
 import { nudge, placeShed, planFence, readFenceLayout, readPlacement } from "@/domain/nc/placement";
-import { checkShed, RALEIGH_SOURCE, shedPermit, type FenceStyle, type Finding } from "@/domain/nc/raleigh";
+import type { FenceStyle, Finding, Rules, SiteContext } from "@/domain/nc/jurisdiction";
+import { coveredTowns, rulesFor, WAKE_JURISDICTIONS } from "@/domain/nc/jurisdictions";
+import { RALEIGH, RALEIGH_SOURCE } from "@/domain/nc/raleigh";
 import { knownFacts } from "@/domain/nc/facts";
 import { answerQuestionAI, readMessageAI, readPlacementAI, type MessageRead } from "./ai";
-import { buildingsNear, findParcels, JURISDICTIONS, overlaysAt, parseAddress, streetsNear, supportedJurisdiction, zoningAt, type ParcelMatch, type ParsedAddress } from "./gis";
+import { buildingsNear, findParcels, overlaysAt, parseAddress, streetsNear, supportedJurisdiction, zoningAt, type ParcelMatch, type ParsedAddress } from "./gis";
 
 /**
  * The permit chat. Each message moves one permit request forward: find the address, load the lot and
@@ -60,7 +62,11 @@ export interface RequestRow {
 const say = (text: string, card?: Card): ChatMessage => ({ id: randomUUID(), role: "assistant", text, at: new Date().toISOString(), ...(card ? { card } : {}) });
 const styleLabel = (s?: FenceStyle) => (s === "chain_link" ? "chain-link" : s === "picket" ? "picket" : s === "privacy" ? "privacy" : "");
 const titleCase = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
-const RESIDENTIAL = /^R-(1|2|4|6|10)\b/;
+/** The town whose rules apply to this request (Raleigh for requests saved before towns existed). */
+export const rulesOf = (r: Pick<RequestRow, "jurisdiction">): Rules => rulesFor(r.jurisdiction) ?? RALEIGH;
+export const siteOf = (r: Pick<RequestRow, "parcel">): SiteContext => ({ zoning: r.parcel?.zoning?.code ?? null, heatedArea: r.parcel?.heatedArea ?? null });
+/** Failures that no spot on the lot can fix (size, height, floor area, count), as opposed to where it sits. */
+const sizeBlockers = (fs: Finding[]) => fs.filter((f) => f.level === "fail" && !/ ft from the |outside the lot|in front of the front wall/.test(f.message));
 const ASK_OK = "Does this look good, or should I change anything?";
 const SHED_EXAMPLES = `You can say things like "move it left 5 feet" or "make it 8 by 10".`;
 
@@ -109,8 +115,9 @@ async function answerFor(r: RequestRow, ai: MessageRead | null): Promise<string 
   }
   const lastPlan = [...r.messages].reverse().find((m) => m.card?.kind === "plan");
   const findings = lastPlan?.card?.kind === "plan" ? lastPlan.card.findings : undefined;
-  const facts = knownFacts({ type: r.state.type, lot, zoning: r.parcel?.zoning?.code ?? null, heatedArea: r.parcel?.heatedArea ?? null, answers: r.state.answers, findings });
-  return (await answerQuestionAI(r.company_id, question, facts)) ?? "I can't look that up right now. The City of Raleigh's zoning staff can answer it.";
+  const rules = rulesFor(r.jurisdiction);
+  const facts = knownFacts({ type: r.state.type, rules, lot, zoning: r.parcel?.zoning?.code ?? null, heatedArea: r.parcel?.heatedArea ?? null, answers: r.state.answers, findings, covered: coveredTowns() });
+  return (await answerQuestionAI(r.company_id, question, facts)) ?? `I can't look that up right now. ${rules ? `The ${rules.name}` : "The town's"} zoning staff can answer it.`;
 }
 
 /** One turn of the conversation. Returns the updated request (not yet saved). */
@@ -198,13 +205,23 @@ export async function step(row: RequestRow, text: string, via: "said" | "typed")
       const before = { ...s.answers };
       const trial = { ...s.answers };
       let res = q.read(text, trial);
+      let changed: Answers = trial;
+      // "make it 6 feet" while being asked the price is a change to the job, not $6.
+      const measure = q.id === "value" && /\b(feet|foot|ft|tall|high|inches|wide|long)\b|\d\s*'/i.test(text) && !/\$|dollars?|bucks|\d,\d{3}/i.test(text);
+      if (measure) {
+        res = { ok: false, reason: q.prompt };
+        const h = /\b(tall|high|feet|foot|ft|inches)\b|'/i.test(text) && !readSize(text) ? readHeight(text) : null;
+        const size = s.type === "shed" ? readSize(text) : null;
+        // From the saved answers, not `trial`: the price reader already wrote $6 into that.
+        changed = { ...s.answers, ...(h ? { height: h } : {}), ...(size ? { width: size.width, depth: size.depth } : {}) };
+      }
       // A longer reply, a question, or one the simple reader can't place, gets read in full: it may answer more than was asked.
       const ai = saysMore(text) || looksLikeQuestion(text) || !res.ok ? await readMessageAI(r.company_id, text, { type: s.type, asking: q.prompt }) : null;
       // A question back ("can it go closer to the fence?") isn't an answer, even if the simple reader would take it as one.
       if (ai?.question) res = { ok: false, reason: q.prompt };
       const extra = forType(statedOnly(mergeAnswers(saysMore(text) && !ai?.question ? prefillFrom(text, s.type!) : {}, aiAnswers(ai)), text, ai), s.type);
       // The asked question's own reader wins for its field; everything else said fills the rest.
-      s.answers = res.ok ? mergeAnswers(extra, trial) : mergeAnswers(s.answers, extra);
+      s.answers = res.ok ? mergeAnswers(extra, trial) : mergeAnswers(measure ? changed : s.answers, extra);
       // "Where does it go" takes the whole reply as written; keep just the place (the AI's reading when there is one).
       if (q.id === "location" && res.ok) s.answers.location = extra.location ?? stripPrice(trial.location ?? text);
       const got = describeNew(before, s.answers, s.type!);
@@ -223,7 +240,8 @@ export async function step(row: RequestRow, text: string, via: "said" | "typed")
       if (s.step === "review" && isYes(text)) {
         s.step = "done";
         r.status = "ready";
-        reply(say("Your permit is ready. The site plan and the filled application are in Plans, where you can preview them and download.", { kind: "ready" }));
+        const filled = s.type === "shed" && rulesOf(r).form;
+        reply(say(`Your permit is ready. The site plan${filled ? " and the filled application are" : ", the rules check and the values for the application are"} in Plans, where you can preview them and download.`, { kind: "ready" }));
         break;
       }
       // A question about the plan ("does it need to be farther from the house?") gets an answer, not a change.
@@ -274,13 +292,15 @@ async function loadLot(r: RequestRow, p: ParcelMatch) {
   if (!supportedJurisdiction(p.jurisdiction)) {
     s.step = "stopped";
     r.status = "closed";
-    r.messages.push(say(`${titleCase(p.address)} is under ${titleCase(p.city) || "another town"}'s rules. PermitDo does Raleigh right now, and the rest of Wake County is next. I'll let you know when ${titleCase(p.city) || "it"} is added.`));
+    const town = WAKE_JURISDICTIONS[p.jurisdiction] ?? (titleCase(p.city) || "another town");
+    r.messages.push(say(`${titleCase(p.address)} is under ${town}'s rules. PermitDo covers ${coveredTowns()} right now, and more of Wake County is coming. I'll let you know when ${town} is added.`));
     return;
   }
+  const rules = rulesOf(r);
   const c = centroid(p.ring);
   let streets, buildings, zoning, overlays;
   try {
-    [streets, buildings, zoning, overlays] = await Promise.all([streetsNear(p.ring), buildingsNear(p.ring), zoningAt(c), overlaysAt(c)]);
+    [streets, buildings, zoning, overlays] = await Promise.all([streetsNear(p.ring), buildingsNear(p.ring, p.jurisdiction), zoningAt(c, p.jurisdiction), overlaysAt(c, p.jurisdiction)]);
   } catch {
     r.messages.push(say("Couldn't reach the city's map data just now. Try again in a minute."));
     return;
@@ -301,14 +321,15 @@ async function loadLot(r: RequestRow, p: ParcelMatch) {
     { label: "Owner", value: titleCase(p.owner) },
     { label: "Zoning", value: zoning ? `${zoning.code} (${zoning.name})` : "Not found" },
     { label: "Lot", value: `${Math.round(lot.areaSqft).toLocaleString()} sq ft${lot.corner ? ", corner lot" : ""}` },
-    { label: "Rules", value: `${JURISDICTIONS[p.jurisdiction]} UDO` },
+    { label: "Rules", value: `${rules.name} (${rules.ordinance.replace(/^the /, "")})` },
     { label: "PIN", value: p.pin },
   ];
-  const notes = [...overlays.map((o) => `${o.name}: ${o.note}`), ...(lot.house ? [] : ["The city's building map doesn't show the house on this lot, so I can't check how far things are from it. Double-check against the survey."])];
-  if (zoning && !RESIDENTIAL.test(zoning.code)) {
+  const notes = [...overlays.map((o) => `${o.name}: ${o.note}`), ...(lot.house ? [] : ["The building map doesn't show the house on this lot, so I can't check how far things are from it. Double-check against the survey."])];
+  const offZoning = rules.unsupportedZoning(zoning?.code ?? null);
+  if (offZoning) {
     s.step = "stopped";
     r.status = "closed";
-    r.messages.push(say(`${titleCase(p.address)} is zoned ${zoning.code}. PermitDo covers houses in Raleigh's residential districts (R-1 to R-10) so far.`, { kind: "lot", facts, notes }));
+    r.messages.push(say(`${titleCase(p.address)} is zoned ${zoning!.code}. ${offZoning}`, { kind: "lot", facts, notes }));
     return;
   }
   r.messages.push(say(`Found it: ${titleCase(p.address)}, ${titleCase(p.city)}.`, { kind: "lot", facts, notes }));
@@ -344,6 +365,8 @@ async function showPlan(r: RequestRow, opts: { keepRect?: boolean } = {}) {
   const s = r.state;
   const lot = analyzeLot(r.lot!);
   const a = s.answers;
+  const rules = rulesOf(r);
+  const site = siteOf(r);
   s.step = "review";
   r.status = "chatting";
   if (s.type === "shed") {
@@ -351,31 +374,31 @@ async function showPlan(r: RequestRow, opts: { keepRect?: boolean } = {}) {
     if (!opts.keepRect || !s.rect) {
       const intent = (await readPlacementAI(r.company_id, a.location ?? "")) ?? readPlacement(a.location ?? "");
       s.intent = intent;
-      const pl = placeShed(lot, spec, intent, r.parcel?.heatedArea ?? null);
+      const pl = placeShed(lot, spec, intent, rules, site);
       if (!pl.rect) {
         s.rect = undefined;
-        const blocking = pl.findings.filter((f) => f.level === "fail" && /Table (E|G)/.test(f.cite));
+        const blocking = sizeBlockers(pl.findings);
         const why = blocking.length ? blocking.map((f) => f.message).join(". ") : `There's no spot on this lot where a ${spec.width} by ${spec.depth} shed meets every setback`;
-        r.messages.push(say(`A shed this size can't go on this lot: ${why}. Try a smaller size, like "make it 8 by 10".`, { kind: "plan", model: planModel(lot, {}), findings: pl.findings.filter((f) => f.level === "fail" && /Table (E|G)/.test(f.cite)), summary: [] }));
+        r.messages.push(say(`A shed this size can't go on this lot: ${why}. Try a smaller size, like "make it 8 by 10".`, { kind: "plan", model: planModel(lot, {}), findings: blocking, summary: [] }));
         return;
       }
       s.rect = pl.rect;
       const g = pl.gaps!;
       const summary = [
         `${Math.round(g.rear)} ft from the back lot line, ${Math.round(Math.min(g.left, g.right))} ft from the ${g.left < g.right ? "left" : "right"} side line`,
-        shedPermit(spec).message,
+        rules.shedPermit(spec).message,
         ...(pl.movedBy > 1 ? [`Moved about ${pl.movedBy} ft from where you described so it meets every rule`] : []),
       ];
       r.messages.push(say(`Here's where it goes, and everything checks out. ${ASK_OK} ${SHED_EXAMPLES}`, { kind: "plan", model: planModel(lot, { shed: { rect: pl.rect, ...spec } }), findings: pl.findings, summary, confirm: true }));
     } else {
-      const findings = checkShed(lot, s.rect, spec, r.parcel?.heatedArea ?? null);
+      const findings = rules.checkShed(lot, s.rect, spec, site);
       const fails = findings.some((f) => f.level === "fail");
       r.messages.push(
         say(fails ? `That spot breaks a rule; see below. Tell me where to move it instead, like "move it right 3 feet".` : `Moved, and everything still checks out. ${ASK_OK}`, {
           kind: "plan",
           model: planModel(lot, { shed: { rect: s.rect, ...spec } }),
           findings,
-          summary: [shedPermit(spec).message],
+          summary: [rules.shedPermit(spec).message],
           confirm: !fails,
         }),
       );
@@ -383,9 +406,9 @@ async function showPlan(r: RequestRow, opts: { keepRect?: boolean } = {}) {
   } else {
     const layout = s.layout ?? readFenceLayout(a.location ?? "");
     s.layout = layout;
-    const f = planFence(lot, layout, { height: a.height!, style: a.style! });
+    const f = planFence(lot, layout, { height: a.height!, style: a.style! }, rules, site);
     const fails = f.findings.filter((x) => x.level === "fail");
-    const summary = [`About ${f.length} ft of fence, measured along the lot lines`, "Raleigh needs a zoning permit for a new fence", ...(f.streetSegments.length ? ["The orange part is near a street, where lower limits apply"] : [])];
+    const summary = [`About ${f.length} ft of fence, measured along the lot lines`, rules.fencePermit, ...(f.streetSegments.length ? ["The orange part faces a street, where lower limits apply"] : [])];
     r.messages.push(
       say(fails.length ? `About ${f.length} ft of fence, but it breaks a rule: ${fails[0].message}. Tell me what to change, like "make it 4 feet".` : `About ${f.length} ft of fence, and everything checks out. Does the length and layout look right, or should I change anything? You can say things like "just the back and sides" or "make it 4 feet tall".`, {
         kind: "plan",
@@ -415,7 +438,7 @@ async function applyChange(r: RequestRow, text: string): Promise<boolean> {
       const moved = nudge(s.rect, text);
       if (moved) {
         const lot = analyzeLot(r.lot!);
-        const findings = checkShed(lot, moved, { width: a.width!, depth: a.depth!, height: a.height! }, r.parcel?.heatedArea ?? null);
+        const findings = rulesOf(r).checkShed(lot, moved, { width: a.width!, depth: a.depth!, height: a.height! }, siteOf(r));
         const fail = findings.find((f) => f.level === "fail");
         if (fail) {
           r.messages.push(say(`Can't move it there: ${fail.message}. It stays where it was.`));

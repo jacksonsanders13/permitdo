@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { centroid } from "../../domain/nc/geometry";
 import { analyzeLot } from "../../domain/nc/lot";
 import { placeShed, planFence } from "../../domain/nc/placement";
+import { RALEIGH } from "../../domain/nc/raleigh";
 
 vi.mock("server-only", () => ({}));
 
@@ -19,9 +20,9 @@ describe.skipIf(!process.env.NC_LIVE)("Wake/Raleigh GIS (live)", () => {
     expect(zoning?.code).toMatch(/^R-/);
     const lot = analyzeLot({ ring: p.ring, streets, buildings, siteStreet: p.siteStreet });
     console.log(JSON.stringify({ address: p.address, acres: p.acres, sqft: Math.round(lot.areaSqft), zoning, overlays: overlays.map((o) => o.name), sides: lot.sides.map((s) => `${s.kind}:${Math.round(s.length)}${s.street ? `(${s.street})` : ""}`), house: !!lot.house, corner: lot.corner }));
-    const shed = placeShed(lot, { width: 10, depth: 12, height: 10 }, { depth: "back", lateral: "left" }, p.heatedArea);
+    const shed = placeShed(lot, { width: 10, depth: 12, height: 10 }, { depth: "back", lateral: "left" }, RALEIGH, { zoning: null, heatedArea: p.heatedArea });
     console.log(JSON.stringify({ shed: shed.rect, gaps: shed.gaps, fails: shed.findings.filter((f) => f.level === "fail").map((f) => f.message) }));
-    const fence = planFence(lot, "backyard", { height: 6, style: "privacy" });
+    const fence = planFence(lot, "backyard", { height: 6, style: "privacy" }, RALEIGH, { zoning: null, heatedArea: null });
     console.log(JSON.stringify({ fenceLength: fence.length, fails: fence.findings.filter((f) => f.level === "fail").map((f) => f.message) }));
   }, 60_000);
 });

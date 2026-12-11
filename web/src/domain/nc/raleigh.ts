@@ -7,17 +7,12 @@
  * (Sec. 7.2.8.3), sight triangles, historic overlay review, easements, septic areas.
  */
 import { distToSegment, rectCorners, rectToSegment, type FrameRect, type Pt } from "./geometry";
+import type { FenceSegment, FenceSpec, Finding, Rules, ShedSpec } from "./jurisdiction";
 import type { Lot } from "./lot";
 
-export const RALEIGH_SOURCE = "City of Raleigh UDO, read 2026-12-05";
+export type { FenceSegment, FenceSpec, FenceStyle, Finding, ShedSpec } from "./jurisdiction";
 
-export interface Finding {
-  ok: boolean;
-  /** warn = allowed, but the contractor should know or confirm something */
-  level: "pass" | "fail" | "warn";
-  message: string;
-  cite: string;
-}
+export const RALEIGH_SOURCE = "City of Raleigh UDO, read 2026-12-05";
 
 // ---------------------------------------------------------------- sheds (Sec. 6.7.2)
 
@@ -27,12 +22,6 @@ export function shedTable(lotSqft: number) {
   if (lotSqft >= 10_000) return { column: "lots of 10,000 to 40,000 sq ft", sideStreet: 15, side: 5, rear: 5, floorCap: 1000 };
   if (lotSqft >= 4_000) return { column: "lots of 4,000 to 9,999 sq ft", sideStreet: 10, side: 5, rear: 5, floorCap: 800 };
   return { column: "lots under 4,000 sq ft", sideStreet: 10, side: 5, rear: 5, floorCap: 600 };
-}
-
-export interface ShedSpec {
-  width: number; // ft, along the street
-  depth: number; // ft
-  height: number; // ft
 }
 
 export const shedArea = (s: ShedSpec) => s.width * s.depth;
@@ -113,16 +102,6 @@ export function shedPermit(s: ShedSpec): { kind: "zoning" | "building"; message:
 
 // ---------------------------------------------------------------- fences (Sec. 7.2.8)
 
-export type FenceStyle = "privacy" | "picket" | "chain_link" | "other";
-export interface FenceSpec {
-  height: number;
-  style: FenceStyle;
-}
-export interface FenceSegment {
-  a: Pt;
-  b: Pt;
-}
-
 /** Within this distance of a street lot line, a fence counts as in the front or side street setback (conservative). */
 export const STREET_SETBACK_FT = 20;
 
@@ -150,6 +129,70 @@ export function checkFence(lot: Lot, segs: FenceSegment[], f: FenceSpec): { find
   out.push({ ok: true, level: "warn", message: "Keep the fence out of drainage and utility easements unless the city approves it in writing, and check the survey for the exact lot line", cite: "Raleigh UDO Sec. 7.2.8" });
   return { findings: out, streetSegments };
 }
+
+// ---------------------------------------------------------------- the town, as PermitDo sees it
+
+const RESIDENTIAL = /^R-(1|2|4|6|10)\b/;
+
+export const RALEIGH: Rules = {
+  code: "RA",
+  name: "Raleigh",
+  ordinance: "the City of Raleigh UDO",
+  source: RALEIGH_SOURCE,
+  unsupportedZoning: (z) => (z && !RESIDENTIAL.test(z) ? `PermitDo covers houses in Raleigh's residential districts (R-1 to R-10) so far.` : null),
+  checkShed: (lot, rect, s, ctx) => checkShed(lot, rect, s, ctx.heatedArea),
+  shedPermit,
+  checkFence: (lot, segs, f) => checkFence(lot, segs, f),
+  fencePermit: "Raleigh needs a zoning permit for a new fence",
+  filing: {
+    fence: [
+      "Apply in Raleigh's Permit and Development Portal (raleighnc.gov, Permits). Fences are portal-only.",
+      "Attach: this site plan, the property survey with the fence drawn on it, and a picture of the fence style.",
+      "Contractors must be registered in the portal before managing a project.",
+    ],
+    shed: [
+      "Email or upload the filled Residential Permit Application (attached) with this site plan and the property survey with the shed drawn on it.",
+      "Sheds over 12 ft in any direction need a building permit, with construction drawings.",
+      "Contractors must be registered in the Permit and Development Portal before managing a project.",
+    ],
+  },
+  byHand: {
+    shed: [
+      "Existing and proposed total impervious surface (sq ft), from the survey or a site visit",
+      "The property owner's email and phone, if you have them",
+      "Your signature and the date on page 2 of the application",
+    ],
+    fence: [
+      "Type the values from the package into Raleigh's Permit and Development Portal (fences are applied for online)",
+      "Attach the property survey with the fence drawn on it, and a picture of the fence style",
+    ],
+  },
+  dataNote: "Lot lines and buildings are from Wake County and City of Raleigh GIS, not a survey. Raleigh asks for the property survey with the work drawn on it: check this plan against the survey and attach both.",
+  form: "raleigh-residential",
+  facts(type, lot, s, ctx) {
+    const out: string[] = [`Rules are from the ${RALEIGH_SOURCE}. PermitDo covers detached houses in Raleigh's residential districts (R-1 to R-10).`];
+    if (type !== "fence") {
+      const t = shedTable(lot?.areaSqft ?? 10_000);
+      out.push(
+        "Sheds (Raleigh UDO Sec. 6.7.2): no closer than 6 ft to the house or any other building; at or behind the front wall of the house; at most 26 ft tall (Table G).",
+        "Shed setbacks by lot size (Table F): lots under 4,000 sq ft and 4,000 to 9,999 sq ft: 5 ft from side and rear lot lines, 10 ft from a side street. 10,000 to 40,000 sq ft: 5 ft side and rear, 15 ft side street. Over 40,000 sq ft: 10 ft side and rear, 15 ft side street. A shed of 150 sq ft or less and 10 ft or less tall only needs 5 ft from side and rear lines on any lot.",
+        `All accessory buildings on a lot together can total up to ${lot ? `${Math.round(t.floorCap).toLocaleString("en-US")} sq ft on this lot (${t.column})` : "600 to 1,200 sq ft depending on lot size"}, or half the house's heated area if that's more (Table E)${ctx.heatedArea ? `; this house has ${Math.round(ctx.heatedArea).toLocaleString("en-US")} sq ft heated, so the cap here is ${Math.round(Math.max(t.floorCap, ctx.heatedArea * 0.5)).toLocaleString("en-US")} sq ft` : ""}.`,
+        "Permit kind: a shed 12 ft or less in every direction needs a zoning permit; over 12 ft in any direction needs a building permit with construction drawings.",
+      );
+      if (lot && s) {
+        const sb = shedSetbacks(lot, s);
+        out.push(`This shed (${s.width} by ${s.depth} ft, ${s.height} ft tall) on this lot needs ${sb.side} ft from side lot lines, ${sb.rear} ft from the rear line${lot.corner ? `, ${sb.sideStreet} ft from the side street` : ""}. ${shedPermit(s).message}.`);
+      }
+    }
+    if (type !== "shed") {
+      out.push(
+        `Fences (Raleigh UDO Sec. 7.2.8): up to 8 ft tall in side and rear setbacks (7.2.8.9). In a front or side street setback (PermitDo treats within ${STREET_SETBACK_FT} ft of a street line as in it): up to 6.5 ft, and above 4 ft it has to be at least 50% open, so no solid privacy fence over 4 ft there (7.2.8.8). No chain link in a front or side street setback (7.2.8.6).`,
+        "Fences stay out of drainage and utility easements unless the city approves in writing; the survey shows the exact lot line. Raleigh needs a zoning permit for a new fence.",
+      );
+    }
+    return out;
+  },
+};
 
 // ---------------------------------------------------------------- helpers
 

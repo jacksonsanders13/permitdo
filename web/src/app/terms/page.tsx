@@ -11,14 +11,14 @@ export default function TermsPage() {
   const email = supportEmail();
   return (
     <LegalPage title="Terms of Service" updated="December 6, 2026">
-      <p>These terms cover your use of PermitDo, a web tool that helps contractors prepare residential permit paperwork in North Carolina, starting with fences and sheds in the City of Raleigh. By creating an account you agree to them on behalf of yourself and the company you set up.</p>
+      <p>These terms cover your use of PermitDo, a web tool that helps contractors prepare residential permit paperwork in North Carolina, starting with fences and sheds in Raleigh and Garner. By creating an account you agree to them on behalf of yourself and the company you set up.</p>
 
       <h2>Who can use it</h2>
       <p>PermitDo is for businesses. You must be at least 18 and able to agree to these terms for your company.</p>
 
       <h2>What PermitDo does</h2>
       <ul>
-        <li>It looks up the property at the address you give in public Wake County and City of Raleigh records: lot lines, owner, zoning, overlay districts, nearby streets and buildings.</li>
+        <li>It looks up the property at the address you give in public Wake County, City of Raleigh and FEMA records: lot lines, owner, zoning, overlay districts, nearby streets and buildings.</li>
         <li>It places the fence or shed you describe on the lot and checks it against the city&apos;s published rules, using fixed code, and shows you which rules it meets and any it breaks, with the section of the ordinance each comes from.</li>
         <li>It produces a site plan drawn on those records, a summary of the checks, and the city&apos;s application form filled in from your answers, for you to review, sign and file.</li>
         <li>Where AI is used, it only reads your words (for example, an address or where something goes). It never decides whether something meets a rule.</li>
