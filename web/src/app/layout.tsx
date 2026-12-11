@@ -12,7 +12,7 @@ const barlow = Barlow_Condensed({ variable: "--font-barlow", subsets: ["latin"],
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: "PermitDo", template: "%s · PermitDo" },
-  description: "Tell it the job, get the permit paperwork. For contractors in Raleigh, Cary, Garner, Fuquay-Varina and unincorporated Wake County, NC.",
+  description: "Tell it the job, get the permit paperwork. For contractors in Raleigh, Cary, Apex, Garner, Fuquay-Varina and unincorporated Wake County, NC.",
   applicationName: "PermitDo",
   openGraph: { type: "website", siteName: "PermitDo", locale: "en_US" },
   twitter: { card: "summary_large_image" },

@@ -20,7 +20,7 @@ const shack = (x: number, y: number) => [{ x, y }, { x: x + 8, y }, { x: x + 8, 
 describe("Garner is registered", () => {
   it("looks up by Wake jurisdiction code", () => {
     expect(rulesFor("GA")?.name).toBe("Garner");
-    expect(rulesFor("AP")).toBeNull();
+    expect(rulesFor("HS")).toBeNull();
   });
   it("covers the single-family districts, conditional or not", () => {
     expect(garnerDistrict("R4-C")).toBe("R4");

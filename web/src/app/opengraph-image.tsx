@@ -28,7 +28,7 @@ export default function OpengraphImage() {
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
               <div style={{ fontSize: 68, lineHeight: 1, fontWeight: 700, display: "flex" }}>Tell it the job, get the permit</div>
-              <div style={{ fontSize: 28, color: "#475363", display: "flex" }}>Fence and shed permits in Raleigh, Cary, Garner, Fuquay-Varina and unincorporated Wake County, NC</div>
+              <div style={{ fontSize: 28, color: "#475363", display: "flex" }}>Fence and shed permits in Raleigh, Cary, Apex, Garner, Fuquay-Varina and unincorporated Wake County, NC</div>
             </div>
           </div>
           {/* the lot */}
