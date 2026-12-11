@@ -103,6 +103,8 @@ describe("fences", () => {
   const lot = analyzeLot(lotInput());
   it("lays a backyard fence along the back and sides to the house, and measures it", () => {
     expect(readFenceLayout("a privacy fence around the backyard")).toBe("backyard");
+    expect(readFenceLayout("around the lot")).toBe("perimeter");
+    expect(readFenceLayout("all the way around the property")).toBe("perimeter");
     const f = planFence(lot, "backyard", { height: 6, style: "privacy" }, RALEIGH, { zoning: null, heatedArea: null });
     // rear 80 + two sides from the house's back wall (75 ft) to the rear (75 each) + returns 20 + 20
     expect(f.length).toBe(80 + 75 + 75 + 20 + 20);

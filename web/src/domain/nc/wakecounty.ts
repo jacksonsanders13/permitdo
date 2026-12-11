@@ -122,7 +122,7 @@ export function wakeShed(lot: Lot, rect: FrameRect, s: ShedSpec, ctx: SiteContex
 }
 
 export function wakeShedPermit(s: ShedSpec): { kind: "zoning" | "building"; message: string } {
-  return Math.max(s.width, s.depth) > 12
+  return Math.max(s.width, s.depth, s.height) > 12
     ? { kind: "building", message: "Over 12 ft in a dimension, so it needs a Wake County building permit as well as the Land Use Permit" }
     : { kind: "zoning", message: "12 ft or less in every direction, so no building permit, but Wake County needs a Land Use Permit for any new structure" };
 }

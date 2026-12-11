@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { degrees, PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
 import type { PlanModel } from "@/domain/nc/drawing";
-import type { Finding } from "@/domain/nc/jurisdiction";
+import { nothingToFile, type Finding } from "@/domain/nc/jurisdiction";
+import { analyzeLot } from "@/domain/nc/lot";
 import { rulesFor } from "@/domain/nc/jurisdictions";
 import { RALEIGH } from "@/domain/nc/raleigh";
 import { fillPdf } from "@/lib/forms/fill";
@@ -400,9 +401,13 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
     }
     y -= o.gap ?? 2;
   };
-  // A fence in a town with no fence permit: the package is the plan and the rules check, nothing to file.
-  const nothingToFile = spec.type === "fence" && !!rules.noFencePermit;
-  text(nothingToFile ? "Fence summary" : "Permit summary", { size: 16, f: bold, gap: 6 });
+  // No permit for this job in this town: the package is the plan and the rules check, nothing to file.
+  const ctx = { zoning: parcel.zoning?.code ?? null, heatedArea: parcel.heatedArea, inTownLimits: parcel.inTown ?? null, streetClasses: parcel.streetClasses ?? null };
+  const noFiling =
+    spec.type === "shed"
+      ? nothingToFile(rules, { type: "shed", spec: spec.width && spec.depth ? { width: spec.width, depth: spec.depth, height: spec.height } : null, ctx })
+      : nothingToFile(rules, { type: "fence", lot: row.lot ? analyzeLot(row.lot) : null, segs: plan.fence?.segments ?? null, height: spec.height, ctx });
+  text(noFiling ? `${spec.type === "shed" ? "Shed" : "Fence"} summary` : "Permit summary", { size: 16, f: bold, gap: 6 });
   text(`${what} at ${titleCase(parcel.address)}, ${city}`, { gap: 8 });
   for (const s of summary) text(`- ${s}`, { size: 9.5 });
   y -= 8;
@@ -417,10 +422,10 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
     for (const o of parcel.overlays) text(`${o.name}: ${o.note}`, { size: 9 });
   }
   y -= 8;
-  text(nothingToFile ? `No permit to file in ${rules.name}` : `How to file in ${rules.name}`, { size: 12, f: bold, gap: 4 });
+  text(noFiling ? `No permit to file in ${rules.name}` : `How to file in ${rules.name}`, { size: 12, f: bold, gap: 4 });
   rules.filing[spec.type].forEach((s, i) => text(`${i + 1}. ${s}`, { size: 9.5 }));
   y -= 8;
-  if (!nothingToFile) text("Values for the application", { size: 12, f: bold, gap: 4 });
+  if (!noFiling) text("Values for the application", { size: 12, f: bold, gap: 4 });
   const vals = [
     ["Project address", where],
     ["Property owner", titleCase(parcel.owner)],
@@ -432,7 +437,7 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
     ...(parcel.overlays.length ? [["Overlay district", parcel.overlays.map((o) => o.name).join("; ")]] : []),
     ...(spec.type === "shed" && spec.width && spec.depth ? [["New square feet", String(spec.width * spec.depth)]] : []),
   ];
-  if (!nothingToFile) {
+  if (!noFiling) {
     for (const [k, v] of vals) text(`${k}: ${v}`, { size: 9.5 });
     y -= 6;
   }
@@ -443,11 +448,11 @@ export async function renderRequestPackage(input: PackageInput, opts: { preview?
     ...(spec.type === "shed" || !rules.form ? rules.byHand[spec.type] : []),
   ];
   if (byHand.length) {
-    text(nothingToFile ? "Before you build, check" : "Before you file, fill in by hand", { size: 12, f: bold, gap: 4 });
+    text(noFiling ? "Before you build, check" : "Before you file, fill in by hand", { size: 12, f: bold, gap: 4 });
     for (const s of byHand) text(`- ${s}`, { size: 9.5, color: s.startsWith("From your company") ? FAIL : INK });
     y -= 6;
   }
-  text(`Rules as published in ${rules.ordinance}, checked ${date}. ${nothingToFile ? "PermitDo checks the plan against the rules; the contractor reviews it" : "PermitDo prepares the paperwork; the contractor reviews, signs and files it"}, and is responsible for the work.`, { size: 8, color: INK2 });
+  text(`Rules as published in ${rules.ordinance}, checked ${date}. ${noFiling ? "PermitDo checks the plan against the rules; the contractor reviews it" : "PermitDo prepares the paperwork; the contractor reviews, signs and files it"}, and is responsible for the work.`, { size: 8, color: INK2 });
 
   // ---------------------------------------------------------------- the city's own application (Raleigh sheds)
   if (spec.type === "shed" && rules.form === "raleigh-residential") {

@@ -2,13 +2,14 @@
  * The towns PermitDo covers, by Wake County planning jurisdiction code (PLANNING_JURISDICTION on the
  * county's parcel map). Adding a town = one rules file plus a line here.
  */
+import { CARY } from "./cary";
 import { FUQUAY } from "./fuquay";
 import { GARNER } from "./garner";
 import type { Rules } from "./jurisdiction";
 import { RALEIGH } from "./raleigh";
 import { WAKE_COUNTY } from "./wakecounty";
 
-export const RULES: Record<string, Rules> = { RA: RALEIGH, GA: GARNER, FV: FUQUAY, WC: WAKE_COUNTY };
+export const RULES: Record<string, Rules> = { RA: RALEIGH, CA: CARY, GA: GARNER, FV: FUQUAY, WC: WAKE_COUNTY };
 
 /** Every Wake jurisdiction's name, covered or not, so the chat can say which town a lot is in. */
 export const WAKE_JURISDICTIONS: Record<string, string> = {

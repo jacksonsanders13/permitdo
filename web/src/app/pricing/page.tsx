@@ -4,7 +4,7 @@ import { PlanCards } from "@/components/plan-cards";
 import { buttonVariants } from "@/components/ui/button";
 import { PERMIT_PRICE } from "@/domain/plans";
 
-export const metadata = { title: "Pricing", description: `$${PERMIT_PRICE} a permit, or Contractor Pro at $99 a month for up to 100. For contractors in Raleigh, Garner, Fuquay-Varina and unincorporated Wake County, NC.`, alternates: { canonical: "/pricing" } };
+export const metadata = { title: "Pricing", description: `$${PERMIT_PRICE} a permit, or Contractor Pro at $99 a month for up to 100. For contractors in Raleigh, Cary, Garner, Fuquay-Varina and unincorporated Wake County, NC.`, alternates: { canonical: "/pricing" } };
 
 export default function PricingPage() {
   return (

@@ -38,7 +38,11 @@ export interface SiteContext {
   heatedArea: number | null;
   /** Inside the town's limits (false in its ETJ); null or missing when unknown. */
   inTownLimits?: boolean | null;
+  /** Classified streets by the lot, keyed by upper-case street name (Cary's thoroughfare map). */
+  streetClasses?: Record<string, StreetClass> | null;
 }
+
+export type StreetClass = "thoroughfare" | "collector_avenue" | "collector_street";
 
 export interface Rules {
   /** Wake County planning jurisdiction code, e.g. "RA". */
@@ -60,6 +64,8 @@ export interface Rules {
   fencePermit: string;
   /** True when the town issues no permit for a residential fence (the package is a rules check only). */
   noFencePermit?: boolean;
+  /** For a town with noFencePermit, the exceptions: whether this fence (or, with null segments, any fence on this lot) needs one. */
+  fencePermitNeeded?(lot: Lot, segs: FenceSegment[] | null, ctx: SiteContext, height?: number): boolean;
   /** How to file, step by step. */
   filing: Record<"shed" | "fence", string[]>;
   /** What the contractor adds by hand before filing. */
@@ -72,4 +78,15 @@ export interface Rules {
   facts(type: "shed" | "fence" | undefined, lot: Lot | null, s: ShedSpec | null, ctx: SiteContext): string[];
 }
 
-export const fmtFt = (n: number) => (Math.round(n * 10) / 10).toString();
+/**
+ * True when the town issues no permit for this job, so the package is a rules check and site plan to keep with
+ * the job. With nothing known yet about the job (no size, no lot), it's false: assume there's something to file.
+ */
+export function nothingToFile(rules: Rules, j: { type: "shed" | "fence"; spec?: ShedSpec | null; lot?: Lot | null; segs?: FenceSegment[] | null; height?: number; ctx: SiteContext }): boolean {
+  if (j.type === "shed") return !!j.spec && rules.shedPermit(j.spec).kind === "none";
+  if (!rules.noFencePermit) return false;
+  if (!rules.fencePermitNeeded) return true;
+  return !!j.lot && !rules.fencePermitNeeded(j.lot, j.segs ?? null, j.ctx, j.height);
+}
+
+export const fmtFt =(n: number) => (Math.round(n * 10) / 10).toString();

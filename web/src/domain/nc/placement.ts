@@ -144,7 +144,7 @@ export type FenceLayout = "backyard" | "rear" | "left" | "right" | "perimeter";
 
 export function readFenceLayout(text: string): FenceLayout {
   const t = text.toLowerCase();
-  if (/\b(whole|entire|all the way around|perimeter|around the (whole|entire) (lot|property|yard))\b/.test(t)) return "perimeter";
+  if (/\b(whole|entire|all the way around|perimeter|around the ((whole|entire) )?(lot|property)|around the (whole|entire) yard)\b/.test(t)) return "perimeter";
   if (/\bleft\b/.test(t) && !/\bright\b/.test(t) && !/\bback\b/.test(t)) return "left";
   if (/\bright\b/.test(t) && !/\bleft\b/.test(t) && !/\bback\b/.test(t)) return "right";
   if (/\b(back line|rear line|along the back|back property line|rear property line)\b/.test(t)) return "rear";

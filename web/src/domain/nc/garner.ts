@@ -108,7 +108,7 @@ export function garnerShed(lot: Lot, rect: FrameRect, s: ShedSpec, ctx: SiteCont
 }
 
 export function garnerShedPermit(s: ShedSpec): { kind: "zoning" | "building"; message: string } {
-  const big = Math.max(s.width, s.depth) > 12 || s.width * s.depth > 144;
+  const big = Math.max(s.width, s.depth, s.height) > 12 || s.width * s.depth > 144;
   return big
     ? { kind: "building", message: "Over 12 ft in a dimension or over 144 sq ft, so it needs a building permit as well as Garner's Zoning Compliance Permit" }
     : { kind: "zoning", message: "Garner needs a Zoning Compliance Permit for every shed; at 12 ft or less in every direction and 144 sq ft or less, no building permit" };

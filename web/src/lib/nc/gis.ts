@@ -1,5 +1,7 @@
 import "server-only";
 import type { Pt, Ring } from "@/domain/nc/geometry";
+import { streetKey } from "@/domain/nc/cary";
+import type { StreetClass } from "@/domain/nc/jurisdiction";
 import { rulesFor, WAKE_JURISDICTIONS } from "@/domain/nc/jurisdictions";
 
 /**
@@ -127,7 +129,8 @@ export async function streetsNear(r: Ring): Promise<{ name: string; path: Pt[] }
   const j = await get<{ features: Feature<{ LABELNAME?: string; CARTONAME?: string }>[] }>(
     q(`${WAKE}/Transportation/StreetsAddrRng/MapServer/0`, { ...envelope(r, 120), outFields: "LABELNAME,CARTONAME", returnGeometry: true }),
   );
-  return j.features.flatMap((f) => (f.geometry?.paths ?? []).map((p) => ({ name: String(f.attributes.LABELNAME ?? f.attributes.CARTONAME ?? ""), path: p.map(([x, y]) => ({ x, y })) })));
+  // Some segments have a blank label name but the map name filled in.
+  return j.features.flatMap((f) => (f.geometry?.paths ?? []).map((p) => ({ name: String(f.attributes.LABELNAME?.trim() || f.attributes.CARTONAME?.trim() || ""), path: p.map(([x, y]) => ({ x, y })) })));
 }
 
 /** Building outlines on and around the lot: Raleigh's map in Raleigh, FEMA's elsewhere. */
@@ -177,6 +180,23 @@ export async function overlaysAt(p: Pt, jurisdiction = "RA"): Promise<{ name: st
   );
   return hits.filter((h): h is { name: string; note: string } => !!h);
 }
+
+/** Cary's thoroughfare and collector map (existing streets), served by the Town of Cary. */
+const CARY_THOROUGHFARES = "https://maps-apis.carync.gov/server/rest/services/Transportation/Transportation/MapServer/2";
+
+/** Thoroughfares and collectors near the lot, by upper-case street name. Empty when none (local streets only). */
+export async function caryStreetClasses(r: Ring): Promise<Record<string, StreetClass>> {
+  const j = await get<{ features: Feature<{ Street?: string; Tfare?: string }>[] }>(q(CARY_THOROUGHFARES, { ...envelope(r, 150), outFields: "Street,Tfare", returnGeometry: false }));
+  const out: Record<string, StreetClass> = {};
+  for (const f of j.features) {
+    const name = streetKey(f.attributes.Street ?? "");
+    const t = String(f.attributes.Tfare ?? "");
+    const cls: StreetClass | null = /thoroughfare|freeway/i.test(t) ? "thoroughfare" : /collector avenue/i.test(t) ? "collector_avenue" : /collector/i.test(t) ? "collector_street" : null;
+    if (name && cls && (!out[name] || rank[cls] > rank[out[name]])) out[name] = cls;
+  }
+  return out;
+}
+const rank: Record<StreetClass, number> = { thoroughfare: 3, collector_avenue: 2, collector_street: 1 };
 
 /** True when PermitDo has rules for this Wake planning jurisdiction. */
 export const supportedJurisdiction = (code: string) => !!rulesFor(code);
