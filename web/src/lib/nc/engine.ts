@@ -247,7 +247,7 @@ export async function step(row: RequestRow, text: string, via: "said" | "typed")
         reply(
           say(
             noPermit
-              ? `Your package is ready. ${rulesOf(r).name} doesn't list a permit for a residential fence, so there's nothing to file; the site plan and the rules check are in Plans to keep with the job.`
+              ? `Your package is ready. ${rulesOf(r).name} doesn't need a permit for a residential fence, so there's nothing to file; the site plan and the rules check are in Plans to keep with the job.`
               : `Your permit is ready. The site plan${filled ? " and the filled application are" : ", the rules check and the values for the application are"} in Plans, where you can preview them and download.`,
             { kind: "ready" },
           ),

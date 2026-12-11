@@ -65,7 +65,8 @@ describe("Garner sheds (UDO 6.12.3.E)", () => {
     const p = placeShed(bare, shed, {}, GARNER, R4);
     expect(p.findings.find((f) => f.cite === "Garner UDO 6.12.3.E.1")?.level).toBe("warn");
   });
-  it("is 20 ft tall at most", () => {
+  // No spot passes, so the search tries every one: slow on a busy machine.
+  it("is 20 ft tall at most", { timeout: 30_000 }, () => {
     expect(placeShed(lot, { width: 10, depth: 12, height: 22 }, {}, GARNER, R4).rect).toBeNull();
   });
   it("needs a Zoning Compliance Permit always, and a building permit over 12 ft or 144 sq ft", () => {

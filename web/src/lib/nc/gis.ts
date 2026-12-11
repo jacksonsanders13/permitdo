@@ -73,22 +73,34 @@ export interface ParcelMatch {
   ring: Ring;
 }
 
-type Feature<A> = { attributes: A; geometry?: { rings?: number[][][]; paths?: number[][][] } };
+/** "RALEIGH NC 27614-8002" -> "RALEIGH", only when the mailing address is the site itself. */
+export function postalCity(addr1: unknown, addr2: unknown, site: unknown): string {
+  const norm = (v: unknown) => String(v ?? "").toUpperCase().replace(/\s+/g, " ").trim();
+  if (!norm(addr1) || norm(addr1) !== norm(site)) return "";
+  const m = /^(.+?)\s+NC\s+\d{5}/.exec(norm(addr2));
+  return m ? m[1] : "";
+}
+
+type Feature<A> ={ attributes: A; geometry?: { rings?: number[][][]; paths?: number[][][] } };
 const toRing = (r: number[][]): Ring => r.map(([x, y]) => ({ x, y }));
 
 /** Parcels at this address (more than one when the same address exists in two towns). */
 export async function findParcels(a: ParsedAddress): Promise<ParcelMatch[]> {
   const where = `SITE_ADDRESS LIKE '${`${a.number} ${a.street}`.replace(/'/g, "''")}%'`;
   const j = await get<{ features: Feature<Record<string, string | number | null>>[] }>(
-    q(`${WAKE}/Property/Parcels/MapServer/0`, { where, outFields: "PIN_NUM,SITE_ADDRESS,CITY,CITY_DECODE,PLANNING_JURISDICTION,OWNER,CALC_AREA,HEATEDAREA,STNAME,ZIPNUM", returnGeometry: true, resultRecordCount: 10 }),
+    q(`${WAKE}/Property/Parcels/MapServer/0`, { where, outFields: "PIN_NUM,SITE_ADDRESS,CITY,CITY_DECODE,ADDR1,ADDR2,PLANNING_JURISDICTION,OWNER,CALC_AREA,HEATEDAREA,STNAME,ZIPNUM", returnGeometry: true, resultRecordCount: 10 }),
   );
   return j.features
     .filter((f) => f.geometry?.rings?.length)
     .map((f) => ({
       pin: String(f.attributes.PIN_NUM ?? ""),
       address: String(f.attributes.SITE_ADDRESS ?? ""),
-      // Some county records leave the city blank; the planning jurisdiction says whose rules apply.
-      city: String(f.attributes.CITY_DECODE ?? "").trim() || (WAKE_JURISDICTIONS[String(f.attributes.PLANNING_JURISDICTION ?? "")] ?? "").toUpperCase(),
+      // Outside town limits the county leaves the city blank. When the owner lives there, their mailing
+      // address is the house, and its city is the postal city; otherwise the planning jurisdiction's name.
+      city:
+        String(f.attributes.CITY_DECODE ?? "").trim() ||
+        postalCity(f.attributes.ADDR1, f.attributes.ADDR2, f.attributes.SITE_ADDRESS) ||
+        (WAKE_JURISDICTIONS[String(f.attributes.PLANNING_JURISDICTION ?? "")] ?? "").toUpperCase(),
       jurisdiction: String(f.attributes.PLANNING_JURISDICTION ?? ""),
       inTown: !!String(f.attributes.CITY ?? "").trim(),
       owner: String(f.attributes.OWNER ?? ""),

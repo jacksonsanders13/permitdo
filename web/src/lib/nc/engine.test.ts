@@ -9,7 +9,15 @@ vi.mock("./ai", () => ({
 }));
 
 import { step, type RequestRow } from "./engine";
-import { parseAddress } from "./gis";
+import { parseAddress, postalCity } from "./gis";
+
+describe("the postal city outside town limits", () => {
+  it("comes from the owner's mailing address only when it's the house itself", () => {
+    expect(postalCity("12713 WATERMAN DR", "RALEIGH NC 27614-8002", "12713 WATERMAN DR")).toBe("RALEIGH");
+    expect(postalCity("PO BOX 12", "CARY NC 27511", "12713 WATERMAN DR")).toBe("");
+    expect(postalCity("12713 WATERMAN DR", "", "12713 WATERMAN DR")).toBe("");
+  });
+});
 
 describe("reading the address", () => {
   it("doesn't take the size for the house number", () => {

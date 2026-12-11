@@ -11,7 +11,7 @@ export default function TermsPage() {
   const email = supportEmail();
   return (
     <LegalPage title="Terms of Service" updated="December 6, 2026">
-      <p>These terms cover your use of PermitDo, a web tool that helps contractors prepare residential permit paperwork in North Carolina, starting with fences and sheds in Raleigh, Garner and Fuquay-Varina. By creating an account you agree to them on behalf of yourself and the company you set up.</p>
+      <p>These terms cover your use of PermitDo, a web tool that helps contractors prepare residential permit paperwork in North Carolina, starting with fences and sheds in Raleigh, Garner, Fuquay-Varina and unincorporated Wake County. By creating an account you agree to them on behalf of yourself and the company you set up.</p>
 
       <h2>Who can use it</h2>
       <p>PermitDo is for businesses. You must be at least 18 and able to agree to these terms for your company.</p>
