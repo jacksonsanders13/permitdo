@@ -36,6 +36,8 @@ export interface SiteContext {
   zoning: string | null;
   /** The house's heated square footage from county records. */
   heatedArea: number | null;
+  /** Inside the town's limits (false in its ETJ); null or missing when unknown. */
+  inTownLimits?: boolean | null;
 }
 
 export interface Rules {
@@ -56,6 +58,8 @@ export interface Rules {
   checkFence(lot: Lot, segs: FenceSegment[], f: FenceSpec, ctx: SiteContext): { findings: Finding[]; streetSegments: number[] };
   /** One line on whether a fence needs a permit here. */
   fencePermit: string;
+  /** True when the town issues no permit for a residential fence (the package is a rules check only). */
+  noFencePermit?: boolean;
   /** How to file, step by step. */
   filing: Record<"shed" | "fence", string[]>;
   /** What the contractor adds by hand before filing. */

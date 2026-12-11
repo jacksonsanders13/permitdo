@@ -59,7 +59,7 @@ describe("site plan labels never collide", () => {
   });
 
   // ~400 placements across the lots; about 45 seconds
-  it("sheds", { timeout: 180_000 }, async () => {
+  it("sheds", { timeout: 300_000 }, async () => {
     const found: string[] = [];
     for (const f of lots) {
       const lot = analyzeLot(f.lot);

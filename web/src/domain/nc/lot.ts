@@ -67,6 +67,18 @@ function nearestStreet(a: Pt, b: Pt, streets: LotInput["streets"]) {
   return best;
 }
 
+/**
+ * Drops building outlines on the lot that are far bigger than the county's heated area says the house is.
+ * FEMA's map (used outside Raleigh) has some outlines from older imagery that merge buildings or predate the
+ * house; placing a shed against a wrong house is worse than saying the house isn't on the map. A one-story
+ * house's footprint is about its heated area plus a garage and porches, so more than that plus 900 sq ft is
+ * not this house.
+ */
+export function dropImplausibleBuildings(buildings: Ring[], lot: Ring, heatedArea: number | null): Ring[] {
+  if (!heatedArea) return buildings;
+  return buildings.filter((b) => !(pointInRing(centroid(b), openRing(lot)) && Math.abs(area(b)) > heatedArea + 900));
+}
+
 /** Throws "NO_FRONT" if no lot line faces a street (the caller asks the contractor instead). */
 export function analyzeLot(input: LotInput): Lot {
   const ring = openRing(input.ring);
@@ -92,7 +104,9 @@ export function analyzeLot(input: LotInput): Lot {
     const d = norm(sub(b, a));
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     let kind: SideKind;
-    if (s === front) kind = "front";
+    // Another line on the front's own street is more of the frontage (a cul-de-sac's curve or a bend in the
+    // road), not a second street: only a different street makes a corner lot.
+    if (s === front || (s.street && clean(s.street.name) === clean(front.street!.name))) kind = "front";
     else if (s.street) kind = "street";
     else if (Math.abs(d.x) > 0.7 && mid.y > maxV / 2) kind = "rear";
     else kind = "side";

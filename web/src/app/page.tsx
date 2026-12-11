@@ -13,8 +13,8 @@ import { siteUrl } from "@/lib/site";
  * Every claim on this page is something the product does today.
  */
 export const metadata = {
-  title: { absolute: "PermitDo: fence and shed permits for Raleigh and Garner contractors" },
-  description: "Say the address and what you're building. PermitDo checks the lot against the town's rules, draws the site plan to scale and fills in the permit application where the town has one. For fence and shed contractors in Raleigh and Garner, NC.",
+  title: { absolute: "PermitDo: fence and shed permits for Raleigh, Garner and Fuquay-Varina contractors" },
+  description: "Say the address and what you're building. PermitDo checks the lot against the town's rules, draws the site plan to scale and fills in the permit application where the town has one. For fence and shed contractors in Raleigh, Garner and Fuquay-Varina, NC.",
   alternates: { canonical: "/" },
   openGraph: { title: "PermitDo: tell it the job, get the permit", url: "/" },
 };
@@ -31,10 +31,11 @@ const STRUCTURED_DATA = {
       url: siteUrl(),
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
-      description: "Permit paperwork for fence and shed contractors in Raleigh and Garner, North Carolina: the site plan, the rules checked and, in Raleigh, the city's application filled in.",
+      description: "Permit paperwork for fence and shed contractors in Raleigh, Garner and Fuquay-Varina, North Carolina: the site plan, the rules checked and, in Raleigh, the city's application filled in.",
       areaServed: [
         { "@type": "City", name: "Raleigh, North Carolina" },
         { "@type": "City", name: "Garner, North Carolina" },
+      { "@type": "City", name: "Fuquay-Varina, North Carolina" },
       ],
       offers: [
         { "@type": "Offer", name: "Pay as you go", price: String(PERMIT_PRICE), priceCurrency: "USD" },
@@ -108,7 +109,7 @@ export default function LandingPage() {
                 Say the address and what you&apos;re building. PermitDo finds the lot in Wake County&apos;s records, checks the town&apos;s setbacks, draws the site plan to scale and, in Raleigh, fills in the city&apos;s application.
               </p>
               <p className="mt-6 text-[15px] text-ink">
-                Fences and sheds in Raleigh and Garner. The preview is free; <span className="font-semibold">${PERMIT_PRICE}</span> when you download.
+                Fences and sheds in Raleigh, Garner and Fuquay-Varina. The preview is free; <span className="font-semibold">${PERMIT_PRICE}</span> when you download.
               </p>
             </div>
 

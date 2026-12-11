@@ -63,6 +63,8 @@ export interface ParcelMatch {
   address: string;
   city: string;
   jurisdiction: string; // PLANNING_JURISDICTION code, e.g. "RA" for Raleigh
+  /** Inside a town's limits (the county's CITY code is blank in a town's ETJ and unincorporated areas). */
+  inTown: boolean;
   owner: string;
   acres: number;
   heatedArea: number | null;
@@ -78,7 +80,7 @@ const toRing = (r: number[][]): Ring => r.map(([x, y]) => ({ x, y }));
 export async function findParcels(a: ParsedAddress): Promise<ParcelMatch[]> {
   const where = `SITE_ADDRESS LIKE '${`${a.number} ${a.street}`.replace(/'/g, "''")}%'`;
   const j = await get<{ features: Feature<Record<string, string | number | null>>[] }>(
-    q(`${WAKE}/Property/Parcels/MapServer/0`, { where, outFields: "PIN_NUM,SITE_ADDRESS,CITY_DECODE,PLANNING_JURISDICTION,OWNER,CALC_AREA,HEATEDAREA,STNAME,ZIPNUM", returnGeometry: true, resultRecordCount: 10 }),
+    q(`${WAKE}/Property/Parcels/MapServer/0`, { where, outFields: "PIN_NUM,SITE_ADDRESS,CITY,CITY_DECODE,PLANNING_JURISDICTION,OWNER,CALC_AREA,HEATEDAREA,STNAME,ZIPNUM", returnGeometry: true, resultRecordCount: 10 }),
   );
   return j.features
     .filter((f) => f.geometry?.rings?.length)
@@ -88,6 +90,7 @@ export async function findParcels(a: ParsedAddress): Promise<ParcelMatch[]> {
       // Some county records leave the city blank; the planning jurisdiction says whose rules apply.
       city: String(f.attributes.CITY_DECODE ?? "").trim() || (WAKE_JURISDICTIONS[String(f.attributes.PLANNING_JURISDICTION ?? "")] ?? "").toUpperCase(),
       jurisdiction: String(f.attributes.PLANNING_JURISDICTION ?? ""),
+      inTown: !!String(f.attributes.CITY ?? "").trim(),
       owner: String(f.attributes.OWNER ?? ""),
       acres: Number(f.attributes.CALC_AREA ?? 0),
       heatedArea: f.attributes.HEATEDAREA ? Number(f.attributes.HEATEDAREA) : null,

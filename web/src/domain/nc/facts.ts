@@ -15,6 +15,7 @@ export interface FactInput {
   lot?: Lot | null;
   zoning?: string | null;
   heatedArea?: number | null;
+  inTownLimits?: boolean | null;
   answers?: Answers;
   /** The checks on the plan shown last, if any. */
   findings?: Finding[];
@@ -37,7 +38,7 @@ export function knownFacts(f: FactInput): string[] {
     out.push(`This lot: about ${n(lot.areaSqft)} sq ft${lot.corner ? ", a corner lot" : ""}${f.zoning ? `, zoned ${f.zoning}` : ""}. ${lot.house ? "The house is on the building map." : "The house isn't on the building map."} ${lot.others.length ? `About ${n(lot.others.reduce((s, b) => s + b.area, 0))} sq ft of other outbuildings are already on the lot.` : "No other outbuildings show on the map."}`);
   }
   const spec = a.width && a.depth && a.height ? { width: a.width, depth: a.depth, height: a.height } : null;
-  out.push(...rules.facts(f.type, lot, spec, { zoning: f.zoning ?? null, heatedArea: f.heatedArea ?? null }));
+  out.push(...rules.facts(f.type, lot, spec, { zoning: f.zoning ?? null, heatedArea: f.heatedArea ?? null, inTownLimits: f.inTownLimits ?? null }));
   if (f.findings?.length) {
     out.push(`Checks on the current plan: ${f.findings.map((x) => `${x.level === "fail" ? "FAILS" : x.level === "warn" ? "note" : "passes"}: ${x.message} (${x.cite})`).join("; ")}.`);
   }

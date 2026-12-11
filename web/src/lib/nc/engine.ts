@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { describeNew, detectSwitch, detectType, isYes, mergeAnswers, nextQuestion, prefillFrom, QUESTIONS, readHeight, readSize, readStyle, stripPrice, type Answers, type ChatState, type PermitType } from "@/domain/nc/conversation";
 import { planModel, type PlanModel } from "@/domain/nc/drawing";
 import { centroid } from "@/domain/nc/geometry";
-import { analyzeLot, type Lot, type LotInput } from "@/domain/nc/lot";
+import { analyzeLot, dropImplausibleBuildings, type Lot, type LotInput } from "@/domain/nc/lot";
 import { nudge, placeShed, planFence, readFenceLayout, readPlacement } from "@/domain/nc/placement";
 import type { FenceStyle, Finding, Rules, SiteContext } from "@/domain/nc/jurisdiction";
 import { coveredTowns, rulesFor, WAKE_JURISDICTIONS } from "@/domain/nc/jurisdictions";
@@ -41,6 +41,8 @@ export interface ParcelInfo {
   owner: string;
   acres: number;
   heatedArea: number | null;
+  /** Inside town limits; missing on requests saved before it was recorded. */
+  inTown?: boolean;
   zoning: { code: string; name: string } | null;
   overlays: { name: string; note: string }[];
 }
@@ -64,7 +66,7 @@ const styleLabel = (s?: FenceStyle) => (s === "chain_link" ? "chain-link" : s ==
 const titleCase = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 /** The town whose rules apply to this request (Raleigh for requests saved before towns existed). */
 export const rulesOf = (r: Pick<RequestRow, "jurisdiction">): Rules => rulesFor(r.jurisdiction) ?? RALEIGH;
-export const siteOf = (r: Pick<RequestRow, "parcel">): SiteContext => ({ zoning: r.parcel?.zoning?.code ?? null, heatedArea: r.parcel?.heatedArea ?? null });
+export const siteOf = (r: Pick<RequestRow, "parcel">): SiteContext => ({ zoning: r.parcel?.zoning?.code ?? null, heatedArea: r.parcel?.heatedArea ?? null, inTownLimits: r.parcel?.inTown ?? null });
 /** Failures that no spot on the lot can fix (size, height, floor area, count), as opposed to where it sits. */
 const sizeBlockers = (fs: Finding[]) => fs.filter((f) => f.level === "fail" && !/ ft from the |outside the lot|in front of the front wall/.test(f.message));
 const ASK_OK = "Does this look good, or should I change anything?";
@@ -116,7 +118,7 @@ async function answerFor(r: RequestRow, ai: MessageRead | null): Promise<string 
   const lastPlan = [...r.messages].reverse().find((m) => m.card?.kind === "plan");
   const findings = lastPlan?.card?.kind === "plan" ? lastPlan.card.findings : undefined;
   const rules = rulesFor(r.jurisdiction);
-  const facts = knownFacts({ type: r.state.type, rules, lot, zoning: r.parcel?.zoning?.code ?? null, heatedArea: r.parcel?.heatedArea ?? null, answers: r.state.answers, findings, covered: coveredTowns() });
+  const facts = knownFacts({ type: r.state.type, rules, lot, zoning: r.parcel?.zoning?.code ?? null, heatedArea: r.parcel?.heatedArea ?? null, inTownLimits: r.parcel?.inTown ?? null, answers: r.state.answers, findings, covered: coveredTowns() });
   return (await answerQuestionAI(r.company_id, question, facts)) ?? `I can't look that up right now. ${rules ? `The ${rules.name}` : "The town's"} zoning staff can answer it.`;
 }
 
@@ -241,7 +243,15 @@ export async function step(row: RequestRow, text: string, via: "said" | "typed")
         s.step = "done";
         r.status = "ready";
         const filled = s.type === "shed" && rulesOf(r).form;
-        reply(say(`Your permit is ready. The site plan${filled ? " and the filled application are" : ", the rules check and the values for the application are"} in Plans, where you can preview them and download.`, { kind: "ready" }));
+        const noPermit = s.type === "fence" && rulesOf(r).noFencePermit;
+        reply(
+          say(
+            noPermit
+              ? `Your package is ready. ${rulesOf(r).name} doesn't list a permit for a residential fence, so there's nothing to file; the site plan and the rules check are in Plans to keep with the job.`
+              : `Your permit is ready. The site plan${filled ? " and the filled application are" : ", the rules check and the values for the application are"} in Plans, where you can preview them and download.`,
+            { kind: "ready" },
+          ),
+        );
         break;
       }
       // A question about the plan ("does it need to be farther from the house?") gets an answer, not a change.
@@ -305,6 +315,8 @@ async function loadLot(r: RequestRow, p: ParcelMatch) {
     r.messages.push(say("Couldn't reach the city's map data just now. Try again in a minute."));
     return;
   }
+  // Raleigh's building map is its own and current; FEMA's (everywhere else) gets a sanity check.
+  if (p.jurisdiction !== "RA") buildings = dropImplausibleBuildings(buildings, p.ring, p.heatedArea);
   const lotInput: LotInput = { ring: p.ring, streets, buildings, siteStreet: p.siteStreet };
   let lot: Lot;
   try {
@@ -316,7 +328,7 @@ async function loadLot(r: RequestRow, p: ParcelMatch) {
     return;
   }
   r.lot = lotInput;
-  r.parcel = { pin: p.pin, address: p.address, city: p.city, zip: p.zip, owner: p.owner, acres: p.acres, heatedArea: p.heatedArea, zoning, overlays };
+  r.parcel = { pin: p.pin, address: p.address, city: p.city, zip: p.zip, owner: p.owner, acres: p.acres, heatedArea: p.heatedArea, inTown: p.inTown, zoning, overlays };
   const facts = [
     { label: "Owner", value: titleCase(p.owner) },
     { label: "Zoning", value: zoning ? `${zoning.code} (${zoning.name})` : "Not found" },
@@ -348,7 +360,8 @@ async function loadLot(r: RequestRow, p: ParcelMatch) {
 /** Ask the next missing question, or, when nothing's missing, place the structure and show the plan. */
 async function askNext(r: RequestRow, prefix?: string) {
   const s = r.state;
-  const skipped = !!s.skippedValue;
+  // No permit means no application, so the job's value isn't needed.
+  const skipped = !!s.skippedValue || (s.type === "fence" && !!rulesOf(r).noFencePermit);
   const q = nextQuestion(s.type!, s.answers, skipped);
   if (q) {
     s.step = "ask";

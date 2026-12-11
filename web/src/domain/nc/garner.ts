@@ -23,6 +23,7 @@
 import { rectCorners, rectToSegment, type FrameRect, type Pt } from "./geometry";
 import { fmtFt, type FenceSegment, type FenceSpec, type Finding, type Rules, type ShedSpec, type SiteContext } from "./jurisdiction";
 import type { Lot } from "./lot";
+import { clearOfBuildings } from "./fuquay";
 import { insideLot } from "./raleigh";
 
 export const GARNER_SOURCE = "Town of Garner UDO (2022), read 2026-12-10";
@@ -49,6 +50,8 @@ export function garnerShed(lot: Lot, rect: FrameRect, s: ShedSpec, ctx: SiteCont
   const out: Finding[] = [];
   const inside = rectCorners(rect).every((c) => insideLot(lot, c));
   out.push({ ok: inside, level: inside ? "pass" : "fail", message: inside ? "Inside the lot lines" : "Part of the shed is outside the lot lines", cite: "Lot lines from Wake County GIS" });
+  const overlap = clearOfBuildings(lot, rect);
+  if (overlap) out.push(overlap);
 
   const minTo = (kind: "side" | "rear" | "front" | "street") => {
     const ds = lot.sides.filter((x) => x.kind === kind).map((x) => rectToSegment(rect, x.a, x.b));
