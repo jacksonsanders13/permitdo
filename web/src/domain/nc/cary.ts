@@ -40,6 +40,16 @@ const DISTRICTS: Record<string, { side: number; rear: number }> = {
 
 /** "R12CU", "R12-C", "R-12" -> "R12". */
 export const caryDistrict = (zoning: string | null) => (zoning ?? "").toUpperCase().replace(/[\s-]/g, "").replace(/(CU|C)$/, "");
+/** Planned Development District (PDD Major or Minor): its master plan sets the dimensions (LDO 4.5.3). */
+export const isCaryPdd = (zoning: string | null) => /^PDD/i.test((zoning ?? "").trim());
+/** House setbacks: the district's, or R-12's standing in for a PDD's master plan (which PermitDo can't read). */
+const districtOf = (zoning: string | null) => DISTRICTS[caryDistrict(zoning)] ?? DISTRICTS.R12;
+const PDD_NOTE: Finding = {
+  ok: true,
+  level: "warn",
+  message: "This lot is in a planned development (PDD). Its approved master plan can set different setbacks and rules, and where it's silent Cary's town-wide rules apply. PermitDo checked the town-wide rules; check the PDD's master plan or ask Cary Planning",
+  cite: "Cary LDO 4.5.3(C)(3)",
+};
 
 const ACCESSORY = 5;
 const ATTACHED_WITHIN = 5;
@@ -58,7 +68,7 @@ export function classOf(side: LotSide, ctx: SiteContext): StreetClass | "local" 
 }
 
 export function caryShed(lot: Lot, rect: FrameRect, s: ShedSpec, ctx: SiteContext): Finding[] {
-  const d = DISTRICTS[caryDistrict(ctx.zoning)] ?? DISTRICTS.R12;
+  const d = districtOf(ctx.zoning);
   const out: Finding[] = [];
   const inside = rectCorners(rect).every((c) => insideLot(lot, c));
   out.push({ ok: inside, level: inside ? "pass" : "fail", message: inside ? "Inside the lot lines" : "Part of the shed is outside the lot lines", cite: "Lot lines from Wake County GIS" });
@@ -72,8 +82,9 @@ export function caryShed(lot: Lot, rect: FrameRect, s: ShedSpec, ctx: SiteContex
   const attached = toHouse < ATTACHED_WITHIN;
   const overHalf = big && !!ctx.heatedArea && area > ctx.heatedArea / 2;
   const principal = attached || overHalf;
-  if (attached && toHouse > 0) out.push({ ok: true, level: "warn", message: `${fmtFt(toHouse)} ft from the house, so Cary treats it as attached: it needs the house's setbacks (${d.side} ft side, ${d.rear} ft rear)`, cite: "Cary LDO 5.3.2(D)(1)" });
-  if (overHalf) out.push({ ok: true, level: "warn", message: `Over half the house's heated area on a lot of 40,000 sq ft or more, so it needs the house's setbacks (${d.side} ft side, ${d.rear} ft rear)`, cite: "Cary LDO 5.3.2(E)(1)(c)" });
+  const houseSetbacks = isCaryPdd(ctx.zoning) ? `the master plan's; R-12's ${d.side} ft side and ${d.rear} ft rear used here` : `${d.side} ft side, ${d.rear} ft rear`;
+  if (attached && toHouse > 0) out.push({ ok: true, level: "warn", message: `${fmtFt(toHouse)} ft from the house, so Cary treats it as attached: it needs the house's setbacks (${houseSetbacks})`, cite: "Cary LDO 5.3.2(D)(1)" });
+  if (overHalf) out.push({ ok: true, level: "warn", message: `Over half the house's heated area on a lot of 40,000 sq ft or more, so it needs the house's setbacks (${houseSetbacks})`, cite: "Cary LDO 5.3.2(E)(1)(c)" });
 
   for (const kind of ["side", "rear"] as const) {
     const ds = lot.sides.filter((x) => x.kind === kind).map((x) => rectToSegment(rect, x.a, x.b));
@@ -117,7 +128,8 @@ export function caryShed(lot: Lot, rect: FrameRect, s: ShedSpec, ctx: SiteContex
   if (!lot.house) out.push({ ok: true, level: "warn", message: "The building map doesn't show this house, so outbuildings already on the lot aren't counted and the distance to the house wasn't checked (closer than 5 ft counts as attached); confirm on site", cite: "Cary LDO 5.3.2(D)(1), (E)" });
 
   out.push({ ok: true, level: "warn", message: "Keep the shed out of any easement and any buffer shown on the plat. Check the survey", cite: "Cary LDO 5.3.2(D)(2)" });
-  if (/(CU|-C)$/i.test(ctx.zoning ?? "")) out.push({ ok: true, level: "warn", message: `This lot is in a conditional district (${ctx.zoning}); its approved conditions can add rules. Check with Cary Planning`, cite: "Cary LDO 3.4 (conditional zoning)" });
+  if (isCaryPdd(ctx.zoning)) out.push(PDD_NOTE);
+  else if (/(CU|-C)$/i.test(ctx.zoning ?? "")) out.push({ ok: true, level: "warn", message: `This lot is in a conditional district (${ctx.zoning}); its approved conditions can add rules. Check with Cary Planning`, cite: "Cary LDO 3.4 (conditional zoning)" });
   return out;
 }
 
@@ -155,6 +167,7 @@ export function caryFence(lot: Lot, segs: FenceSegment[], f: FenceSpec, ctx: Sit
     out.push({ ok: true, level: "warn", message: `Part of the fence is within 30 ft of ${names}, a thoroughfare or collector street: it needs a Cary fence permit, an evergreen shrub every 5 ft on the street side, and has to sit at least 5 ft (preferably 10) inside the property line, framing facing in`, cite: "Cary LDO 7.2.7(C), (E), (G)" });
   }
   out.push({ ok: true, level: "warn", message: "Keep the fence out of sight triangles at driveways and street corners, and don't disturb buffer plantings", cite: "Cary LDO 7.2.7(B), (F)" });
+  if (isCaryPdd(ctx.zoning)) out.push(PDD_NOTE);
   return { findings: out, streetSegments };
 }
 
@@ -165,7 +178,7 @@ export const CARY: Rules = {
   source: CARY_SOURCE,
   unsupportedZoning(z) {
     if (!z) return null;
-    return DISTRICTS[caryDistrict(z)] ? null : "PermitDo covers houses in Cary's residential districts (R-80, R-40, R-20, R-12, R-8) so far. Planned developments (PDD) have their own rules.";
+    return DISTRICTS[caryDistrict(z)] || isCaryPdd(z) ? null : "PermitDo covers houses in Cary's residential districts (R-80, R-40, R-20, R-12, R-8) and planned developments (PDD) so far.";
   },
   checkShed: caryShed,
   shedPermit: caryShedPermit,
@@ -191,7 +204,8 @@ export const CARY: Rules = {
   form: null,
   facts(type, _lot, s, ctx) {
     const d = DISTRICTS[caryDistrict(ctx.zoning)];
-    const out = [`Rules are from the ${CARY_SOURCE}. PermitDo covers detached houses in Cary's R-80, R-40, R-20, R-12 and R-8 districts (and their conditional versions), not planned developments (PDD).`];
+    const out = [`Rules are from the ${CARY_SOURCE}. PermitDo covers detached houses in Cary's R-80, R-40, R-20, R-12 and R-8 districts (and their conditional versions) and in planned developments (PDD).`];
+    if (isCaryPdd(ctx.zoning)) out.push("This lot is in a planned development (PDD). Its approved master plan sets the dimensions and can change other rules; where the plan is silent, Cary's town-wide rules apply (LDO 4.5.3). PermitDo checks the town-wide rules and says to confirm against the master plan.");
     if (type !== "fence") {
       out.push(
         "Sheds in Cary: at least 5 ft from side and rear lot lines (LDO Table 6.3-1), and never in a roadway setback: 50 ft from a thoroughfare, 30 ft from a collector avenue, 20 ft from other streets (Table 6.1-1). Closer than 5 ft to the house it counts as attached and needs the house's setbacks. Not in an easement. 35 ft tall at most.",

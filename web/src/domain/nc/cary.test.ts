@@ -25,7 +25,19 @@ describe("Cary is registered", () => {
     expect(caryDistrict("R12CU")).toBe("R12");
     expect(caryDistrict("R40-C")).toBe("R40");
     for (const z of ["R8", "R12-C", "R20CU", "R40"]) expect(CARY.unsupportedZoning(z), z).toBeNull();
-    expect(CARY.unsupportedZoning("PDDMajor")).toMatch(/PDD/);
+    expect(CARY.unsupportedZoning("TR")).not.toBeNull();
+  });
+  it("covers planned developments with the town-wide rules and says to check the master plan", () => {
+    expect(CARY.unsupportedZoning("PDDMajor")).toBeNull();
+    expect(CARY.unsupportedZoning("PDDMinor")).toBeNull();
+    const lot = analyzeLot(lotInput());
+    const pdd = { zoning: "PDDMajor", heatedArea: 2400 };
+    const p = placeShed(lot, shed, readPlacement("back left corner"), CARY, pdd);
+    expect(p.rect).not.toBeNull();
+    expect(fails(p.findings)).toEqual([]);
+    expect(p.findings.find((f) => f.cite === "Cary LDO 4.5.3(C)(3)")?.level).toBe("warn");
+    expect(planFence(lot, "backyard", { height: 6, style: "privacy" }, CARY, pdd).findings.some((f) => /planned development/.test(f.message))).toBe(true);
+    expect(CARY.facts("shed", null, shed, pdd).join("\n")).toContain("master plan");
   });
 });
 
