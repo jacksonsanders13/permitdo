@@ -37,6 +37,19 @@ const DISTRICTS: Record<string, { front: number; side: number; rear: number; cor
 
 /** "HD SF-CZ" -> "HDSF", "LD-CU" -> "LD". */
 export const apexDistrict = (zoning: string | null) => (zoning ?? "").toUpperCase().replace(/\s+/g, "").replace(/-(CU|CZ)$/, "");
+/**
+ * Planned Unit Development (PUD-CZ/CU): its PD Plan can vary only the district dimensions (Table 5.1.4) and has to
+ * meet the UDO's other dimensional standards (2.3.4.A.3.a.iii), so the accessory structure rules of 5.2.7 apply.
+ * The house's setbacks come from the PD Plan, which PermitDo can't read; HD SF's stand in.
+ */
+export const isApexPud = (zoning: string | null) => /^PUD/i.test((zoning ?? "").trim());
+const districtOf = (zoning: string | null) => (isApexPud(zoning) ? DISTRICTS.HDSF : (DISTRICTS[apexDistrict(zoning)] ?? DISTRICTS.LD));
+const PUD_NOTE: Finding = {
+  ok: true,
+  level: "warn",
+  message: "This lot is in a planned unit development (PUD). Its PD Plan sets the house setbacks and can add conditions; Apex's accessory structure and fence rules still apply. PermitDo checked those; check the PD Plan or ask Apex Planning (919-249-3426)",
+  cite: "Apex UDO 2.3.4.A.3",
+};
 
 const SIDE_REAR = 5;
 const FROM_HOUSE = 10;
@@ -50,7 +63,7 @@ function distToRing(rect: FrameRect, ring: Pt[]) {
 const areaBehind = (r: FrameRect, v0: number) => Math.max(0, r.u1 - r.u0) * Math.max(0, r.v1 - Math.max(r.v0, v0));
 
 export function apexShed(lot: Lot, rect: FrameRect, s: ShedSpec, ctx: SiteContext): Finding[] {
-  const d = DISTRICTS[apexDistrict(ctx.zoning)] ?? DISTRICTS.LD;
+  const d = districtOf(ctx.zoning);
   const out: Finding[] = [];
   const inside = rectCorners(rect).every((c) => insideLot(lot, c));
   out.push({ ok: inside, level: inside ? "pass" : "fail", message: inside ? "Inside the lot lines" : "Part of the shed is outside the lot lines", cite: "Lot lines from Wake County GIS" });
@@ -117,7 +130,8 @@ export function apexShed(lot: Lot, rect: FrameRect, s: ShedSpec, ctx: SiteContex
   if (Math.max(s.width, s.depth) > 12) out.push({ ok: true, level: "warn", message: "Over 12 by 12 ft, so it has to be built of materials and colors similar to the house", cite: "Apex UDO 4.5.3.B" });
   if (!lot.house) out.push({ ok: true, level: "warn", message: "The building map doesn't show this house, so outbuildings already on the lot aren't counted; confirm on site", cite: "Apex UDO 5.2.7.B.1" });
   out.push({ ok: true, level: "warn", message: "Keep the shed out of any easement, and at least 5 ft from any buffer or protected area. Check the survey and plat", cite: "Apex UDO 5.2.2.B.4" });
-  if (/-(CU|CZ)$/i.test(ctx.zoning ?? "")) out.push({ ok: true, level: "warn", message: `This lot is in a conditional district (${ctx.zoning}); its approved conditions can add rules. Check with Apex Planning (919-249-3426)`, cite: "Apex UDO 2.3.3 (conditional zoning)" });
+  if (isApexPud(ctx.zoning)) out.push(PUD_NOTE);
+  else if (/-(CU|CZ)$/i.test(ctx.zoning ?? "")) out.push({ ok: true, level: "warn", message: `This lot is in a conditional district (${ctx.zoning}); its approved conditions can add rules. Check with Apex Planning (919-249-3426)`, cite: "Apex UDO 2.3.3 (conditional zoning)" });
   return out;
 }
 
@@ -131,7 +145,7 @@ export function apexShedPermit(s: ShedSpec): { kind: "building" | "none"; messag
 const inFrontYard = (lot: Lot, p: Pt, frontDepth: number) => (lot.house ? p.y < lot.house.v0 - 0.5 : p.y < frontDepth);
 
 export function apexFence(lot: Lot, segs: FenceSegment[], f: FenceSpec, ctx: SiteContext): { findings: Finding[]; streetSegments: number[] } {
-  const d = DISTRICTS[apexDistrict(ctx.zoning)] ?? DISTRICTS.LD;
+  const d = districtOf(ctx.zoning);
   const out: Finding[] = [];
   const streetSegments: number[] = [];
   segs.forEach((g, i) => {
@@ -148,6 +162,7 @@ export function apexFence(lot: Lot, segs: FenceSegment[], f: FenceSpec, ctx: Sit
   if (!lot.house) out.push({ ok: true, level: "warn", message: `The building map doesn't show this house, so the front yard was taken as the first ${d.front} ft from the street. The 48 inch limit applies all the way back to the front of the house; check on site`, cite: "Apex UDO 8.2.7.B.2" });
   out.push({ ok: true, level: "warn", message: "The finished side faces out, toward the street and the neighbors. Along a major or minor thoroughfare, add visual interest (posts with finials, setback changes or plants every 20 ft)", cite: "Apex UDO 8.2.7.A, C" });
   out.push({ ok: true, level: "warn", message: "Fences can't go in riparian buffers, and only go in other buffers as part of an approved plan. Check the survey and plat", cite: "Apex UDO 8.2.7.E" });
+  if (isApexPud(ctx.zoning)) out.push(PUD_NOTE);
   return { findings: out, streetSegments };
 }
 
@@ -158,7 +173,7 @@ export const APEX: Rules = {
   source: APEX_SOURCE,
   unsupportedZoning(z) {
     if (!z) return null;
-    return DISTRICTS[apexDistrict(z)] ? null : "PermitDo covers houses in Apex's single-family districts (RA, RR, LD, MD, HD SF) so far. Planned developments (PUD) have their own rules.";
+    return DISTRICTS[apexDistrict(z)] || isApexPud(z) ? null : "PermitDo covers houses in Apex's single-family districts (RA, RR, LD, MD, HD SF) and planned unit developments (PUD) so far.";
   },
   checkShed: apexShed,
   shedPermit: apexShedPermit,
@@ -180,7 +195,8 @@ export const APEX: Rules = {
   form: null,
   facts(type, _lot, s, ctx) {
     const d = DISTRICTS[apexDistrict(ctx.zoning)];
-    const out = [`Rules are from the ${APEX_SOURCE}. PermitDo covers detached houses in Apex's RA, RR, LD, MD and HD SF districts (and their conditional versions), not planned developments (PUD).`];
+    const out = [`Rules are from the ${APEX_SOURCE}. PermitDo covers detached houses in Apex's RA, RR, LD, MD and HD SF districts (and their conditional versions) and in planned unit developments (PUD).`];
+    if (isApexPud(ctx.zoning)) out.push("This lot is in a planned unit development (PUD). Its PD Plan sets the house setbacks, but Apex's accessory structure rules (5.2.7) and fence rules (8.2.7) still apply (UDO 2.3.4).");
     if (type !== "fence") {
       out.push(
         "Sheds in Apex (UDO 5.2.7): at least 5 ft from side and rear lot lines, at least 10 ft from the house, at least 10 ft from a side street on a corner lot, and in front of the house only if at least 60 ft from the front lot line. No more than 35% of the required yard it's in, and no more than 5 ft taller than the house. An accessory use is at most 25% of the house's square footage (4.5.2). Over 12 by 12 ft, similar materials and colors to the house.",

@@ -23,7 +23,16 @@ describe("Apex is registered", () => {
     expect(rulesFor("AP")?.name).toBe("Apex");
     expect(apexDistrict("HD SF-CZ")).toBe("HDSF");
     for (const z of ["RA", "RR-CZ", "LD-CU", "MD", "HD SF"]) expect(APEX.unsupportedZoning(z), z).toBeNull();
-    expect(APEX.unsupportedZoning("PUD-CZ")).toMatch(/PUD/);
+    expect(APEX.unsupportedZoning("PUD-CZ")).toBeNull();
+    expect(APEX.unsupportedZoning("TND-CU")).not.toBeNull();
+  });
+  it("covers PUD lots with the accessory and fence rules, and says to check the PD Plan", () => {
+    const lot = analyzeLot(lotInput());
+    const pud = { zoning: "PUD-CZ", heatedArea: 2200 };
+    const p = placeShed(lot, shed, readPlacement("back left corner"), APEX, pud);
+    expect(fails(p.findings)).toEqual([]);
+    expect(p.findings.find((f) => f.cite === "Apex UDO 2.3.4.A.3")?.level).toBe("warn");
+    expect(planFence(lot, "backyard", { height: 6, style: "privacy" }, APEX, pud).findings.some((f) => /planned unit development/.test(f.message))).toBe(true);
   });
 });
 

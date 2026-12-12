@@ -25,7 +25,15 @@ describe("Holly Springs is registered", () => {
     expect(rulesFor("HS")?.name).toBe("Holly Springs");
     expect(hollyDistrict("SR CD")).toBe("SR");
     for (const z of ["RR", "SR", "NR CD", "NCR", "MXR CD"]) expect(HOLLY_SPRINGS.unsupportedZoning(z), z).toBeNull();
-    expect(HOLLY_SPRINGS.unsupportedZoning("PUD")).toMatch(/PUD/);
+    expect(HOLLY_SPRINGS.unsupportedZoning("PUD")).toBeNull();
+    expect(HOLLY_SPRINGS.unsupportedZoning("DMX")).not.toBeNull();
+  });
+  it("a PUD lot follows SR's accessory standards and says to check the master plan", () => {
+    const lot = analyzeLot(lotInput());
+    const pud = { zoning: "PUD", heatedArea: 2200 };
+    const big = placeShed(lot, { width: 12, depth: 12, height: 10 }, readPlacement("back left corner"), HOLLY_SPRINGS, pud);
+    expect(big.gaps!.left).toBeGreaterThanOrEqual(5.95); // SR: 6 ft at 144 sq ft or more
+    expect(big.findings.find((f) => f.cite === "Holly Springs UDO 1.6.H.2")?.level).toBe("warn");
   });
 });
 

@@ -40,8 +40,18 @@ const DISTRICTS: Record<string, { front: number; small: number; big: number; hei
   MXR: { front: 5, small: 3, big: 5, height: 30 },
 };
 
-/** "SR CD" -> "SR". */
-export const hollyDistrict = (zoning: string | null) => (zoning ?? "").toUpperCase().replace(/[\s-]*CD$/, "").trim();
+/** "SR CD" -> "SR". A legacy PUD's accessory structures follow SR's standards unless its master plan says otherwise (1.6.H.2). */
+export const hollyDistrict = (zoning: string | null) => {
+  const z = (zoning ?? "").toUpperCase().replace(/[\s-]*CD$/, "").trim();
+  return z === "PUD" ? "SR" : z;
+};
+export const isHollyPud = (zoning: string | null) => /^PUD/i.test((zoning ?? "").trim());
+const PUD_NOTE: Finding = {
+  ok: true,
+  level: "warn",
+  message: "This lot is in a planned unit development (PUD). Its master plan can set different standards; where it doesn't, sheds follow the SR district's standards, which PermitDo checked. Check the PUD master plan or ask Holly Springs Planning",
+  cite: "Holly Springs UDO 1.6.H.2",
+};
 
 /** Which yard a point is in (Chapter 12): front, side-corner (beside the house on a different street), or other. */
 function yardOf(lot: Lot, p: Pt, frontDepth: number): "front" | "corner" | null {
@@ -112,7 +122,8 @@ export function hollyShed(lot: Lot, rect: FrameRect, s: ShedSpec, ctx: SiteConte
   }
 
   out.push({ ok: true, level: "warn", message: "Keep the shed out of easements, perimeter buffers and sight triangles, and off any septic field or repair area. Check the survey and plat", cite: "Holly Springs UDO 3.4.1" });
-  if (/CD$/i.test(ctx.zoning ?? "")) out.push({ ok: true, level: "warn", message: `This lot is in a conditional district (${ctx.zoning}); its approved conditions can set different standards. Check with Holly Springs Planning`, cite: "Holly Springs UDO 2.2.1.A" });
+  if (isHollyPud(ctx.zoning)) out.push(PUD_NOTE);
+  else if (/CD$/i.test(ctx.zoning ?? "")) out.push({ ok: true, level: "warn", message: `This lot is in a conditional district (${ctx.zoning}); its approved conditions can set different standards. Check with Holly Springs Planning`, cite: "Holly Springs UDO 2.2.1.A" });
   return out;
 }
 
@@ -158,6 +169,7 @@ export function hollyFence(lot: Lot, segs: FenceSegment[], f: FenceSpec, ctx: Si
   }
   if (!h) out.push({ ok: true, level: "warn", message: `The building map doesn't show this house, so the front yard was taken as the first ${d.front} ft from the street. The 4 ft limit applies all the way back to the front of the house; check on site`, cite: "Holly Springs UDO 3.4.2.H.2" });
   out.push({ ok: true, level: "warn", message: "The finished side faces out. Keep the fence out of sight triangles, perimeter buffers and easements, and off any septic field", cite: "Holly Springs UDO 3.4.2.H.3, 3.4.1" });
+  if (isHollyPud(ctx.zoning)) out.push(PUD_NOTE);
   return { findings: out, streetSegments };
 }
 
@@ -168,7 +180,7 @@ export const HOLLY_SPRINGS: Rules = {
   source: HOLLY_SPRINGS_SOURCE,
   unsupportedZoning(z) {
     if (!z) return null;
-    return DISTRICTS[hollyDistrict(z)] ? null : "PermitDo covers houses in Holly Springs' residential districts (RR, SR, NR, NCR, MXR) so far. Planned developments (PUD) have their own rules.";
+    return DISTRICTS[hollyDistrict(z)] ? null : "PermitDo covers houses in Holly Springs' residential districts (RR, SR, NR, NCR, MXR) and planned unit developments (PUD) so far.";
   },
   checkShed: hollyShed,
   shedPermit: hollyShedPermit,
@@ -191,7 +203,7 @@ export const HOLLY_SPRINGS: Rules = {
   facts(type, _lot, s, ctx) {
     const district = hollyDistrict(ctx.zoning);
     const d = DISTRICTS[district];
-    const out = [`Rules are from the ${HOLLY_SPRINGS_SOURCE}. PermitDo covers detached houses in Holly Springs' RR, SR, NR, NCR and MXR districts (and their conditional versions), not planned developments (PUD).`];
+    const out = [`Rules are from the ${HOLLY_SPRINGS_SOURCE}. PermitDo covers detached houses in Holly Springs' RR, SR, NR, NCR and MXR districts (and their conditional versions) and in planned unit developments (PUD), which follow SR's accessory standards unless their master plan says otherwise.`];
     if (type !== "fence") {
       out.push(
         "Sheds in Holly Springs: side and rear setbacks by district and size (Table 2.2.1-A): under 144 sq ft 5 ft in RR and SR, 3 ft in NR, NCR and MXR; 144 sq ft or more 10 ft in RR, 6 ft in SR, 5 ft in the others. Rear and side-interior yards only (not in front of the house or beside it on a side street). At most 2 per lot except in RR; all together at most 50% of the house's finished floor area. 25 ft tall at most (30 in MXR) and never taller than the house.",
