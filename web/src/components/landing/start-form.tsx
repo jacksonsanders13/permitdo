@@ -5,8 +5,8 @@ import { Staked } from "@/components/lot";
 
 /**
  * The landing page's one box, staked out on the lot: describe the job. It goes to /start, which
- * signs the contractor up (or straight into the app if they're signed in) and sends it as their
- * first message.
+ * signs the contractor up (or straight into the app if they're signed in) and fills in their first
+ * job with it.
  */
 export function StartForm({ id = "start-prompt", animate = false }: { id?: string; animate?: boolean }) {
   const [text, setText] = useState("");
@@ -28,11 +28,11 @@ export function StartForm({ id = "start-prompt", animate = false }: { id?: strin
           }}
           rows={4}
           maxLength={500}
-          placeholder="10 by 12 shed in the back left corner at 1518 Fayetteville St"
+          placeholder="10 by 12 shed at 1518 Fayetteville St, back left corner"
           className="min-h-32 w-full sm:min-h-24 resize-none bg-transparent px-3 py-2.5 text-[17px] leading-snug text-ink outline-none! placeholder:text-ink-3"
         />
         <button type="submit" className="press font-display h-12 w-full rounded-lg bg-brand text-[22px] font-semibold text-white transition-colors hover:bg-brand-deep">
-          Check this job
+          Send the job
         </button>
       </form>
     </Staked>

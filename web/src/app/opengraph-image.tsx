@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "PermitDo: tell it the job, get the permit";
+export const alt = "PermitDo: send us the job, we file the permit";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -27,8 +27,8 @@ export default function OpengraphImage() {
               <div style={{ fontSize: 40, fontWeight: 700, display: "flex" }}>PermitDo</div>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-              <div style={{ fontSize: 68, lineHeight: 1, fontWeight: 700, display: "flex" }}>Tell it the job, get the permit</div>
-              <div style={{ fontSize: 28, color: "#475363", display: "flex" }}>Fence and shed permits in Raleigh, Cary, Apex, Holly Springs, Garner, Fuquay-Varina and unincorporated Wake County, NC</div>
+              <div style={{ fontSize: 68, lineHeight: 1, fontWeight: 700, display: "flex" }}>Send us the job. We file the permit.</div>
+              <div style={{ fontSize: 28, color: "#475363", display: "flex" }}>For contractors in Wake County, NC</div>
             </div>
           </div>
           {/* the lot */}

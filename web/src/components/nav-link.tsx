@@ -5,9 +5,10 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 
 /** A rail link. The page you're on gets a pink survey flag in front of it and a lighter step of asphalt. */
-export function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
+/** `exact`: only this page (plus `match` prefixes), for a section's home whose address starts all the others. */
+export function NavLink({ href, children, exact = false, match = [] }: { href: string; children: React.ReactNode; exact?: boolean; match?: string[] }) {
   const path = usePathname();
-  const active = path.startsWith(href);
+  const active = (exact ? path === href : path.startsWith(href)) || match.some((m) => path.startsWith(m));
   return (
     <Link
       href={href}

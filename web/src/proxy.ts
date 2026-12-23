@@ -28,7 +28,7 @@ export async function proxy(request: NextRequest) {
   // Signed-in contractors skip the landing page and go straight to their jobs.
   if (data?.claims && path === "/") {
     const url = request.nextUrl.clone();
-    url.pathname = "/permits";
+    url.pathname = "/jobs";
     return NextResponse.redirect(url);
   }
   if (!data?.claims && !isPublic) {
@@ -36,7 +36,7 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/login";
     url.search = "";
     // Come back after signing in (e.g. an invite link opened while signed out). Same-site paths only.
-    if (path !== "/permits") url.searchParams.set("next", path + request.nextUrl.search);
+    if (path !== "/jobs") url.searchParams.set("next", path + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
   return response;

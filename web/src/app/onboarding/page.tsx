@@ -19,7 +19,7 @@ async function Onboarding() {
   } catch {}
   return (
     <>
-      {prompt ? <p className="mb-6 rounded-xl bg-sod-tint px-4 py-3 text-sm text-ink">Your first permit: &quot;{prompt}&quot;. Answer these and PermitDo picks it up from there.</p> : null}
+      {prompt ? <p className="mb-6 rounded-xl bg-sod-tint px-4 py-3 text-sm text-ink">Your first job: &quot;{prompt}&quot;. Tell us who you are and we&apos;ll take it from there.</p> : null}
       <CompanyForm signedIn={signedIn} />
       {signedIn ? null : (
         <p className="mt-6 border-t border-line pt-6 text-center text-sm text-ink-2">
@@ -33,7 +33,7 @@ async function Onboarding() {
 
 export default function OnboardingPage() {
   return (
-    <AuthShell title="Set up your company" lead="Five quick questions, then your first permit">
+    <AuthShell title="Set up your company" lead="You do this once. After that, you just send us jobs">
       <Suspense fallback={<div className="h-[320px]" aria-hidden="true" />}>
         <Onboarding />
       </Suspense>

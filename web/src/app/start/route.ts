@@ -3,8 +3,8 @@ import { FIRST_PROMPT_COOKIE } from "@/lib/first-prompt";
 import { supabaseServer } from "@/lib/supabase/server";
 
 /**
- * The landing page's box posts here. The text rides along in a short-lived cookie and becomes the
- * first message of the first permit chat. Signed in: straight to the app. Signed out: to onboarding,
+ * The landing page's box posts here. The text rides along in a short-lived cookie and fills in the
+ * first job. Signed in: straight to the app. Signed out: to onboarding,
  * which asks about the company first and has them create the account last.
  *
  * Only a POST from this site carries a prompt, so a link on another site can't make a signed-in
@@ -26,7 +26,7 @@ async function go(req: NextRequest, prompt: string) {
   const { data } = await (await supabaseServer()).auth.getClaims();
   const url = req.nextUrl.clone();
   url.search = "";
-  url.pathname = data?.claims ? "/permits" : "/onboarding";
+  url.pathname = data?.claims ? "/jobs" : "/onboarding";
   const res = NextResponse.redirect(url, 303);
   if (prompt) res.cookies.set(FIRST_PROMPT_COOKIE, encodeURIComponent(prompt), { maxAge: 60 * 60 * 24, httpOnly: true, sameSite: "lax", path: "/" });
   return res;

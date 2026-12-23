@@ -3,20 +3,22 @@ import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { StartForm } from "@/components/landing/start-form";
 import { samplePlan } from "@/components/sample-plan";
-import { PERMIT_PRICE, PLANS } from "@/domain/plans";
+import { FILING_PRICE } from "@/domain/service";
 import { siteUrl } from "@/lib/site";
 
 /*
  * Landing page: the lot, staked out. The job box sits in the backyard inside pink string line, the
- * house by the street, the street across the bottom. Then the real pages PermitDo hands back
- * (rendered from the sample lot by the same code the app runs), a real check, and the price.
- * Every claim on this page is something the product does today.
+ * house by the street, the street across the bottom. Then who does what, the plan PermitDo draws
+ * (rendered from the sample lot by the same code the app runs), a real check, the price, and the
+ * questions a contractor asks first. Every claim here has to stay true: change the page when the
+ * service changes.
  */
+const DESCRIPTION = "Send PermitDo the job and it prepares your permit, files it with the town and deals with the permit office. For contractors in Wake County, NC. Pay per permit, after it's filed.";
 export const metadata = {
-  title: { absolute: "PermitDo: fence and shed permits for Raleigh, Cary, Apex, Holly Springs, Garner, Fuquay-Varina and unincorporated Wake County contractors" },
-  description: "Say the address and what you're building. PermitDo checks the lot against the town's rules, draws the site plan to scale and fills in the permit application where the town has one. For fence and shed contractors in Raleigh, Cary, Apex, Holly Springs, Garner, Fuquay-Varina and unincorporated Wake County, NC.",
+  title: { absolute: "PermitDo: we file your permits, for contractors in Wake County, NC" },
+  description: DESCRIPTION,
   alternates: { canonical: "/" },
-  openGraph: { title: "PermitDo: tell it the job, get the permit", url: "/" },
+  openGraph: { title: "Send us the job. We file the permit.", description: DESCRIPTION, url: "/" },
 };
 
 /** Tells search engines what PermitDo is (the name, the site, what it does and what it costs). */
@@ -26,55 +28,32 @@ const STRUCTURED_DATA = {
     { "@type": "Organization", "@id": `${siteUrl()}/#org`, name: "PermitDo", url: siteUrl(), logo: `${siteUrl()}/icon.svg` },
     { "@type": "WebSite", name: "PermitDo", url: siteUrl(), publisher: { "@id": `${siteUrl()}/#org` } },
     {
-      "@type": "SoftwareApplication",
-      name: "PermitDo",
+      "@type": "Service",
+      name: "Permit filing for contractors",
+      serviceType: "Permit filing",
       url: siteUrl(),
-      applicationCategory: "BusinessApplication",
-      operatingSystem: "Web",
-      description: "Permit paperwork for fence and shed contractors in Raleigh, Cary, Apex, Holly Springs, Garner, Fuquay-Varina and unincorporated Wake County, North Carolina: the site plan, the rules checked and, in Raleigh, the city's application filled in.",
-      areaServed: [
-        { "@type": "City", name: "Raleigh, North Carolina" },
-        { "@type": "City", name: "Cary, North Carolina" },
-        { "@type": "City", name: "Apex, North Carolina" },
-        { "@type": "City", name: "Holly Springs, North Carolina" },
-        { "@type": "City", name: "Garner, North Carolina" },
-        { "@type": "City", name: "Fuquay-Varina, North Carolina" },
-        { "@type": "AdministrativeArea", name: "Wake County, North Carolina" },
-      ],
-      offers: [
-        { "@type": "Offer", name: "Pay as you go", price: String(PERMIT_PRICE), priceCurrency: "USD" },
-        { "@type": "Offer", name: "Contractor Pro", price: String(PLANS.find((p) => p.id === "contractor_pro")?.priceMonthly ?? ""), priceCurrency: "USD" },
-      ],
-      publisher: { "@id": `${siteUrl()}/#org` },
+      description: DESCRIPTION,
+      areaServed: { "@type": "AdministrativeArea", name: "Wake County, North Carolina" },
+      offers: { "@type": "Offer", name: "One permit filed", price: String(FILING_PRICE), priceCurrency: "USD" },
+      provider: { "@id": `${siteUrl()}/#org` },
     },
   ],
 };
 
-const PAGES = [
-  {
-    src: "/landing/site-plan.webp",
-    w: 1400,
-    h: 1082,
-    alt: "Site plan page: an 80 by 150 foot lot on Sample St with the house and a new 10 by 12 shed in the back left corner, 5 feet off both lot lines, with a title block listing owner, zoning, lot area and contractor",
-    title: "The site plan, to scale",
-    body: "Lot lines, the house and other buildings come from Wake County, City of Raleigh and FEMA records. You only give the address",
-  },
-  {
-    src: "/landing/rules.webp",
-    w: 1000,
-    h: 1294,
-    alt: "Permit summary page listing each rule checked, like side and rear setbacks and floor area, with the section of the Raleigh code it comes from, then how to file",
-    title: "Every rule it checked",
-    body: "Setbacks, size limits, fence heights and historic districts, each with the section of the town's code it comes from",
-  },
-  {
-    src: "/landing/application.webp",
-    w: 1000,
-    h: 1294,
-    alt: "Raleigh's Residential Permit Application with the contact, owner, address, project description, cost and contractor filled in",
-    title: "Raleigh's application, filled in",
-    body: "You read it over, sign it and file it yourself. Change anything first by just saying so",
-  },
+/** Who does what, in order. The contractor's one line, then ours. */
+const STEPS = [
+  { who: "You", title: "Send the job", body: "The address and what you're doing, the way you'd text it. If we need something else, we ask." },
+  { who: "We", title: "Put it together", body: "The application and whatever the permit office wants with it. A person checks it before it goes out." },
+  { who: "We", title: "File it", body: "We send it in under your license and answer the permit office. If they want changes, we make them." },
+  { who: "You", title: "Get to work", body: "We tell you when it's approved. You can see where every permit stands in one list." },
+];
+
+const QUESTIONS = [
+  ["What permits do you file?", "Fences, sheds, decks, plumbing, electrical, and heating and air. If yours is something else, send it and we'll tell you if we can do it."],
+  ["Where?", "Raleigh, Cary, Apex, Holly Springs, Garner, Fuquay-Varina and the rest of Wake County."],
+  ["Can you really file for me?", "You sign once to say we can. You're still the contractor, and it's still your license on the permit. You can take that permission back anytime."],
+  ["What if the town says no?", "If they want something fixed, we fix it and send it back at no extra charge. The town decides, so we can't promise an approval."],
+  ["What about the town's fee?", "That's separate, and it goes to the town. We tell you what it is before we file."],
 ];
 
 /** A distance strung from the staked box to a lot line: pink dashed string with its feet. */
@@ -89,8 +68,7 @@ function Dim({ className, label, vertical = false }: { className: string; label:
 
 export default function LandingPage() {
   const s = samplePlan();
-  const checks = s.findings.filter((f) => f.level === "pass").slice(0, 5);
-  const [plan, rules, application] = PAGES;
+  const checks = s.findings.filter((f) => f.level === "pass").slice(0, 4);
   return (
     <div className="bg-ground text-ink">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA).replace(/</g, "\\u003c") }} />
@@ -108,12 +86,12 @@ export default function LandingPage() {
 
           <div className="grid gap-10 pt-6 pb-0 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14 lg:pt-10">
             <div className="flex flex-col lg:pt-16">
-              <h1 id="hero-title" className="display text-[56px] leading-[0.95] text-balance sm:text-[80px]">Tell it the job, get the permit</h1>
+              <h1 id="hero-title" className="display text-[56px] leading-[0.95] text-balance sm:text-[80px]">Send us the job. We file the permit.</h1>
               <p className="mt-6 max-w-[34rem] text-[18px] leading-relaxed text-pretty text-ink-2">
-                Say the address and what you&apos;re building. PermitDo finds the lot in Wake County&apos;s records, checks the town&apos;s setbacks, draws the site plan to scale and, in Raleigh, fills in the city&apos;s application.
+                Tell us the address and what you&apos;re doing. We fill out the permit, send it in and deal with the permit office, so you never have to.
               </p>
               <p className="mt-6 text-[15px] text-ink">
-                Fences and sheds in Raleigh, Cary, Apex, Holly Springs, Garner, Fuquay-Varina and unincorporated Wake County. The preview is free; <span className="font-semibold">${PERMIT_PRICE}</span> when you download.
+                For contractors in Wake County, NC. <span className="font-semibold">${FILING_PRICE}</span> a permit, and you pay after we file it.
               </p>
             </div>
 
@@ -144,51 +122,32 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* what comes back: the real pages, the site plan biggest */}
-      <section className="mx-auto max-w-[1280px] px-4 py-20 sm:px-8 sm:py-28" aria-labelledby="pages-title">
-        <h2 id="pages-title" className="display max-w-3xl text-[40px] text-balance sm:text-[60px]">What you download</h2>
-        <p className="mt-4 max-w-xl text-[17px] text-ink-2">The pages for the sample shed, made by the same code that runs on your jobs</p>
-        <div className="mt-14 grid gap-14 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
-          <figure>
-            <Image src={plan.src} width={plan.w} height={plan.h} alt={plan.alt} sizes="(min-width: 1024px) 700px, 100vw" className="h-auto w-full bg-white shadow-[0_10px_30px_rgb(22_32_44_/_0.14)]" />
-            <figcaption className="mt-6 max-w-xl">
-              <h3 className="display text-[28px]">{plan.title}</h3>
-              <p className="mt-1 text-pretty text-ink-2">{plan.body}</p>
-            </figcaption>
-          </figure>
-          {/* the other two pages, full width and cropped to their top half */}
-          <div className="flex flex-col gap-10 self-start">
-            {[rules, application].map((p) => (
-              <figure key={p.src}>
-                <div className="aspect-[4/3] overflow-hidden bg-white shadow-[0_10px_30px_rgb(22_32_44_/_0.14)]">
-                  <Image src={p.src} width={p.w} height={p.h} alt={p.alt} sizes="(min-width: 1024px) 480px, 100vw" className="h-auto w-full" />
-                </div>
-                <figcaption className="mt-5">
-                  <h3 className="display text-[22px]">{p.title}</h3>
-                  <p className="mt-1 text-pretty text-ink-2">{p.body}</p>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
+      {/* who does what */}
+      <section className="mx-auto max-w-[1280px] px-4 py-20 sm:px-8 sm:py-28" aria-labelledby="steps-title">
+        <h2 id="steps-title" className="display max-w-3xl text-[40px] text-balance sm:text-[60px]">Your part takes a minute</h2>
+        <ol className="mt-12 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((x) => (
+            <li key={x.title} className="border-t-[3px] border-ink pt-5 pb-10">
+              <p className={x.who === "You" ? "text-[15px] font-semibold text-brand-deep" : "text-[15px] font-semibold text-ink-2"}>{x.who}</p>
+              <h3 className="display mt-1 text-[28px]">{x.title}</h3>
+              <p className="mt-2 text-pretty text-ink-2">{x.body}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      {/* what the code checked on the sample shed, each with the section it comes from */}
-      <section className="bg-sod" aria-labelledby="check-title">
-        <div className="mx-auto grid max-w-[1280px] gap-10 px-4 py-20 sm:px-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16">
+      {/* the drawing, and what the code checked on it */}
+      <section className="bg-sod" aria-labelledby="plan-title">
+        <div className="mx-auto grid max-w-[1280px] gap-10 px-4 py-20 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
+          <Image src="/landing/site-plan.webp" width={1400} height={1082} alt="A site plan for a sample lot: an 80 by 150 foot lot on Sample St with the existing house and a new 10 by 12 shed 5 feet off the side and rear lines, drawn at 1 inch to 30 feet with a title block" sizes="(min-width: 1024px) 700px, 100vw" className="h-auto w-full self-start bg-white shadow-[0_10px_30px_rgb(22_32_44_/_0.14)]" />
           <div>
-            <h2 id="check-title" className="display text-[40px] text-balance sm:text-[52px]">Checked against the town&apos;s code</h2>
-            <p className="mt-3 max-w-md text-[17px] text-ink-2">The sample shed above: 10 by 12, in the back left corner of an 80 by 150 ft lot zoned R-6</p>
-          </div>
-          <div>
-            <ul className="flex flex-col gap-4 text-[16px]">
+            <h2 id="plan-title" className="display text-[40px] text-balance sm:text-[52px]">Fence or shed? We draw the site plan too</h2>
+            <p className="mt-4 text-[17px] text-pretty text-ink-2">It&apos;s drawn to scale from the county&apos;s own lot lines, and checked against your town&apos;s rules before anyone files it. On this sample shed:</p>
+            <ul className="mt-6 flex flex-col gap-4 text-[16px]">
               {checks.map((f) => (
                 <li key={f.message} className="flex gap-2.5">
                   <span aria-hidden="true" className="mt-[7px] size-2 shrink-0 rounded-full bg-pass" />
-                  <span>
-                    {f.message}
-                    <span className="block text-[13px] text-ink-2">{f.cite}</span>
-                  </span>
+                  <span>{f.message}<span className="block text-[13px] text-ink-2">{f.cite}</span></span>
                 </li>
               ))}
             </ul>
@@ -196,19 +155,28 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section aria-labelledby="price-title">
+      <section className="mx-auto grid max-w-[1280px] gap-10 px-4 py-20 sm:px-8 sm:py-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16" aria-labelledby="questions-title">
+        <h2 id="questions-title" className="display text-[40px] text-balance sm:text-[60px]">What contractors ask</h2>
+        <dl className="flex flex-col">
+          {QUESTIONS.map(([question, answer]) => (
+            <div key={question} className="border-t border-line-strong py-6 first:border-t-0 first:pt-0">
+              <dt className="text-[18px] font-semibold">{question}</dt>
+              <dd className="mt-1.5 max-w-[60ch] text-[17px] text-pretty text-ink-2">{answer}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="border-t border-line-strong" aria-labelledby="price-title">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-8 px-4 py-20 sm:px-8 sm:py-24 md:flex-row md:items-end md:justify-between">
           <div>
-            <h2 id="price-title" className="display text-[44px] text-balance sm:text-[64px]">${PERMIT_PRICE} a permit, or $99 a month for up to 100</h2>
-            <p className="mt-4 text-[17px] text-ink-2">Describing the job and the preview are free. You pay when you download</p>
+            <h2 id="price-title" className="display text-[44px] text-balance sm:text-[64px]">${FILING_PRICE} a permit. That&apos;s it.</h2>
+            <p className="mt-4 text-[17px] text-ink-2">No monthly plan. You pay after it&apos;s filed. The town&apos;s own fee is separate.</p>
           </div>
-          <div className="flex shrink-0 items-center gap-6 self-start md:self-auto">
-            <Link href="/pricing" className="text-[15px] font-semibold text-ink underline hover:text-ink-2">See pricing</Link>
-            {/* back up to the staked box, ready to type */}
-            <a href="#start-prompt" className="press font-display inline-flex h-12 items-center rounded-lg bg-brand px-6 text-[22px] font-semibold text-white transition-colors hover:bg-brand-deep">
-              Describe a job
-            </a>
-          </div>
+          {/* back up to the staked box, ready to type */}
+          <a href="#start-prompt" className="press font-display inline-flex h-12 shrink-0 items-center self-start rounded-lg bg-brand px-6 text-[22px] font-semibold text-white transition-colors hover:bg-brand-deep md:self-auto">
+            Send a job
+          </a>
         </div>
       </section>
 

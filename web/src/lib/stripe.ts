@@ -13,12 +13,15 @@ const site = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000")
 
 export const stripeConfigured = () => !!process.env.STRIPE_SECRET_KEY && !!process.env.STRIPE_PRICE_CONTRACTOR_PRO && !!process.env.STRIPE_PRICE_PERMIT;
 
+/** Paying for permits PermitDo files (STRIPE_PRICE_FILING, one-time). */
+export const filingPaymentsOn = () => !!process.env.STRIPE_SECRET_KEY && !!process.env.STRIPE_PRICE_FILING;
+
 /** The plan a subscription's price stands for. Only Contractor Pro is a subscription. */
 export function planForPrice(priceId: string | null | undefined): PlanId | null {
   return priceId && priceId === process.env.STRIPE_PRICE_CONTRACTOR_PRO ? "contractor_pro" : null;
 }
 
-export type PermitSubject = { type: "fill" | "job" | "request"; id: string };
+export type PermitSubject = { type: "fill" | "job" | "request" | "service"; id: string };
 
 /**
  * One-time checkout for a single permit. The webhook records the payment; the return URL only shows it.
@@ -31,7 +34,7 @@ export async function createPermitCheckout(input: { companyId: string; subject: 
   const hour = Math.floor(Date.now() / 3_600_000);
   const body = {
     mode: "payment",
-    line_items: { 0: { price: process.env.STRIPE_PRICE_PERMIT, quantity: 1 } },
+    line_items: { 0: { price: input.subject.type === "service" ? process.env.STRIPE_PRICE_FILING : process.env.STRIPE_PRICE_PERMIT, quantity: 1 } },
     success_url: `${back}${sep}paid=1`,
     cancel_url: back,
     client_reference_id: input.companyId,
@@ -94,22 +97,6 @@ async function stripe<T>(path: string, body?: Record<string, unknown>, method = 
   const json = (await res.json()) as T & { error?: { message?: string } };
   if (!res.ok) throw new Error(`Stripe ${path}: ${json.error?.message ?? res.status}`);
   return json;
-}
-
-export async function createCheckout(input: { companyId: string; customerId: string | null; email: string | undefined }) {
-  const session = await stripe<{ url: string }>("/checkout/sessions", {
-    mode: "subscription",
-    line_items: { 0: { price: process.env.STRIPE_PRICE_CONTRACTOR_PRO, quantity: 1 } },
-    success_url: `${site()}/billing?checkout=success`,
-    cancel_url: `${site()}/billing?checkout=canceled`,
-    client_reference_id: input.companyId,
-    customer: input.customerId ?? undefined,
-    customer_email: input.customerId ? undefined : input.email,
-    allow_promotion_codes: "true",
-    metadata: { company_id: input.companyId },
-    subscription_data: { metadata: { company_id: input.companyId } },
-  });
-  return session.url;
 }
 
 export async function createPortal(customerId: string) {

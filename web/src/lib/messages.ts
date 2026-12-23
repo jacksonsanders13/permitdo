@@ -11,6 +11,10 @@ const errorText: Record<string, string> = {
   INVALID_INPUT: "Some fields are missing or invalid. Check them and try again.",
   DUPLICATE: "That already exists.",
   AI_DAILY_LIMIT: "You've reached today's AI limit for your company. It resets at midnight.",
+  // jobs
+  JOB_CLOSED: "This job is finished. Send a new one from Jobs.",
+  JOB_ALREADY_FILED: "This one is already with the town. Send us a message and we'll withdraw it.",
+  AUTHORIZATION_REQUIRED: "This company hasn't signed permission to file yet, so it can't be marked filed.",
   // team
   INVITE_INVALID: "That invite link isn't valid. Ask for a new one.",
   INVITE_USED: "That invite was already used.",

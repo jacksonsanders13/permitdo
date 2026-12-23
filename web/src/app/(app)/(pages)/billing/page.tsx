@@ -1,73 +1,64 @@
 import Link from "next/link";
-import { PlanCards } from "@/components/plan-cards";
-import { Notice } from "@/components/ui/panel";
-import { PERMIT_PRICE, PLANS, PRO_MONTHLY_PERMITS } from "@/domain/plans";
+import { fmtDay } from "@/components/job-status";
+import { Notice, Panel, PanelEmpty, PanelHeader } from "@/components/ui/panel";
+import { FILING_PRICE, isBillable, kindLabel } from "@/domain/service";
 import { requireCompany } from "@/lib/company";
-import { companyEntitlements, proPermitsThisMonth } from "@/lib/plan";
+import { companyEntitlements } from "@/lib/plan";
+import { loadJobs, paidJobs } from "@/lib/service";
 import { stripeConfigured } from "@/lib/stripe";
-import { ChoosePlanButton, ManageBillingButton } from "./billing-forms";
+import { ManageBillingButton } from "./billing-forms";
 
 export const metadata = { title: "Billing" };
 export const instant = false;
 
-export default async function BillingPage({ searchParams }: PageProps<"/billing">) {
-  const { checkout } = await searchParams;
+/** What's been filed and whether it's paid. A company still on the old Contractor Pro plan can manage or cancel it here. */
+export default async function BillingPage() {
   const { supabase, companyId, role } = await requireCompany();
-  const [plan, used, company] = await Promise.all([
+  const [jobs, paid, plan, company] = await Promise.all([
+    loadJobs(supabase, companyId),
+    paidJobs(supabase, companyId),
     companyEntitlements(supabase, companyId),
-    proPermitsThisMonth(supabase, companyId),
-    supabase.from("companies").select("plan, plan_status, stripe_customer_id").eq("id", companyId).single(),
+    supabase.from("companies").select("stripe_customer_id").eq("id", companyId).single<{ stripe_customer_id: string | null }>(),
   ]);
-  const isQualifier = role === "qualifier";
-  const status = company.data?.plan_status;
-  const canceledPro = company.data?.plan === "contractor_pro" && status === "canceled";
-
-  let summary: string;
-  if (plan.pro) {
-    summary = `You're on Contractor Pro, $${PLANS.find((p) => p.id === "contractor_pro")?.priceMonthly} a month.`;
-    if (used >= PRO_MONTHLY_PERMITS) summary += ` You've used this month's ${PRO_MONTHLY_PERMITS} permits, so extra ones are $${PERMIT_PRICE} each until the 1st.`;
-    if (status === "past_due") summary += " Your last payment didn't go through. Update your card to keep your plan.";
-  } else if (canceledPro) {
-    summary = `Your Contractor Pro plan has ended, so permits are $${PERMIT_PRICE} each. Your permits stay available.`;
-  } else {
-    summary = `You're paying as you go: $${PERMIT_PRICE} for each permit you download. Describing jobs and the previews are free.`;
-  }
-  const manage = isQualifier && company.data?.stripe_customer_id && stripeConfigured();
+  const filed = jobs.filter((j) => isBillable(j.status));
+  const due = filed.filter((j) => !paid.has(j.id));
 
   return (
     <div className="flex max-w-[820px] flex-col gap-6">
-      <h1 className="display text-[48px]">Billing</h1>
-
-      <div className="-mt-3 flex flex-wrap items-center justify-between gap-4">
-        <p className="max-w-2xl text-ink-2">
-          {summary}{" "}
-          <Link href="/usage" className="font-semibold text-ink underline hover:text-ink-2">See your usage</Link>
-        </p>
-        {manage ? <ManageBillingButton /> : null}
-      </div>
-      {checkout === "success" ? <Notice>Thanks. Your plan updates here within a minute.</Notice> : null}
-      {checkout === "canceled" ? <Notice>Checkout was canceled. Nothing was charged.</Notice> : null}
-      {!stripeConfigured() ? <Notice>Online billing isn&apos;t switched on yet. Contact PermitDo to start a plan.</Notice> : null}
-      {!isQualifier ? <Notice>Only the license holder manages billing</Notice> : null}
-
       <div>
-        <PlanCards
-          current={plan.pro ? "contractor_pro" : "payg"}
-          action={(p) =>
-            p.id === "contractor_pro" && isQualifier && stripeConfigured() ? (
-              <ChoosePlanButton plan={p.id} label="Switch to Contractor Pro" primary />
-            ) : p.id === "contractor_pro" ? (
-              <span className="text-sm text-ink-2">${p.priceMonthly} a month</span>
-            ) : (
-              <span className="text-sm text-ink-2">Cancel Contractor Pro under Manage billing to go back to this</span>
-            )
-          }
-        />
+        <h1 className="display text-[48px]">Billing</h1>
+        <p className="mt-2 max-w-2xl text-ink-2">${FILING_PRICE} for each permit, due once we&apos;ve filed it. The town&apos;s own fee is separate.</p>
       </div>
-      <p className="max-w-2xl text-xs text-ink-2">
-        Prices in US dollars. A permit is one finished download, and downloading the same one again is free. Contractor Pro is billed monthly and can be canceled anytime. It runs to the end of the month you paid for.
-      </p>
-
+      {due.length ? <Notice className="text-[15px]">{due.length === 1 ? "1 permit is" : `${due.length} permits are`} waiting on payment, ${due.length * FILING_PRICE} in all</Notice> : null}
+      <Panel label="Filed permits">
+        <PanelHeader title="Filed permits" />
+        {filed.length ? (
+          <ul>
+            {filed.map((j) => (
+              <li key={j.id} className="border-t border-line first:border-t-0">
+                <Link href={`/jobs/${j.id}`} className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-6 px-5 py-3 hover:bg-ground">
+                  <span className="min-w-0">
+                    <span className="block truncate text-[15px] font-semibold">{j.address}</span>
+                    <span className="block text-sm text-ink-2">{kindLabel(j.kind)}{j.filed_at ? `, filed ${fmtDay(j.filed_at)}` : ""}</span>
+                  </span>
+                  <span className={paid.has(j.id) ? "text-sm text-ink-2" : "text-sm font-semibold text-ink underline"}>{paid.has(j.id) ? "Paid" : `Pay $${FILING_PRICE}`}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <PanelEmpty>Nothing yet. Permits show up here when we file them.</PanelEmpty>
+        )}
+      </Panel>
+      {plan.pro || company.data?.stripe_customer_id ? (
+        <Panel label="Contractor Pro">
+          <PanelHeader title={plan.pro ? "Contractor Pro" : "Past invoices"} />
+          <div className="flex flex-col items-start gap-4 px-5 pb-5">
+            {plan.pro ? <p className="max-w-xl text-[15px] text-ink-2">This is the old plan for permits you make yourself. It doesn&apos;t cover permits we file. You can cancel it anytime.</p> : null}
+            {role === "qualifier" && stripeConfigured() ? <ManageBillingButton /> : null}
+          </div>
+        </Panel>
+      ) : null}
     </div>
   );
 }

@@ -8,7 +8,7 @@ describe("safeNext", () => {
   });
   it("refuses anything that leaves the site", () => {
     for (const bad of ["//evil.com", "https://evil.com", "/\\evil.com", "evil.com", "javascript:alert(1)", "", null, undefined]) {
-      expect(safeNext(bad)).toBe("/permits");
+      expect(safeNext(bad)).toBe("/jobs");
     }
   });
   it("keeps an encoded line break encoded (it stays a same-site path, never a header)", () => {

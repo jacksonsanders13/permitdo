@@ -21,6 +21,10 @@ export function Input({ className, ...rest }: React.InputHTMLAttributes<HTMLInpu
   return <input className={cn(control, "h-10", className)} {...rest} />;
 }
 
+export function Textarea({ className, ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={cn(control, "resize-y py-2.5 leading-snug", className)} {...rest} />;
+}
+
 export function Select({ className, children, ...rest }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select className={cn(control, "h-10 appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%228%22><path d=%22M1 1l5 5 5-5%22 stroke=%22%234b5769%22 stroke-width=%221.6%22 fill=%22none%22/></svg>')] bg-[length:12px_8px] bg-[position:right_12px_center] bg-no-repeat pr-9", className)} {...rest}>

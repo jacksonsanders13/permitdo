@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
    */
   async function recordPermit(sessionId: string, md: Record<string, string> | undefined, paymentIntent: string | undefined) {
     const type = md?.permit_subject_type;
-    if (!md?.company_id || !md.permit_subject_id || (type !== "fill" && type !== "job" && type !== "request")) return;
+    if (!md?.company_id || !md.permit_subject_id || (type !== "fill" && type !== "job" && type !== "request" && type !== "service")) return;
     const { data: outcome, error } = await admin.rpc("record_permit_payment", { p_company: md.company_id, p_subject_type: type, p_subject_id: md.permit_subject_id, p_session: sessionId });
     if (error) throw new Error(error.message);
     if ((outcome === "duplicate" || outcome === "missing") && paymentIntent) {

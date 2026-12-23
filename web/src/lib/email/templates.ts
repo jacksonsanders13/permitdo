@@ -38,3 +38,12 @@ export function teamInvite(p: { companyName: string; inviterEmail: string; token
     ...layout(subject, [`${p.inviterEmail} added you to ${p.companyName}'s PermitDo account, where you can prepare fence and shed permits.`, "The link works for 7 days. Sign in or create an account with this email address to accept."], { label: "Accept the invite", href: `${site()}/invite/${p.token}` }),
   };
 }
+
+export function jobUpdate(p: { jobId: string; title: string; heading: string; line: string }) {
+  return { subject: `${p.heading}: ${p.title}`, ...layout(p.heading, [p.title, p.line], { label: "Open the job", href: `${site()}/jobs/${p.jobId}` }) };
+}
+
+export function newJobAlert(p: { jobId: string; what: "new" | "reply"; title: string; company: string }) {
+  const heading = p.what === "new" ? "New job" : "The contractor answered";
+  return { subject: `${heading}: ${p.title}`, ...layout(heading, [p.title, p.company], { label: "Open it in admin", href: `${site()}/admin/jobs/${p.jobId}` }) };
+}

@@ -32,15 +32,13 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <aside className="bg-asphalt lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
         {/* Phone: brand + sign out on one row, nav tabs on the next. Desktop: a vertical rail. */}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-3 pb-2 lg:block lg:px-5 lg:py-6">
-          <Link href="/permits" aria-label="PermitDo permits"><Brand inverted /></Link>
+          <Link href="/jobs" aria-label="PermitDo jobs"><Brand inverted /></Link>
           <Link href="/settings" className={`${settingsCls} lg:hidden`}><Gear />Settings</Link>
           {/* Phone: one row that scrolls sideways if it has to; desktop: a column. */}
           <nav className="-mx-1 flex w-full items-center gap-1 overflow-x-auto whitespace-nowrap lg:mx-0 lg:mt-8 lg:flex-col lg:items-stretch lg:overflow-visible" aria-label="Main">
             {/* NavLink reads the URL (usePathname), so it needs a Suspense boundary under Cache Components */}
             <Suspense fallback={<span className="h-9" />}>
-              <NavLink href="/permits">Permits</NavLink>
-              <NavLink href="/plans">Plans</NavLink>
-              <NavLink href="/usage">Usage</NavLink>
+              <NavLink href="/jobs">Jobs</NavLink>
               <NavLink href="/billing">Billing</NavLink>
             </Suspense>
           </nav>

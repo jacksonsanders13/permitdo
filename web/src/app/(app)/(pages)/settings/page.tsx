@@ -1,6 +1,8 @@
 import { Notice, Panel, PanelHeader } from "@/components/ui/panel";
 import { countyLabel, tradeLabel } from "@/domain/company-profile";
+import { PermissionStatus } from "@/components/permission";
 import { requireCompany } from "@/lib/company";
+import { liveAuthorization } from "@/lib/service";
 import { CompanyDetailsForm, DeleteAccount, LicenseForm, PasswordForm, SignOutButton, SignOutEverywhere, VoicePreference, WorkForm, type CompanyDetails } from "./settings-forms";
 
 export const metadata = { title: "Settings" };
@@ -13,6 +15,7 @@ const SECTIONS = [
   ["account", "Account"],
   ["company", "Company"],
   ["license", "License"],
+  ["permission", "Permission to file"],
   ["work", "Your work"],
   ["preferences", "Preferences"],
   ["delete", "Delete account"],
@@ -23,10 +26,11 @@ const PROVIDER: Record<string, string> = { google: "Google", apple: "Apple" };
 /** Everything that's set once and changed now and then, on one page with a short index on the left. */
 export default async function SettingsPage() {
   const { supabase, role, companyId } = await requireCompany();
-  const [licenses, company, me] = await Promise.all([
+  const [licenses, company, me, auth] = await Promise.all([
     supabase.from("licenses").select("id, number, license_type, expires_on").order("expires_on", { ascending: false }),
     supabase.from("companies").select("name, address_line, city, state, zip, phone, email, qualifier_name, trades, service_counties").eq("id", companyId).maybeSingle<CompanyDetails & { trades: string[]; service_counties: string[] }>(),
     supabase.auth.getUser(),
+    liveAuthorization(supabase, companyId),
   ]);
   if (licenses.error) throw new Error(licenses.error.message);
   const details = company.data ?? null;
@@ -101,6 +105,11 @@ export default async function SettingsPage() {
             <p className="px-5 pb-5 text-[15px] text-ink-2">Not entered yet</p>
           ) : null}
           {isQualifier ? <div className={license ? "p-5" : "px-5 pt-1 pb-5"}><LicenseForm current={license} /></div> : null}
+        </Panel>
+
+        <Panel id="permission" className="scroll-mt-6">
+          <PanelHeader title="Permission to file" />
+          <div className="px-5 pt-1 pb-5"><PermissionStatus auth={auth} company={details?.name ?? "This company"} name={details?.qualifier_name ?? undefined} isQualifier={isQualifier} /></div>
         </Panel>
 
         <Panel id="work" className="scroll-mt-6">

@@ -39,7 +39,7 @@ export default async function PlansPage() {
       {!plans.length ? (
         <div className="max-w-md">
           <p className="text-ink-2">Site plans show up here once PermitDo has drawn one for a permit.</p>
-          <Link href="/permits" className="press mt-4 inline-flex h-11 items-center rounded-lg bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-deep">Start a permit</Link>
+          <Link href="/jobs" className="press mt-4 inline-flex h-11 items-center rounded-lg bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-deep">Send a job</Link>
         </div>
       ) : (
         // One board, fixed columns: the drawing, the job, where it stands, when, and what you can do.

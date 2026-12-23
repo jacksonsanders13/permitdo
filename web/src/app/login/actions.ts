@@ -99,7 +99,7 @@ export async function updatePassword(_: ActionState, formData: FormData): Promis
   const { error: verifyError } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
   if (verifyError) return failed("That reset link has expired or was already used. Ask for a new one.");
   const { error } = await supabase.auth.updateUser({ password });  if (error) return failed(error.code === "same_password" ? "Choose a password you haven't used here before." : error.code === "weak_password" ? "Choose a stronger password." : "That reset link has expired. Ask for a new one.");
-  return done("Password updated", "/permits", true);
+  return done("Password updated", "/jobs", true);
 }
 
 /**

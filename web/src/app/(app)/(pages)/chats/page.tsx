@@ -38,7 +38,7 @@ export default async function ChatsPage({ searchParams }: PageProps<"/chats">) {
     <div className="flex max-w-[860px] flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="display text-[48px]">Chats</h1>
-        <Link href="/permits" className="press inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-deep">New permit</Link>
+        <Link href="/jobs" className="press inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-deep">Send a job</Link>
       </div>
 
       <form role="search" className="flex gap-2">

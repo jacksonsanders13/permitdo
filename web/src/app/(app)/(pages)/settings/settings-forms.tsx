@@ -5,7 +5,7 @@ import { ActionForm } from "@/components/action-form";
 import { setVoicePref, useVoicePref } from "@/components/voice-pref";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Select, SubmitButton } from "@/components/ui/form";
-import { COUNTIES, countyLabel, TRADES, tradeLabel } from "@/domain/company-profile";
+import { COUNTIES, countyLabel, TRADES, tradeLabel, LICENSE_TYPES, licenseLabel } from "@/domain/company-profile";
 import { changePassword, deleteMyAccount, saveCompanyDetails, saveLicense, saveWork, signOutEverywhere } from "./actions";
 
 /** What the company builds and where it works. */
@@ -137,8 +137,7 @@ export function LicenseForm({ current }: { current: { number: string; license_ty
     <ActionForm action={saveLicense} className="grid grid-cols-2 gap-4">
       <Field label="License" className="col-span-2">
         <Select id="license_type" name="license_type" defaultValue={current?.license_type ?? "NC GC"}>
-          <option value="NC GC">NC general contractor</option>
-          <option value="Other">Other</option>
+          {LICENSE_TYPES.map((t) => <option key={t} value={t}>{licenseLabel(t)}</option>)}
         </Select>
       </Field>
       <Field label="License number"><Input id="license_number" name="number" required defaultValue={current?.number} /></Field>

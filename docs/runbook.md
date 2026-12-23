@@ -92,7 +92,32 @@ After any database change, check Supabase > Advisors > Security. Expected notice
 15. Have a North Carolina attorney review `/terms` and `/privacy`. Set `NEXT_PUBLIC_SUPPORT_EMAIL`.
 16. File one real fence permit and one real shed permit in Raleigh with a package from PermitDo, and fix whatever the city asks for, before charging anyone.
 
-## 6. Day-to-day operations
+## 6. Running the filing service
+
+PermitDo files permits for contractors since December 2026: they send jobs, you prepare and file them from `/admin`.
+
+**Turn it on (once)**
+
+1. Run `supabase/migrations/20261223002100_filing_service.sql` on the database, before the new site goes live. It only adds things.
+2. In Supabase, Authentication > Multi-factor: turn on **Authenticator app (TOTP)**.
+3. Sign up on the site with the email you'll run it from, using a password you use nowhere else.
+4. In the Supabase SQL editor, make that login an admin (this is the only way to add one; the site and the server key can't):
+
+   ```sql
+   insert into public.platform_admins (user_id, note)
+   select id, 'owner' from auth.users where email = 'you@example.com';
+   ```
+
+5. Open `/admin` **right away** and pair your phone. Until a phone is paired, whoever has the password could pair theirs.
+6. Set `ADMIN_EMAIL`. In Stripe, make a one-time price for filing and set `STRIPE_PRICE_FILING`; it has to match `FILING_PRICE` in `web/src/domain/service.ts`.
+
+**Before the first real filing**: have a North Carolina attorney read the permission text (`authorizationText` in `web/src/domain/service.ts`) and `/terms`, and ask each permit office whether an agent may submit for a contractor and how.
+
+- **Remove an admin**: `delete from public.platform_admins where user_id = (select id from auth.users where email = '...');`
+- **Lost your phone**: in the SQL editor, `delete from auth.mfa_factors where user_id = (select id from auth.users where email = '...');`, then pair again right away.
+- **Who did what**: `/admin/log`. The table only takes new rows.
+
+## 7. Day-to-day operations
 
 - **Delete a company** (closed account, data deletion request): `npm run delete-company -- <license holder's email>` shows what will go; add `--yes` to delete it.
 - **A customer paid but can't download**: find the checkout in Stripe and re-send its `checkout.session.completed` event; recording is idempotent. Paid permits are in `permit_charges` (subject type `request`).
@@ -102,7 +127,7 @@ After any database change, check Supabase > Advisors > Security. Expected notice
 - **AI spend**: each company gets `AI_DAILY_LIMIT` AI calls a day (default 60). Usage is in the `ai_calls` table.
 - **Rotate a key**: change it at the provider, update it in Vercel, redeploy.
 
-## 7. Tests
+## 8. Tests
 
 From `web/`:
 
@@ -111,12 +136,14 @@ From `web/`:
 | `npx vitest run` | Lot geometry, Raleigh rules, shed placement, fence layout, the chat steps, form filling, plans, Stripe signatures |
 | `npm run test:tenancy` | Company A can't read, change or command company B's data, including permit chats and paid permits; staff can't change company setup |
 | `npm run audit` | The whole app in a real browser against live GIS: landing prompt, sign-up, onboarding, a shed that can't fit, a fence that does, a change, preview, locked download, Contractor Pro download, a bad address, phone layout |
+| `../supabase/tests/run.sh` | On a throwaway local Postgres: a company can't see another's jobs, admin needs the list and a recent second step, nothing is filed without signed permission, the log can't be changed |
 | `npx tsc --noEmit` and `npx eslint src` | Types and lint |
 
-## 8. Where things are decided
+## 9. Where things are decided
 
 - Pass/fail: `web/src/domain/nc/raleigh.ts`. Code decides; AI never sets a result.
 - Where a shed goes and how a fence runs: `web/src/domain/nc/placement.ts`.
 - What the chat asks and in what order: `web/src/domain/nc/conversation.ts`.
-- Plans and limits: `web/src/domain/plans.ts`, mirrored in the database by `claim_permit`.
+- What we file, statuses, the filing price and the permission text: `web/src/domain/service.ts`.
+- Plans and limits (older do-it-yourself permits): `web/src/domain/plans.ts`, mirrored in the database by `claim_permit`.
 - Database guards (tenancy, who can change what): `supabase/migrations`.

@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/permits/*/preview": ["./forms/**/*.pdf"],
     "/permits/*/pdf": ["./forms/**/*.pdf"],
+    "/jobs/*/package": ["./forms/**/*.pdf"],
+    "/admin/jobs/*/package": ["./forms/**/*.pdf"],
   },
   turbopack: {
     rules: {
@@ -33,7 +35,11 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Kept out of search engines and shared caches. Not named in robots.txt, which anyone can read.
+      { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Cache-Control", value: "private, no-store" }] },
+    ];
   },
 };
 

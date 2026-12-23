@@ -8,7 +8,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 /**
  * The last onboarding step. Signed out (the usual case, coming from the landing page): keep the
  * answers and go create the account; /onboarding/finish sets up the company after. Signed in
- * without a company: set it up now. Contractor Pro goes on to Stripe checkout either way.
+ * without a company: set it up now.
  */
 export async function completeOnboarding(_: ActionState, f: FormData): Promise<ActionState> {
   const draft = draftFromForm(f);

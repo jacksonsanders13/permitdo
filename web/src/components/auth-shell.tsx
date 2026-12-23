@@ -16,7 +16,7 @@ export function AuthShell({ title, lead, children }: { title: string; lead: stri
         <div className="flex flex-1 items-center justify-center px-16 pb-10">
           <figure className="w-full max-w-[420px]">
             <SitePlan model={model} bare className="h-auto max-h-[56vh] w-full" />
-            <figcaption className="mt-5 text-[15px] text-ink-2">A 10 by 12 shed on a sample lot, 5 feet off the side and rear lines. Your jobs are drawn on the real lot lines from Wake County.</figcaption>
+            <figcaption className="mt-5 text-[15px] text-ink-2">A 10 by 12 shed on a sample lot, 5 feet off the side and rear lines. For fences and sheds, we draw the plan on the real lot lines from Wake County.</figcaption>
           </figure>
         </div>
       </aside>
