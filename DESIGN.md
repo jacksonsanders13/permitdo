@@ -190,7 +190,7 @@ A cool, near-white site ground with sod greens and ink, one hot survey-flag pink
 - **Selection Pink** (brand-soft): text selection, the input focus halo, and the fill of new work on a site plan. Never a panel or row background.
 
 ### Secondary
-- **Sod** (sod): the lot field on the landing drawing and on full site plans, and full-width proof bands.
+- **Sod** (sod): the lot field on the landing drawing, and full-width proof bands.
 - **Deep Sod** (sod-deep): the darker step of the lot where a second field tone is needed.
 - **Sod Strip** (sod-tint): the info notice background and the bare site-plan thumbnail field.
 
@@ -213,6 +213,8 @@ A cool, near-white site ground with sod greens and ink, one hot survey-flag pink
 - **Pass** (pass / pass-ink / pass-bg), **Fail** (fail / fail-ink / fail-bg), **Engineer** (eng / eng-ink / eng-bg): check results only. The bright step colours dots and strokes, the ink step colours words, the bg step is the one tinted fill (error notice). Fail also fills the confirming click of a destructive action.
 
 ### Named Rules
+**The Drafted Sheet Rule.** The site plan a town receives is black and white: dash-dot property lines, hatched existing buildings, ticked dimension lines, a ruled title block and an engineer's scale. No fills or brand colour, because it has to survive a copier. The chat preview is drafted the same way, with pink only on the new work.
+
 **The Flag Pink Rule.** Pink marks only flags, string lines, new work on plans and the one primary action on a screen. If a second element on a screen is pink and is not a flag or a string, one of them is wrong.
 
 **The Ink Link Rule.** Links are ink with an underline (3px offset), hovering to ink 2. Pink is never a link colour.

@@ -34,6 +34,8 @@ export interface Lot {
   corner: boolean;
   house: Building | null;
   others: Building[];
+  /** Centerlines of the streets this lot faces, in the lot frame, for the drawing. */
+  streets: { name: string; path: Pt[] }[];
   /** Extent in the lot frame. */
   minU: number;
   maxU: number;
@@ -121,6 +123,9 @@ export function analyzeLot(input: LotInput): Lot {
     })
     .sort((x, y) => y.area - x.area);
 
+  const facing = new Set(lotSides.filter((s) => s.street).map((s) => clean(s.street!)));
+  const streets = input.streets.filter((s) => facing.has(clean(s.name))).map((s) => ({ name: s.name, path: s.path.map((p) => toFrame(frame, p)) }));
+
   return {
     frame,
     ring: fr,
@@ -129,6 +134,7 @@ export function analyzeLot(input: LotInput): Lot {
     corner: lotSides.some((s) => s.kind === "street"),
     house: buildings[0] ?? null,
     others: buildings.slice(1),
+    streets,
     minU,
     maxU,
     maxV,
