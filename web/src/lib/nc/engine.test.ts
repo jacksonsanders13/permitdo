@@ -88,3 +88,50 @@ describe("side questions mid-chat", () => {
     expect(ai.read).not.toHaveBeenCalled();
   });
 });
+
+describe("a yes with a change attached, at the plan", () => {
+  beforeEach(() => {
+    ai.read.mockReset();
+    ai.answer.mockReset();
+    ai.read.mockResolvedValue(null);
+  });
+
+  // 80 x 150 ft lot, house 25 ft back, a 10 x 12 shed in the open middle of the backyard (left-right is measured from the lot's middle)
+  const rect = { u0: -5, u1: 5, v0: 110, v1: 122 };
+  const reviewing = (): RequestRow => ({
+    ...asking("value", { width: 10, depth: 12, height: 10, location: "middle of the backyard", valueCents: 250000 }),
+    parcel: { pin: "1", address: "1 TEST ST", city: "RALEIGH", zip: "27603", owner: "TEST", acres: 0.28, zoning: null } as unknown as RequestRow["parcel"],
+    lot: {
+      ring: [{ x: 0, y: 0 }, { x: 80, y: 0 }, { x: 80, y: 150 }, { x: 0, y: 150 }],
+      streets: [{ name: "TEST ST", path: [{ x: -100, y: -25 }, { x: 200, y: -25 }] }],
+      buildings: [[{ x: 18, y: 25 }, { x: 62, y: 25 }, { x: 62, y: 72 }, { x: 18, y: 72 }]],
+      siteStreet: "TEST",
+    },
+    state: { step: "review", type: "shed", answers: { width: 10, depth: 12, height: 10, location: "middle of the backyard", valueCents: 250000 }, rect },
+  });
+
+  it("moves the shed and keeps the permit open", async () => {
+    const r = await step(reviewing(), "yeah but move it left 5 feet", "typed");
+    expect(r.state.step).toBe("review");
+    expect(r.status).toBe("chatting");
+    expect(r.state.rect).toMatchObject({ u0: -10, u1: 0 });
+  });
+
+  it("changes the height and keeps the permit open", async () => {
+    const r = await step(reviewing(), "ok make it 8 feet tall", "typed");
+    expect(r.state.step).toBe("review");
+    expect(r.state.answers.height).toBe(8);
+  });
+
+  it("asks again when the change isn't clear", async () => {
+    const r = await step(reviewing(), "yes but not like that", "typed");
+    expect(r.state.step).toBe("review");
+    expect(r.messages.at(-1)!.text).toContain("tell me what to change");
+  });
+
+  it("still finishes on a plain yes", async () => {
+    const r = await step(reviewing(), "yeah looks good, thanks", "typed");
+    expect(r.state.step).toBe("done");
+    expect(r.status).toBe("ready");
+  });
+});

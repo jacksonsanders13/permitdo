@@ -288,4 +288,21 @@ export function nextQuestion(type: PermitType, a: Answers, skippedValue: boolean
   return QUESTIONS[type].find((q) => !(has[q.id]?.(a) || (q.id === "value" && skippedValue))) ?? null;
 }
 
-export const isYes = (t: string) => /^\s*(y|yes|yeah|yep|looks good|good|correct|that'?s right|perfect|ok(ay)?|sure|do it|go ahead|confirm)\b/i.test(t);
+const YES = /^\s*(y|yes|yeah|yep|yup|looks good|good|great|correct|that'?s (right|good|it)|perfect|ok(ay)?|sure|do it|go ahead|confirm|sounds good|all good)\b/i;
+
+/** Every word a plain yes can be made of. One word from outside this list means they said something more. */
+const YES_WORDS = new Set(
+  "y yes yeah yep yup ok okay sure good great perfect correct right confirm confirmed fine awesome cool looks look sounds that thats that's this it its it's is all to me us for i im i'm we we're let lets let's do go ahead send finish done the plan permit works work a and so please thanks thank you man buddy sir bro now just love like happy with".split(" "),
+);
+
+/**
+ * A yes to the plan, with nothing else attached. "Yeah but move it left 5 feet" and "ok make it 8 feet
+ * tall" start with a yes and ask for a change, so they aren't one: finishing on those would file the
+ * wrong plan. When in doubt this says no, and the chat asks again.
+ */
+export function isYes(t: string): boolean {
+  const said = t.toLowerCase().replace(/[\u2018\u2019]/g, "'");
+  if (!YES.test(said)) return false;
+  const words = said.match(/[a-z0-9']+/g) ?? [];
+  return words.every((w) => YES_WORDS.has(w));
+}

@@ -86,5 +86,19 @@ describe("reading the job", () => {
     expect(isYes("looks good")).toBe(true);
     expect(isYes("yeah send it")).toBe(true);
     expect(isYes("move it left")).toBe(false);
+    for (const t of ["Yes", "ok", "yep that works", "Looks good to me, thanks", "that\u2019s right", "yeah, let's do it", "Perfect!"]) expect(isYes(t)).toBe(true);
+  });
+  it("doesn't take a yes with a change attached for a yes", () => {
+    for (const t of [
+      "yeah but move it left 5 feet",
+      "ok make it 8 feet tall",
+      "yes, but closer to the house",
+      "looks good except the height",
+      "good, just move it to the right",
+      "sure, 10 by 12 though",
+      "yes wait no",
+      "yeah not there",
+    ])
+      expect(isYes(t)).toBe(false);
   });
 });
