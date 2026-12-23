@@ -156,7 +156,7 @@ export default function LandingPage() {
       </section>
 
       <section className="mx-auto grid max-w-[1280px] gap-10 px-4 py-20 sm:px-8 sm:py-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16" aria-labelledby="questions-title">
-        <h2 id="questions-title" className="display text-[40px] text-balance sm:text-[60px]">What contractors ask</h2>
+        <h2 id="questions-title" className="display text-[40px] text-balance sm:text-[60px]">Before you send one</h2>
         <dl className="flex flex-col">
           {QUESTIONS.map(([question, answer]) => (
             <div key={question} className="border-t border-line-strong py-6 first:border-t-0 first:pt-0">
